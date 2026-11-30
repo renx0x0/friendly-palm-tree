@@ -2071,6 +2071,15 @@ def hero_dir():
     return d
 
 
+def hero_file(h):
+    """Файл портрета героя: путь из настроек, а если запись пропала (две параллельные записи настроек), — готовый heroes/ИМЯ.png."""
+    f = (h or {}).get("file") or ""
+    if f and os.path.isfile(f):
+        return f
+    c = os.path.join(hero_dir(), str((h or {}).get("name") or "") + ".png")
+    return c if (h or {}).get("name") and os.path.isfile(c) else ""
+
+
 def hero_cards(text):
     """Карточки из чата → [{"name", "desc", "portrait"}]. Формат: HERO: NAME / DESCRIPTION: … / PORTRAIT: … (или none)."""
     out, cur, key = [], None, None
@@ -2131,7 +2140,8 @@ def hero_make_portrait(cfg, h):
 
 def hero_apply(scenes, heroes):
     """Находит имена героев в промптах кадров и готовит референсы. → {имя: путь к портрету}."""
-    act = [h for h in (heroes or []) if h.get("on", True) and h.get("name") and h.get("file") and os.path.isfile(h["file"])]
+    heroes = [dict(h, file=hero_file(h)) for h in (heroes or [])]
+    act = [h for h in heroes if h.get("on", True) and h.get("name") and h.get("file")]
     if not act:
         return {}
     res = {h["name"]: (h, hero_name_re(h["name"])) for h in act}

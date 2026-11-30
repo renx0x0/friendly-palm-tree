@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p108"
+VERSION = "1.7.1-p109"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2318,7 +2318,7 @@ class Api:
         rec = pipeline.read_json(os.path.join(d, "job.json"), {}) or {}
         args, cfg = rec.get("args") or {}, rec.get("cfg") or {}
         fx = [k for k, v in ((cfg.get("fx") or {}).items()) if isinstance(v, dict) and v.get("on")]
-        heroes = [h for h in (cfg.get("heroes") or []) if h.get("on", True) and h.get("file")]
+        heroes = [h for h in (cfg.get("heroes") or []) if h.get("on", True) and pipeline.hero_file(h)]
         stock = cfg.get("stock") or {}
         return {"ok": bool(rec), "title": rec.get("title") or "", "mode": args.get("mode") or "", "subtitles": bool(args.get("subtitles")),
                 "motion": bool(args.get("motion")), "fx": fx, "heroes": len(heroes) if (args.get("profile") or args.get("prompts_file")) else 0,
@@ -2659,8 +2659,8 @@ class Api:
     def _heroes_view(self):
         out = []
         for h in (load_cfg().get("heroes") or []):
-            f = h.get("file") or ""
-            ok = bool(f) and os.path.isfile(f)
+            f = pipeline.hero_file(h)
+            ok = bool(f)
             out.append({"name": h.get("name", ""), "desc": h.get("desc", ""), "portrait": h.get("portrait", ""), "on": h.get("on", True) is not False,
                         "img": make_thumb(f, 320) if ok else None})
         return out
@@ -2785,8 +2785,8 @@ class Api:
     def hero_big(self, name):
         """Портрет героя крупно — для панели героя."""
         h = next((x for x in (load_cfg().get("heroes") or []) if x.get("name") == name), None)
-        f = (h or {}).get("file") or ""
-        return {"ok": bool(f) and os.path.isfile(f), "img": make_thumb(f, 900) if f and os.path.isfile(f) else None}
+        f = pipeline.hero_file(h)
+        return {"ok": bool(f), "img": make_thumb(f, 900) if f else None}
 
     def heroes_add(self, text):
         """Вставили карточки из чата (HERO / DESCRIPTION / PORTRAIT): добавляем новых, у существующих обновляем описание."""
@@ -2813,10 +2813,15 @@ class Api:
         if not h:
             return {"ok": False, "error": "нет такого героя"}
         try:
-            h["file"] = pipeline.hero_make_portrait(cfg, h)
+            path = pipeline.hero_make_portrait(cfg, h)
         except BaseException as e:
             return {"ok": False, "error": str(e)[:300]}
-        save_cfg(cfg)
+        with CFG_LOCK:  # портрет рисуется долго: настройки перечитываем заново, иначе затрём чужие изменения (и портреты соседних героев)
+            cfg2 = load_cfg()
+            h2 = next((x for x in (cfg2.get("heroes") or []) if x.get("name") == name), None)
+            if h2 is not None:
+                h2["file"] = path
+                save_cfg(cfg2)
         return {"ok": True, "heroes": self._heroes_view()}
 
     def hero_upload(self, name):
