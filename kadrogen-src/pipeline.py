@@ -37,6 +37,7 @@ from tts_api import make_tts, TTSError
 import hashlib
 import profiles
 import stock
+import sfx
 
 # ---------- настройки ----------
 # fast-gen: режим "скорость" (Flower) и "качество" (Nano Banana Pro)
@@ -4015,7 +4016,7 @@ def overlays_resolve(ov, words, total):
         xe, ye = _ovl_xy(it)
         snd = os.path.join(ov["pack"], *it["sound"].split("/")) if it["sound"] and it["snd"] else ""
         out.append({"file": os.path.join(ov["pack"], *it["file"].split("/")), "t0": round(t0, 2), "dur": round(dur, 2), "xe": xe, "ye": ye,
-                    "sound": snd if snd and os.path.isfile(snd) else "", "sound_db": it["sound_db"], "name": it["name"]})
+                    "sound": snd if snd and os.path.isfile(snd) else "", "sound_db": it["sound_db"], "name": it["name"], "type": it["type"]})
     log(f"вставки из пакета: поставлю {len(out)} из {len([i for i in ov['items'] if i['on']])}" + (f", не нашлись {miss}" if miss else ""))
     out.sort(key=lambda o: o["t0"])
     return out or None
@@ -4037,12 +4038,22 @@ def bars_graph(spec, cur, first_input):
             [f"{cur}[{a}:v]overlay=x=0:y='-{bh}*(1-({p}))':eval=frame:shortest=1[bt];[bt][{b}:v]overlay=x=0:y='{H}-{bh}*({p})':eval=frame:shortest=1[bx]"], "[bx]", 2)
 
 
-def apply_extras(path, bars, overlays, progress=None):
+def _audio_channels(path):
+    try:
+        r = subprocess.run([ffmpeg_bin("ffprobe"), "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", path],
+                           capture_output=True, text=True, creationflags=NO_WINDOW)
+        return int((r.stdout or "2").strip().split()[0])
+    except Exception:
+        return 2
+
+
+def apply_extras(path, bars, overlays, progress=None, sounds=None):
     """Кино-полосы и вставки из пакета (+ их звуки) на готовый ролик — одним проходом, на месте.
     Полосы идут первыми, вставки поверх них: текст плашки не прячется под чёрной полосой. Ошибка — ролик остаётся как был."""
     bi, bfr, cur, nb = bars_graph(bars, "[0:v]", 1)
     ovs = [o for o in (overlays or []) if os.path.isfile(o["file"])]
-    if not bfr and not ovs:
+    extra_snd = [x for x in (sounds or []) if os.path.isfile(x["file"])]
+    if not bfr and not ovs and not extra_snd:
         return path
     inputs, frags, idx = list(bi), list(bfr), 1 + nb
     for k, o in enumerate(ovs):
@@ -4050,18 +4061,19 @@ def apply_extras(path, bars, overlays, progress=None):
         nxt = f"[v{k}]"
         frags.append(f"{cur}[{idx}:v]overlay=x={o['xe']}:y={o['ye']}:format=auto:eof_action=pass:enable='between(t,{o['t0']:.3f},{o['t0'] + o['dur']:.3f})'{nxt}")
         cur, idx = nxt, idx + 1
+    layout = "mono" if _audio_channels(path) == 1 else "stereo"  # озвучку не «раздваиваем»: громкость голоса остаётся прежней
     snd = []
-    for o in ovs:
-        if o.get("sound"):
-            inputs += ["-i", o["sound"]]
-            ms = int(round(o["t0"] * 1000))
-            frags.append(f"[{idx}:a]adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
-            snd.append(f"[s{idx}]")
-            idx += 1
-    maps = ["-map", cur]
+    for o in [{"sound": o["sound"], "t0": o["t0"], "sound_db": o.get("sound_db", -12)} for o in ovs if o.get("sound")] + [{"sound": x["file"], "t0": x["t0"], "sound_db": x["db"]} for x in extra_snd]:
+        inputs += ["-i", o["sound"]]
+        ms = int(round(o["t0"] * 1000))
+        frags.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts={layout},adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
+        snd.append(f"[s{idx}]")
+        idx += 1
+    video_filtered = bool(bfr or ovs)
+    maps = ["-map", cur] if video_filtered else ["-map", "0:v"]
     acodec = ["-c:a", "copy"]
     if snd:
-        frags.append(f"[0:a]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first[aout]")
+        frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0];[a0]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first:dropout_transition=0[aout]")
         maps += ["-map", "[aout]"]
         acodec = ["-c:a", "aac", "-b:a", "192k"]
     else:
@@ -4071,10 +4083,11 @@ def apply_extras(path, bars, overlays, progress=None):
         total = audio_duration(path)
         with open(script, "w", encoding="utf-8") as f:
             f.write(";".join(frags) + "\n")
-        run_ffmpeg_progress(["-i", path, *inputs, "-filter_complex_script", script, *maps, *acodec, *venc(crf_final()), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
-                            total, lambda p: progress and progress("render", p, 100, f"вставки и полосы: {p}%"))
+        vc = [*venc(crf_final()), "-pix_fmt", "yuv420p"] if video_filtered else ["-c:v", "copy"]  # только звуки — картинку не перекодируем
+        run_ffmpeg_progress(["-i", path, *inputs, "-filter_complex_script", script, *maps, *acodec, *vc, "-movflags", "+faststart", out],
+                            total, lambda p: progress and progress("render", p, 100, f"вставки, полосы и звуки: {p}%"))
         os.replace(out, path)
-        log(f"вставки и полосы: наложены (полосы: {(bars or {}).get('mode', 'нет')}, вставок: {len(ovs)}" + (f", звуков: {len(snd)}" if snd else "") + ")")
+        log(f"вставки, полосы и звуки: наложены (полосы: {(bars or {}).get('mode', 'нет')}, вставок: {len(ovs)}" + (f", звуков: {len(snd)}" if snd else "") + ")")
     except Cancelled:
         raise
     except Exception as e:
@@ -4089,6 +4102,29 @@ def apply_extras(path, bars, overlays, progress=None):
         except OSError:
             pass
     return path
+
+
+_SFX_READY = []
+
+
+def sfx_setup():
+    if not _SFX_READY:
+        sfx.configure(ffmpeg_bin(), NO_WINDOW, data_dir(), [getattr(sys, "_MEIPASS", app_dir()), app_dir()], ffmpeg_bin("ffprobe"))
+        _SFX_READY.append(1)
+
+
+def sfx_resolve(raw, cfg, words, total, overlays, bars):
+    """Звуки ролика → [{"file", "t0", "db"}]: сюжетные по фразам + звуки графики (вставки пакета и кино-полосы)."""
+    st = sfx.settings(raw)
+    if not st["on"] or not (st["cues"] or st["gfx"]["on"]):
+        return []
+    sfx_setup()
+    user = (cfg or {}).get("sound_lib") or []
+    out = sfx.cues_resolve(st, words, total, locate_phrase, user, log=log)
+    types = {o["file"]: o.get("type") for o in (overlays or [])}
+    out += sfx.gfx_events(st, overlays, bars, types, log=log)
+    out.sort(key=lambda x: x["t0"])
+    return out
 
 
 def apply_bars(path, spec, progress=None):
@@ -5608,7 +5644,7 @@ def finish_video(spec, progress):
         raw_mp4 = os.path.join(job_dir, "nosubs.mp4")
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, raw_mp4, progress, motion=motion)
         ensure_full_length(raw_mp4, audio_path, scenes)
-        apply_extras(raw_mp4, spec.get("bars"), spec.get("overlays"), progress)  # кино-полосы и вставки из пакета — до субтитров, чтобы текст остался поверх
+        apply_extras(raw_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"))  # кино-полосы и вставки из пакета — до субтитров, чтобы текст остался поверх
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
         t_sub = time.time()
         check_cancel()
@@ -5634,7 +5670,7 @@ def finish_video(spec, progress):
     else:
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, motion=motion)
         ensure_full_length(out_mp4, audio_path, scenes)
-        apply_extras(out_mp4, spec.get("bars"), spec.get("overlays"), progress)
+        apply_extras(out_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"))
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
     try:  # контроль: ролик не должен быть короче озвучки
         got, want = audio_duration(out_mp4), audio_duration(audio_path)
@@ -5741,7 +5777,7 @@ def named_output(out_dir, name, job_dir, limit=120):
 def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, mode="images", style_key=None, use_refs=False,
                subtitles=False, motion=False, script_text=None, tts_service=None, tts_voice=None, fastgen_quality=None, rewrite=None,
                video_first=0, hd=False, profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, assembly_hook=None,
-               out_name=None, out_sub=None, music=None, overlays=None):
+               out_name=None, out_sub=None, music=None, overlays=None, sounds=None):
     """remix_from — папка готового ролика: его картинки и клипы под новую озвучку, без генерации;
     look — разовые настройки вида {"transitions": пресет}; profile — имя профиля (None — из настроек, "" — без профиля); voice_file — готовая озвучка к сценарию;
     prompts_file — готовые промпты из .txt (профиль и модель для промптов тогда не нужны)."""
@@ -6010,7 +6046,14 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
         raise
     except Exception as e:
         log(f"вставки из пакета: {str(e)[:160]}")
-    spec = {"version": 1, "bars": bars_spec, "overlays": ov_spec, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
+    snd_spec = []
+    try:  # звуки по сюжету и звуки графики: фразы → секунды, куски обрезаются и выравниваются по громкости
+        snd_spec = sfx_resolve(sounds if isinstance(sounds, dict) else cfg.get("sounds"), cfg, tr["words"], duration, ov_spec, bars_spec)
+    except (Cancelled, SystemExit):
+        raise
+    except Exception as e:
+        log(f"звуки: {str(e)[:160]}")
+    spec = {"version": 1, "bars": bars_spec, "overlays": ov_spec, "sounds": snd_spec, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
             "job_dir": job_dir, "out_mp4": out_mp4, "motion": bool(motion), "subtitles": bool(subtitles), "srt_path": srt_path,
             "sub_words": sub_words, "sub_style": sub_style_of(cfg), "speed_copies": bool(cfg.get("speed_copies")), "look": look_snapshot(),
             "music": music_resolve(cfg, music)}

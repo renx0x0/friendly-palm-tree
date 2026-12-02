@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p111"
+VERSION = "1.7.1-p112"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -192,7 +192,8 @@ def run_queue(common):
                     profile=item.get("profile") if "profile" in item else None,
                     prompts_file=item.get("prompts_file") or None, out_dir=item.get("out_dir") or None,
                     out_sub=item.get("out_sub") if "out_sub" in item else None, music=item.get("music"),
-                    overlays=item.get("overlays") if isinstance(item.get("overlays"), dict) else None)
+                    overlays=item.get("overlays") if isinstance(item.get("overlays"), dict) else None,
+                    sounds=item.get("sounds") if isinstance(item.get("sounds"), dict) else None)
             if item_after_run(item):
                 break
     finally:
@@ -788,7 +789,7 @@ class _Failed(Exception):
 
 
 JOB_CFG_KEYS = ("quality", "qa_images", "speed_copies", "custom_style", "video_prompt", "fg_image_model", "fg_video_model", "profile_manual", "video_zoom_pct", "video_anchor",
-                "sub_style", "sub_source", "transitions", "video_quality", "output_dir", "fx", "overlays", "stock", "heroes", "tts_service", "tts_voice", "style", "image_providers")
+                "sub_style", "sub_source", "transitions", "video_quality", "output_dir", "fx", "overlays", "sounds", "stock", "heroes", "tts_service", "tts_voice", "style", "image_providers")
 
 
 def job_record(d, status, result=None, error=None):
@@ -836,13 +837,13 @@ def _pause(sec, why):
 
 
 def run_job(audio, provider, mode, style, use_refs, subtitles=False, motion=False, script=None, rewrite=None, tts=None, voice=None, video_first=0, hd=False,
-            profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, out_name=None, out_dir=None, out_sub=None, music=None, overlays=None):
+            profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, out_name=None, out_dir=None, out_sub=None, music=None, overlays=None, sounds=None):
     """Один ролик. Сбой сервиса — пауза и повтор (всё готовое берётся из задания); ролик собран, но часть картинок
     подменена соседними или сцены не оживились — пауза и доводка только их. Выключить: "auto_retry": false в config.json."""
     LAST_RUN.clear()
     LAST_RUN.update(dict(audio=audio, provider=provider, mode=mode, style=style, use_refs=use_refs, subtitles=subtitles, motion=motion,
                          script=script, rewrite=rewrite, tts=tts, voice=voice, video_first=video_first, hd=hd, profile=profile, voice_file=voice_file,
-                         prompts_file=prompts_file, remix_from=remix_from, look=look, out_name=out_name, out_dir=out_dir, out_sub=out_sub, music=music, overlays=overlays))
+                         prompts_file=prompts_file, remix_from=remix_from, look=look, out_name=out_name, out_dir=out_dir, out_sub=out_sub, music=music, overlays=overlays, sounds=sounds))
     keep_awake(True)
     tries = fixes = 0
     with LOCK:
@@ -866,7 +867,7 @@ def run_job(audio, provider, mode, style, use_refs, subtitles=False, motion=Fals
                                           use_refs=use_refs, subtitles=subtitles, motion=motion, script_text=script, rewrite=rewrite,
                                           tts_service=tts, tts_voice=voice, video_first=video_first, hd=hd, profile=profile, voice_file=voice_file,
                                           prompts_file=prompts_file, remix_from=remix_from, look=look, assembly_hook=assembly_hook,
-                                          out_name=out_name, out_dir=out_dir or None, out_sub=out_sub, music=music, overlays=overlays)
+                                          out_name=out_name, out_dir=out_dir or None, out_sub=out_sub, music=music, overlays=overlays, sounds=sounds)
             except pipeline.Retryable as e:  # сервис не отдаёт картинки, часть не написалась — стоит повторить позже
                 err = str(e)
             except (pipeline.Cancelled, SystemExit):  # «Стоп» или ошибка настроек (нет ключа и т.п.) — повтор не поможет
@@ -1197,6 +1198,7 @@ class Api:
             "out_sub": bool(cfg.get("out_sub", True)),
             "fx": pipeline.fx_settings(cfg),
             "overlays": pipeline.overlays_settings(cfg.get("overlays")),
+            "sounds": pipeline.sfx.settings(cfg.get("sounds")), "sound_lib": cfg.get("sound_lib") or [],
             "stock": pipeline.stock.settings(cfg), "stock_vision": pipeline.vision_ready(cfg), "stock_keys": {k: bool(v) for k, v in pipeline.stock.keys_of(cfg).items()},
             "speed_copies": bool(cfg.get("speed_copies", False)),
             "qa_images": bool(cfg.get("qa_images", False)), "qa_engine": cfg.get("qa_engine", "gemini"),
@@ -1306,6 +1308,8 @@ class Api:
             cfg["stock"] = pipeline.stock.settings({"stock": data["stock"]})
         if isinstance(data.get("fx"), dict):
             cfg["fx"] = pipeline.fx_settings({"fx": data["fx"]})
+        if "sounds" in data:  # звуки ролика: по сюжету и графики
+            cfg["sounds"] = pipeline.sfx.settings(data["sounds"]) if isinstance(data["sounds"], dict) else {}
         if "overlays" in data:  # вставки из пакета: пусто — убрать пакет у этого ролика
             cfg["overlays"] = pipeline.overlays_settings(data["overlays"]) if isinstance(data["overlays"], dict) and data["overlays"].get("items") else {}
         if data.get("video_quality") in ("standard", "high", "max"):
@@ -1674,7 +1678,8 @@ class Api:
                     out_dir=str(opts.get("out_dir") or "").strip().strip('"') or None,
                     out_sub=bool(opts["out_sub"]) if "out_sub" in opts else None,
                     music=opts.get("music") if isinstance(opts.get("music"), dict) else None,
-                    overlays=pipeline.overlays_settings(opts["overlays"]) if isinstance(opts.get("overlays"), dict) else None)
+                    overlays=pipeline.overlays_settings(opts["overlays"]) if isinstance(opts.get("overlays"), dict) else None,
+                    sounds=pipeline.sfx.settings(opts["sounds"]) if isinstance(opts.get("sounds"), dict) else None)
         return None, args, job_title(opts)
 
     def _enqueue(self, opts):
@@ -1767,6 +1772,8 @@ class Api:
             extra["music"] = item["music"]
         if isinstance(item.get("overlays"), dict):
             extra["overlays"] = pipeline.overlays_settings(item["overlays"])
+        if isinstance(item.get("sounds"), dict):
+            extra["sounds"] = pipeline.sfx.settings(item["sounds"])
         entry = {"id": uuid.uuid4().hex[:8], "title": (name or title)[:80], "name": name or None, **extra, "source": src,
                  "script": (item.get("script") or "").strip() or None,
                  "audio": (item.get("audio") or "").strip().strip('"') or None,
@@ -2949,6 +2956,99 @@ class Api:
             return {"ok": False, "error": str(e)[:300]}
         finally:
             PREVIEW_LOCK.release()
+
+    # ===== звуки: библиотека, «мои звуки», подбор по сценарию =====
+    def _sfx(self):
+        pipeline.sfx_setup()
+        return pipeline.sfx
+
+    def sounds_library(self):
+        """Встроенные звуки (по видам) и «Мои звуки» — для окна библиотеки и подбора вариантов."""
+        try:
+            sf = self._sfx()
+            built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0)} for i, e in sf.index().items()]
+            user = [{**u, "ok": bool(sf.user_sound_path(u))} for u in (load_cfg().get("sound_lib") or [])]
+            return {"ok": True, "builtin": built, "user": user}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
+
+    def sound_add_file(self, src=None):
+        """«Мои звуки»: свой файл звука (mp3, wav, m4a…) — копируется в папку программы."""
+        try:
+            sf = self._sfx()
+            if not src:
+                res = WINDOW.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                                file_types=("Звук (*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.flac;*.opus)", "Все файлы (*.*)"))
+                if not res:
+                    return {"ok": False, "cancel": True}
+                src = res[0] if isinstance(res, (list, tuple)) else str(res)
+            u = sf.add_user_sound(src)
+            cfg = load_cfg()
+            lib = [x for x in (cfg.get("sound_lib") or []) if x.get("id") != u["id"]]
+            lib.append(u)
+            cfg["sound_lib"] = lib
+            save_cfg(cfg)
+            return {"ok": True, "sound": u, "user": lib}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def sound_remove(self, sid):
+        cfg = load_cfg()
+        keep = []
+        for u in cfg.get("sound_lib") or []:
+            if u.get("id") == sid:
+                try:
+                    os.remove(u.get("file") or "")
+                except OSError:
+                    pass
+            else:
+                keep.append(u)
+        cfg["sound_lib"] = keep
+        save_cfg(cfg)
+        return {"ok": True, "user": keep}
+
+    def sound_set_note(self, sid, ru):
+        """Русское описание «моего» звука (для подбора по сценарию)."""
+        cfg = load_cfg()
+        for u in cfg.get("sound_lib") or []:
+            if u.get("id") == sid:
+                u["ru"] = " ".join(str(ru or "").split())[:80]
+        save_cfg(cfg)
+        return {"ok": True, "user": cfg.get("sound_lib") or []}
+
+    def sound_preview(self, sid, cue=None):
+        """Звук так, как он прозвучит в ролике (после обрезки), — для кнопки ▶. Отдаётся wav в base64."""
+        import base64
+        try:
+            sf = self._sfx()
+            cue = cue if isinstance(cue, dict) else {}
+            src = sf.sound_file(sid, load_cfg().get("sound_lib") or [])
+            if not src:
+                return {"ok": False, "error": "Файл звука не найден."}
+            if sid in sf.index():
+                f = sf.prepared(src, "whole", 1, 0)
+            else:
+                f = sf.prepared(src, cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single", int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
+            with open(f, "rb") as fh:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "dur": round(sf.duration(f), 2)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def sounds_find(self, text, seconds=0):
+        """Места со звуками по сценарию (на любом языке): русское описание, фраза, звук из библиотеки или «нужен звук»."""
+        text = (text or "").strip()
+        if len(text.split()) < 40:
+            return {"ok": False, "error": "Для поиска нужен сценарий (хотя бы абзац). Свои моменты можно добавить кнопкой «+ Свой момент»."}
+        try:
+            sf = self._sfx()
+            cfg = load_cfg()
+            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
+            return {"ok": True, "cues": cues}
+        except SystemExit as e:
+            return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
 
     # ===== вставки из пакета (графика из чата) =====
     def overlay_pack_pick(self):

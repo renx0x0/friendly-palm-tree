@@ -1,0 +1,1095 @@
+{
+ "v": 1,
+ "sounds": {
+  "ding_11": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_11.m4a",
+   "dur": 1.94
+  },
+  "ding_23": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_23.m4a",
+   "dur": 2.0
+  },
+  "ding_37": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_37.m4a",
+   "dur": 1.85
+  },
+  "draw_11": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_11.m4a",
+   "dur": 0.9
+  },
+  "draw_23": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_23.m4a",
+   "dur": 0.9
+  },
+  "draw_37": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_37.m4a",
+   "dur": 0.9
+  },
+  "hit_11": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_11.m4a",
+   "dur": 1.73
+  },
+  "hit_23": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_23.m4a",
+   "dur": 2.18
+  },
+  "hit_37": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_37.m4a",
+   "dur": 2.2
+  },
+  "paper_11": {
+   "kind": "paper",
+   "cat": [
+    "story"
+   ],
+   "ru": "хлопок или шелест бумаги: лист, фото кладут на стол",
+   "file": "sfx/paper_11.m4a",
+   "dur": 0.14
+  },
+  "paper_23": {
+   "kind": "paper",
+   "cat": [
+    "story"
+   ],
+   "ru": "хлопок или шелест бумаги: лист, фото кладут на стол",
+   "file": "sfx/paper_23.m4a",
+   "dur": 0.15
+  },
+  "paper_37": {
+   "kind": "paper",
+   "cat": [
+    "story"
+   ],
+   "ru": "хлопок или шелест бумаги: лист, фото кладут на стол",
+   "file": "sfx/paper_37.m4a",
+   "dur": 0.14
+  },
+  "pop_11": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_11.m4a",
+   "dur": 0.1
+  },
+  "pop_23": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_23.m4a",
+   "dur": 0.1
+  },
+  "pop_37": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_37.m4a",
+   "dur": 0.11
+  },
+  "scan_11": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_11.m4a",
+   "dur": 1.4
+  },
+  "scan_23": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_23.m4a",
+   "dur": 1.4
+  },
+  "scan_37": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_37.m4a",
+   "dur": 1.4
+  },
+  "swoosh_11": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_11.m4a",
+   "dur": 1.4
+  },
+  "swoosh_23": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_23.m4a",
+   "dur": 1.4
+  },
+  "swoosh_37": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_37.m4a",
+   "dur": 1.4
+  },
+  "tape_11": {
+   "kind": "tape",
+   "cat": [
+    "story"
+   ],
+   "ru": "скотч, клейкая лента",
+   "file": "sfx/tape_11.m4a",
+   "dur": 0.18
+  },
+  "tape_23": {
+   "kind": "tape",
+   "cat": [
+    "story"
+   ],
+   "ru": "скотч, клейкая лента",
+   "file": "sfx/tape_23.m4a",
+   "dur": 0.6
+  },
+  "tape_37": {
+   "kind": "tape",
+   "cat": [
+    "story"
+   ],
+   "ru": "скотч, клейкая лента",
+   "file": "sfx/tape_37.m4a",
+   "dur": 0.29
+  },
+  "tick_11": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_11.m4a",
+   "dur": 0.05
+  },
+  "tick_23": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_23.m4a",
+   "dur": 0.05
+  },
+  "tick_37": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_37.m4a",
+   "dur": 0.05
+  },
+  "type_11": {
+   "kind": "type",
+   "cat": [
+    "story"
+   ],
+   "ru": "печатная машинка, нажатие клавиши",
+   "file": "sfx/type_11.m4a",
+   "dur": 0.24
+  },
+  "type_23": {
+   "kind": "type",
+   "cat": [
+    "story"
+   ],
+   "ru": "печатная машинка, нажатие клавиши",
+   "file": "sfx/type_23.m4a",
+   "dur": 0.25
+  },
+  "type_37": {
+   "kind": "type",
+   "cat": [
+    "story"
+   ],
+   "ru": "печатная машинка, нажатие клавиши",
+   "file": "sfx/type_37.m4a",
+   "dur": 0.17
+  },
+  "whoosh_11": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_11.m4a",
+   "dur": 0.9
+  },
+  "whoosh_23": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_23.m4a",
+   "dur": 1.0
+  },
+  "whoosh_37": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_37.m4a",
+   "dur": 0.94
+  },
+  "crack_v1": {
+   "kind": "crack",
+   "cat": [
+    "story"
+   ],
+   "ru": "треск камня или льда",
+   "file": "sfx/crack_v1.m4a",
+   "dur": 0.29
+  },
+  "crack_v2": {
+   "kind": "crack",
+   "cat": [
+    "story"
+   ],
+   "ru": "треск камня или льда",
+   "file": "sfx/crack_v2.m4a",
+   "dur": 0.54
+  },
+  "crack_v3": {
+   "kind": "crack",
+   "cat": [
+    "story"
+   ],
+   "ru": "треск камня или льда",
+   "file": "sfx/crack_v3.m4a",
+   "dur": 0.65
+  },
+  "drip_v1": {
+   "kind": "drip",
+   "cat": [
+    "story"
+   ],
+   "ru": "капля воды",
+   "file": "sfx/drip_v1.m4a",
+   "dur": 0.33
+  },
+  "drip_v2": {
+   "kind": "drip",
+   "cat": [
+    "story"
+   ],
+   "ru": "капля воды",
+   "file": "sfx/drip_v2.m4a",
+   "dur": 0.21
+  },
+  "drip_v3": {
+   "kind": "drip",
+   "cat": [
+    "story"
+   ],
+   "ru": "капля воды",
+   "file": "sfx/drip_v3.m4a",
+   "dur": 0.32
+  },
+  "fire_v1": {
+   "kind": "fire",
+   "cat": [
+    "story"
+   ],
+   "ru": "вспышка огня, пламя занялось",
+   "file": "sfx/fire_v1.m4a",
+   "dur": 1.57
+  },
+  "fire_v2": {
+   "kind": "fire",
+   "cat": [
+    "story"
+   ],
+   "ru": "вспышка огня, пламя занялось",
+   "file": "sfx/fire_v2.m4a",
+   "dur": 1.01
+  },
+  "fire_v3": {
+   "kind": "fire",
+   "cat": [
+    "story"
+   ],
+   "ru": "вспышка огня, пламя занялось",
+   "file": "sfx/fire_v3.m4a",
+   "dur": 1.6
+  },
+  "flap_v1": {
+   "kind": "flap",
+   "cat": [
+    "story"
+   ],
+   "ru": "взмах крыльев: птица взлетает",
+   "file": "sfx/flap_v1.m4a",
+   "dur": 1.0
+  },
+  "flap_v2": {
+   "kind": "flap",
+   "cat": [
+    "story"
+   ],
+   "ru": "взмах крыльев: птица взлетает",
+   "file": "sfx/flap_v2.m4a",
+   "dur": 1.0
+  },
+  "flap_v3": {
+   "kind": "flap",
+   "cat": [
+    "story"
+   ],
+   "ru": "взмах крыльев: птица взлетает",
+   "file": "sfx/flap_v3.m4a",
+   "dur": 1.0
+  },
+  "rumble_v1": {
+   "kind": "rumble",
+   "cat": [
+    "story"
+   ],
+   "ru": "низкий гул земли: далёкий гром, обвал, землетрясение",
+   "file": "sfx/rumble_v1.m4a",
+   "dur": 2.94
+  },
+  "rumble_v2": {
+   "kind": "rumble",
+   "cat": [
+    "story"
+   ],
+   "ru": "низкий гул земли: далёкий гром, обвал, землетрясение",
+   "file": "sfx/rumble_v2.m4a",
+   "dur": 2.23
+  },
+  "rumble_v3": {
+   "kind": "rumble",
+   "cat": [
+    "story"
+   ],
+   "ru": "низкий гул земли: далёкий гром, обвал, землетрясение",
+   "file": "sfx/rumble_v3.m4a",
+   "dur": 2.73
+  },
+  "splash_v1": {
+   "kind": "splash",
+   "cat": [
+    "story"
+   ],
+   "ru": "всплеск воды",
+   "file": "sfx/splash_v1.m4a",
+   "dur": 0.68
+  },
+  "splash_v2": {
+   "kind": "splash",
+   "cat": [
+    "story"
+   ],
+   "ru": "всплеск воды",
+   "file": "sfx/splash_v2.m4a",
+   "dur": 0.7
+  },
+  "splash_v3": {
+   "kind": "splash",
+   "cat": [
+    "story"
+   ],
+   "ru": "всплеск воды",
+   "file": "sfx/splash_v3.m4a",
+   "dur": 0.82
+  },
+  "swell_v1": {
+   "kind": "swell",
+   "cat": [
+    "story"
+   ],
+   "ru": "мягкое нарастание напряжения",
+   "file": "sfx/swell_v1.m4a",
+   "dur": 2.24
+  },
+  "swell_v2": {
+   "kind": "swell",
+   "cat": [
+    "story"
+   ],
+   "ru": "мягкое нарастание напряжения",
+   "file": "sfx/swell_v2.m4a",
+   "dur": 1.4
+  },
+  "swell_v3": {
+   "kind": "swell",
+   "cat": [
+    "story"
+   ],
+   "ru": "мягкое нарастание напряжения",
+   "file": "sfx/swell_v3.m4a",
+   "dur": 1.64
+  },
+  "wind_v1": {
+   "kind": "wind",
+   "cat": [
+    "story"
+   ],
+   "ru": "порыв ветра",
+   "file": "sfx/wind_v1.m4a",
+   "dur": 1.61
+  },
+  "wind_v2": {
+   "kind": "wind",
+   "cat": [
+    "story"
+   ],
+   "ru": "порыв ветра",
+   "file": "sfx/wind_v2.m4a",
+   "dur": 1.48
+  },
+  "wind_v3": {
+   "kind": "wind",
+   "cat": [
+    "story"
+   ],
+   "ru": "порыв ветра",
+   "file": "sfx/wind_v3.m4a",
+   "dur": 1.85
+  },
+  "mapdot_drum": {
+   "kind": "mapdot",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкая точка на карте",
+   "file": "sfx/mapdot_drum.m4a",
+   "dur": 0.8
+  },
+  "mapdot_lowhit": {
+   "kind": "mapdot",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкая точка на карте",
+   "file": "sfx/mapdot_lowhit.m4a",
+   "dur": 0.97
+  },
+  "mapdot_pad": {
+   "kind": "mapdot",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкая точка на карте",
+   "file": "sfx/mapdot_pad.m4a",
+   "dur": 1.2
+  },
+  "mapdot_vump": {
+   "kind": "mapdot",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкая точка на карте",
+   "file": "sfx/mapdot_vump.m4a",
+   "dur": 1.17
+  },
+  "mapdot_wave": {
+   "kind": "mapdot",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкая точка на карте",
+   "file": "sfx/mapdot_wave.m4a",
+   "dur": 1.0
+  },
+  "ding_air_19": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_air_19.m4a",
+   "dur": 1.93
+  },
+  "ding_air_41": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_air_41.m4a",
+   "dur": 2.0
+  },
+  "ding_cinema_3": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_cinema_3.m4a",
+   "dur": 2.0
+  },
+  "ding_cinema_41": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_cinema_41.m4a",
+   "dur": 2.0
+  },
+  "ding_cold_19": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_cold_19.m4a",
+   "dur": 1.63
+  },
+  "ding_cold_41": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_cold_41.m4a",
+   "dur": 0.94
+  },
+  "ding_organic_19": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_organic_19.m4a",
+   "dur": 2.0
+  },
+  "ding_organic_41": {
+   "kind": "ding",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "звонкое «дзынь»: число досчиталось",
+   "file": "sfx/ding_organic_41.m4a",
+   "dur": 2.0
+  },
+  "draw_air_19": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_air_19.m4a",
+   "dur": 0.9
+  },
+  "draw_cinema_3": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_cinema_3.m4a",
+   "dur": 0.69
+  },
+  "draw_cinema_41": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_cinema_41.m4a",
+   "dur": 0.6
+  },
+  "draw_cold_19": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_cold_19.m4a",
+   "dur": 0.9
+  },
+  "draw_cold_41": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_cold_41.m4a",
+   "dur": 0.9
+  },
+  "draw_organic_41": {
+   "kind": "draw",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "прорисовка линии или стрелки",
+   "file": "sfx/draw_organic_41.m4a",
+   "dur": 0.43
+  },
+  "hit_air_41": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_air_41.m4a",
+   "dur": 1.56
+  },
+  "hit_cinema_19": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_cinema_19.m4a",
+   "dur": 1.84
+  },
+  "hit_cinema_41": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_cinema_41.m4a",
+   "dur": 1.9
+  },
+  "hit_cold_19": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_cold_19.m4a",
+   "dur": 1.78
+  },
+  "hit_cold_41": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_cold_41.m4a",
+   "dur": 1.62
+  },
+  "hit_organic_3": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_organic_3.m4a",
+   "dur": 1.23
+  },
+  "hit_organic_41": {
+   "kind": "hit",
+   "cat": [
+    "gfx",
+    "story"
+   ],
+   "ru": "глухой удар: важная дата, поворот, падение тяжёлого",
+   "file": "sfx/hit_organic_41.m4a",
+   "dur": 1.01
+  },
+  "pop_air_19": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_air_19.m4a",
+   "dur": 0.4
+  },
+  "pop_air_3": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_air_3.m4a",
+   "dur": 0.4
+  },
+  "pop_cinema_19": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_cinema_19.m4a",
+   "dur": 0.4
+  },
+  "pop_cinema_3": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_cinema_3.m4a",
+   "dur": 0.4
+  },
+  "pop_cold_19": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_cold_19.m4a",
+   "dur": 0.4
+  },
+  "pop_cold_41": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_cold_41.m4a",
+   "dur": 0.4
+  },
+  "pop_organic_3": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_organic_3.m4a",
+   "dur": 0.4
+  },
+  "pop_organic_41": {
+   "kind": "pop",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "короткий щелчок-хлопок: бейдж, тег",
+   "file": "sfx/pop_organic_41.m4a",
+   "dur": 0.4
+  },
+  "scan_air_19": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_air_19.m4a",
+   "dur": 1.4
+  },
+  "scan_air_41": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_air_41.m4a",
+   "dur": 1.4
+  },
+  "scan_cinema_19": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_cinema_19.m4a",
+   "dur": 1.4
+  },
+  "scan_cinema_41": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_cinema_41.m4a",
+   "dur": 1.18
+  },
+  "scan_cold_41": {
+   "kind": "scan",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "сканирующий звук",
+   "file": "sfx/scan_cold_41.m4a",
+   "dur": 1.4
+  },
+  "swoosh_air_19": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_air_19.m4a",
+   "dur": 1.4
+  },
+  "swoosh_air_3": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_air_3.m4a",
+   "dur": 1.4
+  },
+  "swoosh_cinema_3": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_cinema_3.m4a",
+   "dur": 1.4
+  },
+  "swoosh_cinema_41": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_cinema_41.m4a",
+   "dur": 1.4
+  },
+  "swoosh_cold_19": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_cold_19.m4a",
+   "dur": 1.09
+  },
+  "swoosh_cold_3": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_cold_3.m4a",
+   "dur": 1.4
+  },
+  "swoosh_organic_19": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_organic_19.m4a",
+   "dur": 1.36
+  },
+  "swoosh_organic_3": {
+   "kind": "swoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "мягкий свист: открытие плашки, цитата",
+   "file": "sfx/swoosh_organic_3.m4a",
+   "dur": 1.03
+  },
+  "tick_air_19": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_air_19.m4a",
+   "dur": 0.12
+  },
+  "tick_air_41": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_air_41.m4a",
+   "dur": 0.12
+  },
+  "tick_cinema_19": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_cinema_19.m4a",
+   "dur": 0.07
+  },
+  "tick_cinema_41": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_cinema_41.m4a",
+   "dur": 0.09
+  },
+  "tick_cold_19": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_cold_19.m4a",
+   "dur": 0.12
+  },
+  "tick_cold_41": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_cold_41.m4a",
+   "dur": 0.12
+  },
+  "tick_organic_19": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_organic_19.m4a",
+   "dur": 0.12
+  },
+  "tick_organic_41": {
+   "kind": "tick",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрые щелчки: бегущий счётчик",
+   "file": "sfx/tick_organic_41.m4a",
+   "dur": 0.12
+  },
+  "whoosh_air_3": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_air_3.m4a",
+   "dur": 1.0
+  },
+  "whoosh_air_41": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_air_41.m4a",
+   "dur": 1.0
+  },
+  "whoosh_cinema_3": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_cinema_3.m4a",
+   "dur": 1.0
+  },
+  "whoosh_cinema_41": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_cinema_41.m4a",
+   "dur": 1.0
+  },
+  "whoosh_cold_19": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_cold_19.m4a",
+   "dur": 1.0
+  },
+  "whoosh_cold_41": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_cold_41.m4a",
+   "dur": 1.0
+  },
+  "whoosh_organic_19": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_organic_19.m4a",
+   "dur": 0.43
+  },
+  "whoosh_organic_3": {
+   "kind": "whoosh",
+   "cat": [
+    "gfx"
+   ],
+   "ru": "быстрый свист: влёт плашки или цифры",
+   "file": "sfx/whoosh_organic_3.m4a",
+   "dur": 1.0
+  }
+ }
+}
