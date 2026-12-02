@@ -3744,51 +3744,375 @@ def bars_expr(segs, d):
     return expr
 
 
-def bars_filter(spec):
-    """(доп. входы ffmpeg, filter_complex с выходом [v]) для полос поверх [0:v]; None — полос нет."""
+# ============ вставки из пакета: прозрачные клипы из чата с графикой на нужных фразах ============
+
+OVL_PACK_TYPES = ("date", "num", "place", "quote", "name", "other")
+OVL_PACK_DIR = "packs"
+OVL_X = ("left", "center", "right")
+OVL_Y = ("top", "middle", "bottom")
+_OVL_TYPE_PREFIX = (("date", "date"), ("num", "num"), ("place", "place"), ("quote", "quote"), ("name", "name"))
+
+
+def overlay_type_of(fname, given=None):
+    if given in OVL_PACK_TYPES:
+        return given
+    base = os.path.basename(str(fname)).lower()
+    for pre, t in _OVL_TYPE_PREFIX:
+        if base.startswith(pre + "_") or base.startswith(pre + "-"):
+            return t
+    return "other"
+
+
+def _rel_ok(rel):
+    """Путь из плана — только вниз по папкам пакета: без «..» и абсолютных."""
+    p = str(rel or "").replace("\\", "/").strip()
+    if not p or p.startswith("/") or re.match(r"^[A-Za-z]:", p) or any(x == ".." for x in p.split("/")):
+        return ""
+    return p
+
+
+def _pos_val(v, words):
+    if isinstance(v, str) and v in words:
+        return v
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return int(v)
+    return None
+
+
+def overlays_settings(raw):
+    """Вставки из пакета в настройках: {"pack": папка, "name", "size", "on", "items": [{id, file, phrase, dur, x, y, type, at, sound, sound_db, snd, on, clip_dur, w, h}]}."""
+    v = raw if isinstance(raw, dict) else {}
+    items = []
+    for i, it in enumerate((v.get("items") or [])[:300]):
+        if not isinstance(it, dict):
+            continue
+        rel = _rel_ok(it.get("file"))
+        phrase = " ".join(str(it.get("phrase") or "").split())[:300]
+        if not rel:
+            continue
+        try:
+            dur = max(0.5, min(60.0, float(it.get("dur")))) if it.get("dur") not in (None, "") else None
+        except (TypeError, ValueError):
+            dur = None
+        try:
+            cd = max(0.0, float(it.get("clip_dur") or 0))
+        except (TypeError, ValueError):
+            cd = 0.0
+        try:
+            sdb = max(-40.0, min(6.0, float(it.get("sound_db", -12))))
+        except (TypeError, ValueError):
+            sdb = -12.0
+        items.append({"id": str(it.get("id") or f"o{i + 1}")[:40], "file": rel, "name": os.path.basename(rel), "phrase": phrase, "dur": dur if dur else (round(cd, 2) or 3.0),
+                      "x": _pos_val(it.get("x"), OVL_X), "y": _pos_val(it.get("y"), OVL_Y), "type": overlay_type_of(rel, it.get("type")),
+                      "at": "end" if it.get("at") == "end" else "start", "sound": _rel_ok(it.get("sound")), "sound_db": round(sdb, 1), "snd": bool(it.get("snd")),
+                      "on": it.get("on", True) is not False, "clip_dur": round(cd, 2), "w": int(it.get("w") or 0), "h": int(it.get("h") or 0)})
+    return {"pack": str(v.get("pack") or ""), "name": str(v.get("name") or "")[:120], "size": round(float(v.get("size") or 0), 1) if isinstance(v.get("size"), (int, float)) else 0.0,
+            "on": v.get("on", True) is not False, "items": items}
+
+
+def _probe_clip(path):
+    """Размер, длина, есть ли прозрачность — из ffprobe."""
+    r = subprocess.run([ffmpeg_bin("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,pix_fmt,duration:format=duration",
+                        "-of", "json", path], capture_output=True, text=True, creationflags=NO_WINDOW)
+    d = json.loads(r.stdout or "{}")
+    st = (d.get("streams") or [{}])[0]
+    dur = 0.0
+    for v in (st.get("duration"), (d.get("format") or {}).get("duration")):
+        try:
+            dur = float(v)
+            break
+        except (TypeError, ValueError):
+            continue
+    pf = str(st.get("pix_fmt") or "")
+    alpha = bool(re.match(r"^(yuva|rgba|bgra|argb|abgr|gbrap|ayuv|ya)", pf)) or str(path).lower().endswith(".webm")  # у webm прозрачность видна только декодеру libvpx
+    return {"w": int(st.get("width") or 0), "h": int(st.get("height") or 0), "dur": round(dur, 2), "alpha": alpha}
+
+
+def _clip_in(path):
+    """Входные ключи для клипа: webm с прозрачностью ffmpeg читает без альфы, пока не указан декодер libvpx."""
+    return ["-c:v", "libvpx-vp9"] if str(path).lower().endswith(".webm") else []
+
+
+def _pack_extract(zpath):
+    """Архив пакета → data/packs/<отпечаток>. Пути внутри архива проверяются: наружу из папки ничего не пишется."""
+    import zipfile
+    st = os.stat(zpath)
+    key = hashlib.sha1(f"{os.path.abspath(zpath)}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:12]
+    root = os.path.join(data_dir(), OVL_PACK_DIR)
+    dst = os.path.join(root, key)
+    done = os.path.join(dst, ".ok")
+    if os.path.isfile(done):
+        return dst
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst, exist_ok=True)
+    total = 0
+    with zipfile.ZipFile(zpath) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            rel = _rel_ok(info.filename)
+            if not rel:
+                continue
+            total += info.file_size
+            if total > 6 * 1024 ** 3:
+                raise RuntimeError("Пакет слишком большой (больше 6 ГБ).")
+            out = os.path.join(dst, *rel.split("/"))
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with z.open(info) as src, open(out, "wb") as f:
+                shutil.copyfileobj(src, f)
+    with open(done, "w") as f:
+        f.write("1")
+    try:  # старые распакованные пакеты не копим: оставляем 6 последних
+        old = sorted((os.path.join(root, x) for x in os.listdir(root) if os.path.isdir(os.path.join(root, x))), key=os.path.getmtime)
+        for x in old[:-6]:
+            if os.path.abspath(x) != os.path.abspath(dst):
+                shutil.rmtree(x, ignore_errors=True)
+    except OSError:
+        pass
+    return dst
+
+
+def _find_plan(d):
+    """overlays.json в корне папки пакета или на один уровень глубже (архив со вложенной папкой)."""
+    p = os.path.join(d, "overlays.json")
+    if os.path.isfile(p):
+        return d, p
+    for x in sorted(os.listdir(d)):
+        q = os.path.join(d, x, "overlays.json")
+        if os.path.isdir(os.path.join(d, x)) and os.path.isfile(q):
+            return os.path.join(d, x), q
+    return d, None
+
+
+def overlay_thumb(pack_dir, it, out=None):
+    """Миниатюра вставки: кадр клипа на тёмном фоне, 320×180 (кэш в папке пакета)."""
+    out = out or os.path.join(pack_dir, ".thumbs", re.sub(r"[^\w\-]+", "_", it["id"]) + ".jpg")
+    if os.path.isfile(out) and os.path.getsize(out) > 100:
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    clip = os.path.join(pack_dir, *it["file"].split("/"))
+    t = max(0.0, min(float(it.get("clip_dur") or 1.0) * 0.6, max(0.0, float(it.get("clip_dur") or 1.0) - 0.1)))
+    run_ffmpeg(["-f", "lavfi", "-i", f"color=c=0x2c3541:s={W}x{H}", "-ss", f"{t:.2f}", *_clip_in(clip), "-i", clip, "-filter_complex", f"[0:v][1:v]overlay=format=auto,scale=320:180",
+                "-frames:v", "1", "-q:v", "4", out])
+    return out
+
+
+def overlay_pack_open(path):
+    """Пакет (.zip, папка или сам overlays.json) → настройки вставок + список замечаний. Клипы проверяются ffprobe."""
+    p = str(path or "")
+    if not os.path.exists(p):
+        raise RuntimeError("Файл не найден.")
+    if os.path.isdir(p):
+        base = p
+    elif p.lower().endswith(".zip"):
+        base = _pack_extract(p)
+    elif p.lower().endswith(".json"):
+        base = os.path.dirname(os.path.abspath(p))
+    else:
+        raise RuntimeError("Нужен архив пакета (.zip) или папка с overlays.json.")
+    pack, plan = _find_plan(base)
+    if not plan:
+        raise RuntimeError("В пакете нет файла overlays.json — это не пакет вставок.")
+    with open(plan, encoding="utf-8-sig") as f:
+        data = json.load(f)
+    lst = data.get("overlays") if isinstance(data, dict) else None
+    if not isinstance(lst, list) or not lst:
+        raise RuntimeError("В overlays.json нет списка вставок (overlays).")
+    problems, items = [], []
+    for i, it in enumerate(lst):
+        if not isinstance(it, dict):
+            continue
+        rel = _rel_ok(it.get("file"))
+        if not rel or not os.path.isfile(os.path.join(pack, *rel.split("/"))):
+            problems.append(f"вставка {i + 1}: нет файла «{it.get('file')}»")
+            continue
+        if rel.lower().endswith(_PACK_BAD):
+            problems.append(f"вставка {i + 1}: формат «{os.path.splitext(rel)[1]}» не подходит")
+            continue
+        if not " ".join(str(it.get("phrase") or "").split()):
+            problems.append(f"вставка {i + 1} ({os.path.basename(rel)}): не указана фраза")
+            continue
+        try:
+            pr = _probe_clip(os.path.join(pack, *rel.split("/")))
+        except Exception:
+            pr = {"w": 0, "h": 0, "dur": 0.0, "alpha": True}
+        if not pr["w"]:
+            problems.append(f"вставка {i + 1}: клип «{os.path.basename(rel)}» не открывается")
+            continue
+        if not pr["alpha"]:
+            problems.append(f"«{os.path.basename(rel)}»: в клипе нет прозрачности — встанет с фоном")
+        snd = _rel_ok(it.get("sound"))
+        if snd and not os.path.isfile(os.path.join(pack, *snd.split("/"))):
+            problems.append(f"«{os.path.basename(rel)}»: нет файла звука «{it.get('sound')}»")
+            snd = ""
+        items.append({**it, "id": str(it.get("id") or f"o{i + 1}"), "file": rel, "sound": snd, "clip_dur": pr["dur"], "w": pr["w"], "h": pr["h"],
+                      "dur": it.get("dur") if it.get("dur") else pr["dur"], "snd": False})
+    size = 0
+    for d, _dn, fs in os.walk(pack):
+        for f in fs:
+            try:
+                size += os.path.getsize(os.path.join(d, f))
+            except OSError:
+                pass
+    ov = overlays_settings({"pack": pack, "name": os.path.basename(p) if not os.path.isdir(p) else os.path.basename(os.path.abspath(p)), "size": size / 1048576.0, "on": True, "items": items})
+    if not ov["items"]:
+        raise RuntimeError("В пакете не нашлось ни одной рабочей вставки: " + "; ".join(problems[:4]))
+    return ov, problems
+
+
+_PACK_BAD = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".json")
+
+
+def overlay_view(ov):
+    """Настройки + миниатюры (jpg в base64) для окна. Миниатюра не вышла — пусто."""
+    import base64
+    ov = overlays_settings(ov)
+    out = []
+    for it in ov["items"]:
+        th = ""
+        try:
+            with open(overlay_thumb(ov["pack"], it), "rb") as f:
+                th = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+        except Exception:
+            pass
+        out.append({**it, "thumb": th})
+    return {**ov, "items": out}
+
+
+def _ovl_xy(it):
+    """Выражения положения клипа для фильтра overlay (W, H — кадр; w, h — клип)."""
+    x, y = it.get("x"), it.get("y")
+    small = it.get("w", 0) and it.get("h", 0) and (it["w"] < W - 4 or it["h"] < H - 4)
+    x = x if x is not None else ("center" if small else "left")
+    y = y if y is not None else ("middle" if small else "top")
+    xe = {"left": "0", "center": "(W-w)/2", "right": "W-w"}.get(x, str(x) if isinstance(x, int) else "0")
+    ye = {"top": "0", "middle": "(H-h)/2", "bottom": "H-h"}.get(y, str(y) if isinstance(y, int) else "0")
+    return xe, ye
+
+
+def overlays_resolve(ov, words, total):
+    """Вставки пакета + слова озвучки → [{"file", "t0", "dur", "xe", "ye", "sound", "sound_db"}]: где и когда ставить. Не нашлась фраза — вставка пропускается."""
+    ov = overlays_settings(ov)
+    if not ov["on"] or not ov["items"] or not ov["pack"] or not os.path.isdir(ov["pack"]):
+        if ov["items"] and ov["on"]:
+            log("вставки из пакета: папка пакета не найдена — вставок не будет")
+        return None
+    out, miss = [], 0
+    for it in ov["items"]:
+        if not it["on"]:
+            continue
+        loc = locate_phrase(words, it["phrase"])
+        if not loc:
+            miss += 1
+            log(f"вставки: фраза не найдена в озвучке — «{it['phrase'][:60]}» ({it['name']}), пропускаю")
+            continue
+        dur = float(it["dur"] or it["clip_dur"] or 3.0)
+        t0 = max(0.0, loc[0] - 0.1) if it["at"] == "start" else max(0.0, loc[1] - dur + 0.1)
+        if total and t0 >= total - 0.5:
+            continue
+        if total:
+            dur = min(dur, total - t0)
+        xe, ye = _ovl_xy(it)
+        snd = os.path.join(ov["pack"], *it["sound"].split("/")) if it["sound"] and it["snd"] else ""
+        out.append({"file": os.path.join(ov["pack"], *it["file"].split("/")), "t0": round(t0, 2), "dur": round(dur, 2), "xe": xe, "ye": ye,
+                    "sound": snd if snd and os.path.isfile(snd) else "", "sound_db": it["sound_db"], "name": it["name"]})
+    log(f"вставки из пакета: поставлю {len(out)} из {len([i for i in ov['items'] if i['on']])}" + (f", не нашлись {miss}" if miss else ""))
+    out.sort(key=lambda o: o["t0"])
+    return out or None
+
+
+def bars_graph(spec, cur, first_input):
+    """Кино-полосы как куски графа: → (доп. входы, фрагменты, метка результата, число занятых входов)."""
     if not spec or spec.get("mode") not in ("all", "moments"):
-        return None, None
+        return [], [], cur, 0
     bh = max(2, int(round(H * spec["th"] / 100.0 / 2.0)) * 2)
     if spec["mode"] == "all":
-        return [], f"[0:v]drawbox=x=0:y=0:w=iw:h={bh}:c=black:t=fill,drawbox=x=0:y=ih-{bh}:w=iw:h={bh}:c=black:t=fill,format=yuv420p[v]"
+        return [], [f"{cur}drawbox=x=0:y=0:w=iw:h={bh}:c=black:t=fill,drawbox=x=0:y=ih-{bh}:w=iw:h={bh}:c=black:t=fill[bx]"], "[bx]", 0
     if not spec.get("segs"):
-        return None, None
+        return [], [], cur, 0
     p = bars_expr(spec["segs"], spec["sm"])
     src = f"color=c=black:s={W}x{bh}:r={FPS}"
+    a, b = first_input, first_input + 1
     return (["-f", "lavfi", "-i", src, "-f", "lavfi", "-i", src],
-            f"[0:v][1:v]overlay=x=0:y='-{bh}*(1-({p}))':eval=frame:shortest=1[a];[a][2:v]overlay=x=0:y='{H}-{bh}*({p})':eval=frame:shortest=1,format=yuv420p[v]")
+            [f"{cur}[{a}:v]overlay=x=0:y='-{bh}*(1-({p}))':eval=frame:shortest=1[bt];[bt][{b}:v]overlay=x=0:y='{H}-{bh}*({p})':eval=frame:shortest=1[bx]"], "[bx]", 2)
 
 
-def apply_bars(path, spec, progress=None):
-    """Кино-полосы на готовый ролик (на месте). Ошибка — ролик остаётся без полос, работа продолжается."""
-    inputs, fc = bars_filter(spec)
-    if not fc:
+def apply_extras(path, bars, overlays, progress=None):
+    """Кино-полосы и вставки из пакета (+ их звуки) на готовый ролик — одним проходом, на месте.
+    Полосы идут первыми, вставки поверх них: текст плашки не прячется под чёрной полосой. Ошибка — ролик остаётся как был."""
+    bi, bfr, cur, nb = bars_graph(bars, "[0:v]", 1)
+    ovs = [o for o in (overlays or []) if os.path.isfile(o["file"])]
+    if not bfr and not ovs:
         return path
-    out = path + ".bars.mp4"
+    inputs, frags, idx = list(bi), list(bfr), 1 + nb
+    for k, o in enumerate(ovs):
+        inputs += ["-itsoffset", f"{o['t0']:.3f}", "-t", f"{o['dur']:.3f}", *_clip_in(o["file"]), "-i", o["file"]]
+        nxt = f"[v{k}]"
+        frags.append(f"{cur}[{idx}:v]overlay=x={o['xe']}:y={o['ye']}:format=auto:eof_action=pass:enable='between(t,{o['t0']:.3f},{o['t0'] + o['dur']:.3f})'{nxt}")
+        cur, idx = nxt, idx + 1
+    snd = []
+    for o in ovs:
+        if o.get("sound"):
+            inputs += ["-i", o["sound"]]
+            ms = int(round(o["t0"] * 1000))
+            frags.append(f"[{idx}:a]adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
+            snd.append(f"[s{idx}]")
+            idx += 1
+    maps = ["-map", cur]
+    acodec = ["-c:a", "copy"]
+    if snd:
+        frags.append(f"[0:a]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first[aout]")
+        maps += ["-map", "[aout]"]
+        acodec = ["-c:a", "aac", "-b:a", "192k"]
+    else:
+        maps += ["-map", "0:a?"]
+    out, script = path + ".extras.mp4", path + ".extras.txt"
     try:
         total = audio_duration(path)
-        script = path + ".bars.txt"
         with open(script, "w", encoding="utf-8") as f:
-            f.write(fc)
-        run_ffmpeg_progress(["-i", path, *inputs, "-filter_complex_script", script, "-map", "[v]", "-map", "0:a?", "-c:a", "copy", *venc(crf_final()),
-                             "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
-                            total, lambda p: progress and progress("render", p, 100, f"кино-полосы: {p}%"))
+            f.write(";".join(frags) + "\n")
+        run_ffmpeg_progress(["-i", path, *inputs, "-filter_complex_script", script, *maps, *acodec, *venc(crf_final()), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
+                            total, lambda p: progress and progress("render", p, 100, f"вставки и полосы: {p}%"))
         os.replace(out, path)
-        log(f"кино-полосы: наложены ({spec['mode']})")
+        log(f"вставки и полосы: наложены (полосы: {(bars or {}).get('mode', 'нет')}, вставок: {len(ovs)}" + (f", звуков: {len(snd)}" if snd else "") + ")")
     except Cancelled:
         raise
     except Exception as e:
-        log(f"кино-полосы: не вышло ({str(e)[:200]}) — ролик остаётся без них")
+        log(f"вставки и полосы: не вышло ({str(e)[:240]}) — ролик остаётся без них")
         try:
             os.remove(out)
         except OSError:
             pass
     finally:
         try:
-            os.remove(path + ".bars.txt")
+            os.remove(script)
         except OSError:
             pass
     return path
+
+
+def apply_bars(path, spec, progress=None):
+    return apply_extras(path, spec, None, progress)
+
+
+def overlay_preview(ov, item_id, frame, out, video=True):
+    """Вставка на кадре ролика: 3 секунды (mp4) или один кадр (jpg) — для окна предпросмотра. Кадр масштабируется до 1920×1080, клип кладётся как при сборке."""
+    ov = overlays_settings(ov)
+    it = next((x for x in ov["items"] if x["id"] == item_id), None)
+    if not it or not ov["pack"]:
+        raise RuntimeError("Вставка не найдена.")
+    clip = os.path.join(ov["pack"], *it["file"].split("/"))
+    xe, ye = _ovl_xy(it)
+    dur = max(0.5, min(8.0, float(it["dur"] or it["clip_dur"] or 3.0)))
+    fit = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+    fc = f"[0:v]{fit}[b];[b][1:v]overlay=x={xe}:y={ye}:format=auto:eof_action=pass,scale=960:540,format=yuv420p[v]"
+    if video:
+        run_ffmpeg(["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.2f}", "-i", frame, "-t", f"{dur:.2f}", *_clip_in(clip), "-i", clip, "-filter_complex", fc, "-map", "[v]", "-t", f"{dur:.2f}",
+                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out])
+    else:
+        t = max(0.0, min(dur * 0.6, max(0.0, float(it.get("clip_dur") or dur) - 0.1)))
+        run_ffmpeg(["-i", frame, "-ss", f"{t:.2f}", *_clip_in(clip), "-i", clip, "-filter_complex", fc, "-map", "[v]", "-frames:v", "1", "-q:v", "3", out])
+    return out
 
 
 _GRADE_WARNED = []
@@ -5284,7 +5608,7 @@ def finish_video(spec, progress):
         raw_mp4 = os.path.join(job_dir, "nosubs.mp4")
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, raw_mp4, progress, motion=motion)
         ensure_full_length(raw_mp4, audio_path, scenes)
-        apply_bars(raw_mp4, spec.get("bars"), progress)  # кино-полосы — до субтитров, чтобы текст остался поверх
+        apply_extras(raw_mp4, spec.get("bars"), spec.get("overlays"), progress)  # кино-полосы и вставки из пакета — до субтитров, чтобы текст остался поверх
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
         t_sub = time.time()
         check_cancel()
@@ -5310,7 +5634,7 @@ def finish_video(spec, progress):
     else:
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, motion=motion)
         ensure_full_length(out_mp4, audio_path, scenes)
-        apply_bars(out_mp4, spec.get("bars"), progress)
+        apply_extras(out_mp4, spec.get("bars"), spec.get("overlays"), progress)
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
     try:  # контроль: ролик не должен быть короче озвучки
         got, want = audio_duration(out_mp4), audio_duration(audio_path)
@@ -5417,7 +5741,7 @@ def named_output(out_dir, name, job_dir, limit=120):
 def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, mode="images", style_key=None, use_refs=False,
                subtitles=False, motion=False, script_text=None, tts_service=None, tts_voice=None, fastgen_quality=None, rewrite=None,
                video_first=0, hd=False, profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, assembly_hook=None,
-               out_name=None, out_sub=None, music=None):
+               out_name=None, out_sub=None, music=None, overlays=None):
     """remix_from — папка готового ролика: его картинки и клипы под новую озвучку, без генерации;
     look — разовые настройки вида {"transitions": пресет}; profile — имя профиля (None — из настроек, "" — без профиля); voice_file — готовая озвучка к сценарию;
     prompts_file — готовые промпты из .txt (профиль и модель для промптов тогда не нужны)."""
@@ -5679,7 +6003,14 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
         raise
     except Exception as e:
         log(f"кино-полосы: {str(e)[:160]}")
-    spec = {"version": 1, "bars": bars_spec, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
+    ov_spec = None
+    try:  # вставки из пакета: фразы → секунды по распознанным словам
+        ov_spec = overlays_resolve(overlays if isinstance(overlays, dict) else cfg.get("overlays"), tr["words"], duration)
+    except (Cancelled, SystemExit):
+        raise
+    except Exception as e:
+        log(f"вставки из пакета: {str(e)[:160]}")
+    spec = {"version": 1, "bars": bars_spec, "overlays": ov_spec, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
             "job_dir": job_dir, "out_mp4": out_mp4, "motion": bool(motion), "subtitles": bool(subtitles), "srt_path": srt_path,
             "sub_words": sub_words, "sub_style": sub_style_of(cfg), "speed_copies": bool(cfg.get("speed_copies")), "look": look_snapshot(),
             "music": music_resolve(cfg, music)}

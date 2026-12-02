@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p110"
+VERSION = "1.7.1-p111"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -191,7 +191,8 @@ def run_queue(common):
                     voice_file=(item.get("voice_file") or None) if script else None, out_name=item.get("name") or None,
                     profile=item.get("profile") if "profile" in item else None,
                     prompts_file=item.get("prompts_file") or None, out_dir=item.get("out_dir") or None,
-                    out_sub=item.get("out_sub") if "out_sub" in item else None, music=item.get("music"))
+                    out_sub=item.get("out_sub") if "out_sub" in item else None, music=item.get("music"),
+                    overlays=item.get("overlays") if isinstance(item.get("overlays"), dict) else None)
             if item_after_run(item):
                 break
     finally:
@@ -787,7 +788,7 @@ class _Failed(Exception):
 
 
 JOB_CFG_KEYS = ("quality", "qa_images", "speed_copies", "custom_style", "video_prompt", "fg_image_model", "fg_video_model", "profile_manual", "video_zoom_pct", "video_anchor",
-                "sub_style", "sub_source", "transitions", "video_quality", "output_dir", "fx", "stock", "heroes", "tts_service", "tts_voice", "style", "image_providers")
+                "sub_style", "sub_source", "transitions", "video_quality", "output_dir", "fx", "overlays", "stock", "heroes", "tts_service", "tts_voice", "style", "image_providers")
 
 
 def job_record(d, status, result=None, error=None):
@@ -835,13 +836,13 @@ def _pause(sec, why):
 
 
 def run_job(audio, provider, mode, style, use_refs, subtitles=False, motion=False, script=None, rewrite=None, tts=None, voice=None, video_first=0, hd=False,
-            profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, out_name=None, out_dir=None, out_sub=None, music=None):
+            profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, out_name=None, out_dir=None, out_sub=None, music=None, overlays=None):
     """Один ролик. Сбой сервиса — пауза и повтор (всё готовое берётся из задания); ролик собран, но часть картинок
     подменена соседними или сцены не оживились — пауза и доводка только их. Выключить: "auto_retry": false в config.json."""
     LAST_RUN.clear()
     LAST_RUN.update(dict(audio=audio, provider=provider, mode=mode, style=style, use_refs=use_refs, subtitles=subtitles, motion=motion,
                          script=script, rewrite=rewrite, tts=tts, voice=voice, video_first=video_first, hd=hd, profile=profile, voice_file=voice_file,
-                         prompts_file=prompts_file, remix_from=remix_from, look=look, out_name=out_name, out_dir=out_dir, out_sub=out_sub, music=music))
+                         prompts_file=prompts_file, remix_from=remix_from, look=look, out_name=out_name, out_dir=out_dir, out_sub=out_sub, music=music, overlays=overlays))
     keep_awake(True)
     tries = fixes = 0
     with LOCK:
@@ -865,7 +866,7 @@ def run_job(audio, provider, mode, style, use_refs, subtitles=False, motion=Fals
                                           use_refs=use_refs, subtitles=subtitles, motion=motion, script_text=script, rewrite=rewrite,
                                           tts_service=tts, tts_voice=voice, video_first=video_first, hd=hd, profile=profile, voice_file=voice_file,
                                           prompts_file=prompts_file, remix_from=remix_from, look=look, assembly_hook=assembly_hook,
-                                          out_name=out_name, out_dir=out_dir or None, out_sub=out_sub, music=music)
+                                          out_name=out_name, out_dir=out_dir or None, out_sub=out_sub, music=music, overlays=overlays)
             except pipeline.Retryable as e:  # сервис не отдаёт картинки, часть не написалась — стоит повторить позже
                 err = str(e)
             except (pipeline.Cancelled, SystemExit):  # «Стоп» или ошибка настроек (нет ключа и т.п.) — повтор не поможет
@@ -1195,6 +1196,7 @@ class Api:
             "output_dir": cfg.get("output_dir") or "", "default_output": os.path.join(data_dir(), "output"),
             "out_sub": bool(cfg.get("out_sub", True)),
             "fx": pipeline.fx_settings(cfg),
+            "overlays": pipeline.overlays_settings(cfg.get("overlays")),
             "stock": pipeline.stock.settings(cfg), "stock_vision": pipeline.vision_ready(cfg), "stock_keys": {k: bool(v) for k, v in pipeline.stock.keys_of(cfg).items()},
             "speed_copies": bool(cfg.get("speed_copies", False)),
             "qa_images": bool(cfg.get("qa_images", False)), "qa_engine": cfg.get("qa_engine", "gemini"),
@@ -1304,6 +1306,8 @@ class Api:
             cfg["stock"] = pipeline.stock.settings({"stock": data["stock"]})
         if isinstance(data.get("fx"), dict):
             cfg["fx"] = pipeline.fx_settings({"fx": data["fx"]})
+        if "overlays" in data:  # вставки из пакета: пусто — убрать пакет у этого ролика
+            cfg["overlays"] = pipeline.overlays_settings(data["overlays"]) if isinstance(data["overlays"], dict) and data["overlays"].get("items") else {}
         if data.get("video_quality") in ("standard", "high", "max"):
             cfg["video_quality"] = data["video_quality"]
         if "parallel_assembly" in data:
@@ -1669,7 +1673,8 @@ class Api:
                     out_name=pipeline.safe_title(opts.get("name")) or None,
                     out_dir=str(opts.get("out_dir") or "").strip().strip('"') or None,
                     out_sub=bool(opts["out_sub"]) if "out_sub" in opts else None,
-                    music=opts.get("music") if isinstance(opts.get("music"), dict) else None)
+                    music=opts.get("music") if isinstance(opts.get("music"), dict) else None,
+                    overlays=pipeline.overlays_settings(opts["overlays"]) if isinstance(opts.get("overlays"), dict) else None)
         return None, args, job_title(opts)
 
     def _enqueue(self, opts):
@@ -1760,6 +1765,8 @@ class Api:
             extra["out_sub"] = bool(item.get("out_sub"))
         if isinstance(item.get("music"), dict):
             extra["music"] = item["music"]
+        if isinstance(item.get("overlays"), dict):
+            extra["overlays"] = pipeline.overlays_settings(item["overlays"])
         entry = {"id": uuid.uuid4().hex[:8], "title": (name or title)[:80], "name": name or None, **extra, "source": src,
                  "script": (item.get("script") or "").strip() or None,
                  "audio": (item.get("audio") or "").strip().strip('"') or None,
@@ -2938,6 +2945,44 @@ class Api:
                 with open(p, "rb") as f:
                     return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
             return {"ok": True, "before": uri(b), "after": uri(a)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+        finally:
+            PREVIEW_LOCK.release()
+
+    # ===== вставки из пакета (графика из чата) =====
+    def overlay_pack_pick(self):
+        """Выбор пакета: архив .zip (или overlays.json из распакованной папки) → настройки вставок с миниатюрами."""
+        try:
+            res = WINDOW.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False, file_types=("Пакет вставок (*.zip;*.json)", "Все файлы (*.*)"))
+            if not res:
+                return {"ok": False, "cancel": True}
+            src = res[0] if isinstance(res, (list, tuple)) else str(res)
+            ov, problems = pipeline.overlay_pack_open(src)
+            return {"ok": True, "overlays": pipeline.overlay_view(ov), "problems": problems}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:400]}
+
+    def overlay_view(self, ov):
+        """Вставки текущего ролика с миниатюрами — при открытии окна."""
+        try:
+            return {"ok": True, "overlays": pipeline.overlay_view(ov if isinstance(ov, dict) else {})}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def overlay_preview(self, ov, item_id, kind="video"):
+        """Вставка на кадре вашего ролика: 3 секунды (video) или один кадр (still)."""
+        import base64
+        if not PREVIEW_LOCK.acquire(blocking=False):
+            return {"ok": False, "busy": True}
+        try:
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            video = kind != "still"
+            out = os.path.join(work, "ovl_preview." + ("mp4" if video else "jpg"))
+            pipeline.overlay_preview(ov if isinstance(ov, dict) else {}, str(item_id), self._preview_images(1)[0], out, video)
+            with open(out, "rb") as f:
+                return {"ok": True, "uri": ("data:video/mp4;base64," if video else "data:image/jpeg;base64,") + base64.b64encode(f.read()).decode()}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
         finally:

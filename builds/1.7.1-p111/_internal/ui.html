@@ -1304,6 +1304,31 @@
   .clempty { padding:14px; color:var(--ink2); font-size:13px; line-height:1.5; }
   .clbtns { display:flex; gap:10px; align-items:center; } .clbtn { height:36px; padding:0 14px !important; letter-spacing:0 !important; text-transform:none !important; font-size:13px !important; flex:none; } .clnew { flex:1; min-width:0; height:36px; font-size:13px; }
   .clsl { display:flex; flex-direction:column; gap:10px; }
+  /* вставки из пакета */
+  #ov_dlg { position:fixed; inset:0; z-index:64; display:none; place-items:stretch end; background:rgba(0,0,0,.3); } #ov_dlg.show { display:grid; }
+  #ov_dlg .box { width:min(640px, 100%); box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:22px 26px 16px; background:var(--side); border-left:1px solid var(--line); box-shadow:-18px 0 50px rgba(0,0,0,.35); animation:panelin .22s ease; min-height:0; overflow:hidden; }
+  .ovpv { cursor:pointer !important; height:190px !important; } .ovpv img { object-fit:cover; }
+  .ovempty { padding:22px; border:1px dashed var(--line); border-radius:12px; display:flex; flex-direction:column; gap:10px; align-items:flex-start; color:var(--ink2); font-size:13px; line-height:1.5; } .ovempty b { color:var(--ink); font-size:15px; }
+  .ovpack { padding:14px 16px; border-radius:12px; background:var(--bg2); border:1px solid var(--line); display:flex; flex-direction:column; gap:10px; }
+  .ovrow { display:flex; align-items:center; gap:12px; } .ovic { width:38px; height:38px; border-radius:9px; background:var(--bg3); display:grid; place-items:center; flex:none; color:var(--ink2); } .ovsub { color:var(--ink2); font-size:13px; margin-top:2px; }
+  .ovbtn { height:34px; padding:0 14px !important; letter-spacing:0 !important; text-transform:none !important; font-size:13px !important; }
+  .ovbar { display:flex; height:6px; border-radius:3px; overflow:hidden; gap:2px; } .ovbar i { display:block; } .ovbl { display:flex; justify-content:space-between; font-size:12px; gap:10px; } .ovprob { font-size:12px; color:#f0c674; line-height:1.5; }
+  .ovtrk { position:relative; height:30px; border-radius:8px; background:var(--bg3); overflow:hidden; } .ovtrk div { position:absolute; top:0; bottom:0; opacity:.8; border-radius:2px; cursor:pointer; } .ovtrk div.sel { opacity:1; box-shadow:0 0 0 2px #fff inset; }
+  .ovchips { display:flex; flex-wrap:wrap; gap:6px; } .ovchip { height:30px; padding:0 10px; border-radius:15px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:12.5px; display:flex; align-items:center; gap:6px; letter-spacing:0; text-transform:none; cursor:pointer; } .ovchip i { width:8px; height:8px; border-radius:50%; display:block; } .ovchip span { opacity:.7; } .ovchip.sel { border:0; background:var(--acc); color:var(--onacc); font-weight:600; }
+  .ovgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .ovcard { padding:10px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); display:flex; flex-direction:column; gap:6px; cursor:pointer; min-width:0; } .ovcard.sel { border:2px solid var(--acc); padding:9px; background:var(--bg3); } .ovcard.nf { border-color:#6b5420; } .ovcard.off { opacity:.55; }
+  .ovth { position:relative; height:78px; border-radius:8px; background:linear-gradient(180deg,#46566b,#2c3541); overflow:hidden; } .ovth img { width:100%; height:100%; object-fit:cover; display:block; } .ovth input { position:absolute; right:6px; top:6px; width:18px; height:18px; margin:0; } .ovth i { position:absolute; left:0; right:0; bottom:0; height:3px; display:block; }
+  .ovnm { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .ovph { font-size:12px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ovmeta { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ink2); gap:6px; flex-wrap:wrap; } .ovst { display:flex; align-items:center; gap:6px; } .ovst i { width:8px; height:8px; border-radius:50%; display:block; }
+  .ovfix { display:flex; gap:6px; } .ovfix input { flex:1; min-width:0; height:28px; font-size:12px; } .ovfix button { height:28px; padding:0 10px !important; letter-spacing:0 !important; text-transform:none !important; font-size:12px !important; }
+  #ov_view { position:fixed; inset:0; z-index:66; display:none; place-items:center; background:rgba(0,0,0,.72); } #ov_view.show { display:grid; }
+  .ovvbox { width:min(980px, calc(100% - 40px)); max-height:calc(100vh - 30px); box-sizing:border-box; padding:22px 24px 20px; border-radius:16px; background:var(--bg); border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.6); display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+  .ovvh { display:flex; align-items:flex-start; gap:12px; } .ovvt { display:flex; align-items:center; gap:10px; } .ovvt i { width:10px; height:10px; border-radius:50%; display:block; flex:none; } .ovvt b { font-size:17px; } .ovvtag { padding:2px 9px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:12px; } .ovvs { margin-top:4px; color:var(--ink2); font-size:13px; }
+  .ovvfr { position:relative; width:100%; aspect-ratio:16 / 9; max-height:calc(100vh - 330px); border-radius:12px; overflow:hidden; background:#000; display:grid; place-items:center; flex:none; } .ovvfr video { width:100%; height:100%; object-fit:contain; display:block; } .ovvfr.loading .clbusy { display:block; }
+  .ovvtr { display:flex; align-items:center; gap:14px; } .ovvtr input[type=range] { flex:1; } .ovvtr span { font-size:13px; color:var(--ink2); width:90px; text-align:right; }
+  .ovpp { width:38px; height:38px; flex:none; padding:0 !important; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:11px; letter-spacing:0 !important; cursor:pointer; } .ovpp::before { content:'❚❚'; } .ovpp.paused::before { content:'▶'; }
+  .ovvinfo { display:flex; gap:10px; flex-wrap:wrap; align-items:center; } .ovinf { padding:6px 12px; border-radius:10px; background:var(--bg2); border:1px solid var(--line); font-size:13px; display:flex; align-items:center; gap:10px; } .ovinf em { font-style:normal; color:var(--ink2); } .ovsnd { cursor:pointer; } .ovsnd.dis { cursor:default; opacity:.8; } .ovsnd .mxsw { margin:0; width:34px; height:18px; } .ovsnd .mxsw i { width:12px; height:12px; top:3px; left:3px; } .ovsnd .mxsw.on i { left:19px; }
+  .ovvft { display:flex; align-items:center; gap:12px; } .ovvft > button { height:40px; padding:0 16px !important; letter-spacing:0 !important; text-transform:none !important; font-size:14px !important; } .ovvft > span { color:var(--ink2); font-size:13px; } .ovvon { display:flex; align-items:center; gap:8px; font-size:14px; } .ovvon input { width:18px; height:18px; margin:0; }
   /* ===== p106: подробности ролика из очереди ===== */
   #qd_dlg { position:fixed; inset:0; z-index:62; display:none; place-items:center; background:rgba(0,0,0,.6); } #qd_dlg.show { display:grid; }
   #qd_dlg .box { width:min(760px, calc(100% - 48px)); max-height:calc(100vh - 40px); box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:24px 26px 20px; border:1px solid var(--line); border-radius:16px; background:var(--bg); overflow:hidden; }
@@ -1436,6 +1461,25 @@
     <div class="mxcard" id="cl_glow"></div>
   </div>
   <div class="mxfoot"><a class="lk" id="cl_reset"></a><span style="flex:1"></span><button class="ghost" id="cl_x"></button><button class="primary" id="cl_save"></button></div>
+</div></div>
+<div id="ov_dlg"><div class="box">
+  <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="ov_title"></div><div class="mxh2" id="ov_sub"></div></div><button class="jdx" onclick="ovClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
+  <div class="clbody">
+    <div id="ov_pack"></div>
+    <div id="ov_body_pv" class="clsec">
+      <div class="clpv ovpv" id="ov_pv"><img id="ov_pv_img" alt=""><span class="clt" style="left:12px" id="ov_pv_cap"></span><span class="clbusy">…</span></div>
+      <div id="ov_trk"></div><div class="ovchips" id="ov_chips"></div><div class="ovgrid" id="ov_cards"></div>
+    </div>
+  </div>
+  <div class="mxfoot"><a class="lk" id="ov_alloff"></a><span style="flex:1"></span><button class="ghost" id="ov_x"></button><button class="primary" id="ov_save"></button></div>
+</div></div>
+<div id="ov_view"><div class="ovvbox">
+  <div class="ovvh"><div style="flex:1;min-width:0"><div class="ovvt"><i id="ovv_dot"></i><b id="ovv_name"></b><span class="ovvtag" id="ovv_type"></span></div><div class="ovvs" id="ovv_sub"></div></div><button class="jdx" id="ovv_close" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
+  <div class="ovvfr" id="ovv_box"><video id="ovv_v" autoplay loop muted playsinline></video><span class="clbusy">…</span></div>
+  <div class="mxnote" id="ovv_msg" style="min-height:0"></div>
+  <div class="ovvtr"><button class="ovpp" id="ovv_pp" aria-label="Пауза"></button><input type="range" id="ovv_bar" min="0" max="1000" value="0"><span id="ovv_t"></span></div>
+  <div class="ovvinfo" id="ovv_info"></div>
+  <div class="ovvft"><button class="ghost" id="ovv_prev"></button><span id="ovv_n"></span><button class="ghost" id="ovv_next"></button><span style="flex:1"></span><label class="ovvon"><input type="checkbox" id="ovv_on"><span id="ovv_onl"></span></label><button class="primary" id="ovv_done"></button></div>
 </div></div>
 <div id="hero_dlg"><div class="box"><h3 id="hd_t"></h3><div class="note" id="hd_n"></div><div class="note" id="hd_cnt"></div>
   <textarea id="hd_text" spellcheck="false"></textarea>
@@ -1575,6 +1619,7 @@
       <label class="opt sec" id="motion" data-tipkey="tip_motion"><input type="checkbox" id="use_motion"><svg viewBox="0 0 64 64"><path d="M8 40c8-20 16-20 24 0s16 20 24 0"/><path d="M8 24c8-12 16-12 24 0s16 12 24 0"/></svg><span class="t" data-i18n="o_motion"></span><button type="button" class="ghost subcfg" id="tr_cfg_btn"></button><span class="dot"></span></label>
       <label class="opt sec" id="subs" data-tipkey="tip_subs"><input type="checkbox" id="use_subs"><svg viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="40"/><path d="M14 38h14M32 38h18M14 46h30"/></svg><span class="t" data-i18n="o_subs"></span><button type="button" class="ghost subcfg" id="sub_cfg_btn"></button><span class="dot"></span></label>
       <div class="optx" id="cl_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22"/><path d="M32 10a22 22 0 0 1 0 44z"/></svg><span class="t"><span id="cl_lbl"></span><small class="dsc fxsum" id="cl_sum"></small></span><button type="button" class="ghost subcfg" id="cl_btn" onclick="openColor()"></button><span class="dot" id="cl_dot" onclick="clMaster(event)" role="switch"></span></div>
+      <div class="optx" id="ov_row"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="36" rx="3"/><rect x="14" y="20" width="18" height="8"/><path d="M14 40h30"/></svg><span class="t"><span id="ov_lbl"></span><small class="dsc fxsum" id="ov_sum"></small></span><button type="button" class="ghost subcfg" id="ov_btn" onclick="openOverlays()"></button><span class="dot" id="ov_dot" onclick="ovMaster(event)" role="switch"></span></div>
       <div class="optx" id="fx_row"><svg viewBox="0 0 64 64"><circle cx="18" cy="20" r="3"/><circle cx="44" cy="14" r="2"/><circle cx="50" cy="40" r="3"/><circle cx="24" cy="46" r="2"/><path d="M32 22v20M22 32h20"/></svg><span class="t"><span id="fx_lbl"></span><small class="dsc fxsum" id="fx_sum"></small></span><button type="button" class="ghost subcfg" id="fx_btn" onclick="openFx()"></button><span class="dot" id="fx_dot" onclick="fxMaster(event)" title="" role="switch"></span></div>
       <div class="optx" id="hero_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="10"/><path d="M12 54c2-14 10-20 20-20s18 6 20 20"/></svg><span class="t"><span id="hero_lbl"></span><small class="dsc fxsum" id="hero_sum"></small></span><button type="button" class="ghost subcfg" id="hero_btn" onclick="openHeroes()"></button><span class="dot" id="hero_dot" onclick="heroMaster(event)" role="switch"></span></div>
       <div class="optx" id="mx_row"><svg viewBox="0 0 64 64"><path d="M24 46V16l26-6v30"/><circle cx="17" cy="46" r="7"/><circle cx="43" cy="40" r="7"/></svg><span class="t"><span id="mx_lbl"></span><small class="dsc fxsum" id="mx_sum"></small></span><button type="button" class="ghost subcfg" id="mx_btn" onclick="openMusic()"></button><span class="dot" id="mx_dot" onclick="mxMaster(event)" role="switch"></span></div>
@@ -3330,7 +3375,7 @@ async function loadConfig(keepScreen) {
   PROFILES = c.profiles || []; profileName = PROFILES.includes(c.profile) ? c.profile : ''; profileManual = !!c.profile_manual; fillProfiles();
   FG_MODELS = c.fg_models || FG_MODELS; fgImg = c.fg_image_model || ''; fgVid = c.fg_video_model || ''; fillFg();
   OUTDIR = {dir: c.output_dir || '', def: c.default_output || '', sub: c.out_sub !== false};
-  FXS = c.fx || {}; if ($('fx_lbl')) fxLabels(); lookLoad(); heroesLoad();
+  FXS = c.fx || {}; OVL = ovNorm(c.overlays); if ($('fx_lbl')) fxLabels(); try { ovLabels(); } catch (e) {} lookLoad(); heroesLoad();
   if (c.stock) STK = c.stock; if (c.stock_keys) STKK = c.stock_keys; STKV = !!c.stock_vision; stockLabels();
   if ($('vquality')) { $('vquality').value = c.video_quality || 'high'; vqLabels(); }
   STYLES = st.styles || c.styles || STYLES; styleKey = c.style || 'ultrareal'; queueStyles = !!c.queue_styles; QCONT = c.queue_continue !== false; if (!keepScreen) { $('custom_style').value = c.custom_style || ''; $('video_prompt').value = c.video_prompt || ''; $('vzoom').value = c.video_zoom_pct ?? 104; $('vanchor').value = c.video_anchor || 'top'; } fillStyles(); drawVf();
@@ -3584,7 +3629,7 @@ async function checkRow(k, i, sid) {
 function newVideo() {  // «Новый ролик»: всегда начинаем с готовой озвучки и без промптов прошлого ролика
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
   if (promptsFile) setPrompts(null);
-  mxReset(); clNewVideo();
+  mxReset(); clNewVideo(); ovNewVideo();
   go(1);
 }
 function setSource(v) { source = v; $('use_tts').checked = v === 'script'; mark(); pywebview.api.save_config({source: v}); if (cur === 4) renderAccess(); }
@@ -3596,7 +3641,7 @@ async function pickScript() {  // сценарий из .txt: как «выбр�
 window.setScript = function (text) { F.script = text; if (rwOn() && rwSrc === 'text') { F.rwText = text; const e = $('rw_text'); if (e) e.value = text; } else { const e = $('script'); if (e) e.value = text; } $('s_prep').textContent = ''; };
 window.setAudio = function (p) { audioPath = p; const e = $('file_name'); if (e) e.value = p; $('s_prep').textContent = ''; if (cur === 4) renderAccess(); if (p) autoFindPrompts(p); };
 function applyLang() {
-  if (typeof homeLabels === 'function') { homeLabels(); subBtnLabel(); trLabel(); pfLabel(); lbEditLabels(); vqLabels(); fxLabels(); heroLabels(); sideRender(); lookRender(); styleHint(); stockLabels(); }
+  if (typeof homeLabels === 'function') { homeLabels(); subBtnLabel(); trLabel(); pfLabel(); lbEditLabels(); vqLabels(); fxLabels(); try { ovLabels(); } catch (e) {} heroLabels(); sideRender(); lookRender(); styleHint(); stockLabels(); }
   document.documentElement.lang = L; $('langbtn').textContent = L === 'ru' ? 'EN' : 'RU';
   document.querySelectorAll('[data-i18n]').forEach(el => { const v = t(el.dataset.i18n); if (v !== undefined) el.innerHTML = v; });
   drawVf(); fillStyles(); optDescs();
@@ -3647,6 +3692,7 @@ async function loadVoices() {
 function opts() { syncAll(); const o = optsRaw(); if (o.source !== 'script' && !o.rewrite.on && (o.script || '').trim() && o.audio) { o.source = 'script'; o.voice_file = o.audio; } return o; }
 function optsRaw() { return {audio: audioPath, name: F.name, out_dir: OUTDIR.dir, out_sub: !!OUTDIR.sub, source, script: F.script, tts, voice: F.voice, providers: provs(), mode: mode(), use_refs: fgq() === 'quality', subtitles: $('use_subs').checked, motion: $('use_motion').checked, hd: $('use_hd').checked, qa: $('use_qa').checked, speed: $('use_speed').checked, video_first: vf(), style: styleKey, custom_style: customStyle(), video_prompt: $('video_prompt').value.trim(), fg_image_model: fgImg, fg_video_model: fgVid, profile_manual: profileManual, prompts_file: promptsFile, video_zoom_pct: +$('vzoom').value, video_anchor: $('vanchor').value,
   music: (MXV.on && MXV.segs.length) ? mxSpecOf(MXV) : null,
+  overlays: (OVL.pack && OVL.on !== false && ovOn(OVL).length) ? ovClean(OVL) : {},
   rewrite: {on: rwOn(), source: rwSrc, url: F.rwUrl, text: F.rwText, engine: rwEngine, words: F.rwWords, language: F.rwLang}}; }
 
 // ===== фоновая музыка: плейлист из папки music, ползунок 0..100 (середина — тихо, низ — выключено),
@@ -4161,7 +4207,7 @@ function rvQueueLayout(card, chips, ic) {  // проверка очереди и
 function rvCards() {
   const host = $('rv_cards'); if (!host) return;
   const ic = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${d}</svg>`;
-  const card = (d, title, step, body, cls) => `<div class="rvc7${cls ? ' ' + cls : ''}"><div class="rvc7h">${ic(d)}<b>${title}</b>${step ? `<a onclick="${step === 'H' ? 'openHeroes()' : step === 'MX' ? 'go(3); openMusic()' : step === 'CL' ? 'go(3); openColor()' : 'go(' + step + ')'}">${pt('изменить', 'change')}</a>` : ''}</div>${body}</div>`;
+  const card = (d, title, step, body, cls) => `<div class="rvc7${cls ? ' ' + cls : ''}"><div class="rvc7h">${ic(d)}<b>${title}</b>${step ? `<a onclick="${step === 'H' ? 'openHeroes()' : step === 'MX' ? 'go(3); openMusic()' : step === 'CL' ? 'go(3); openColor()' : step === 'OV' ? 'go(3); openOverlays()' : 'go(' + step + ')'}">${pt('изменить', 'change')}</a>` : ''}</div>${body}</div>`;
   const chips = a => `<div class="rvchips">${a.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
   const wave = Array.from({length: 46}, (_, i) => 6 + Math.round(14 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)) + 2 * ((i * 7) % 5))).map(h => `<i style="height:${h}px"></i>`).join('');
   const base = s => String(s || '').split(/[\\/]/).pop();
@@ -4199,6 +4245,7 @@ function rvCards() {
   cardsArr.push(card('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', pt('Музыка', 'Music'), 'MX', MXV.on && MXV.segs.length ? chips([mxSummary(MXV)]) : `<div class="rvmid">${pt('нет', 'none')}</div>`));
   const fxs = fxSummary(FXS); cardsArr.push(card('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', pt('Эффекты', 'Effects'), 3, fxs === pt('нет', 'none') ? `<div class="rvmid">${pt('нет', 'none')}</div>` : chips(fxs.split(/,\s*/))));
   const cls = clSummary(FXS); cardsArr.push(card('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>', pt('Цвет и свет', 'Colour & light'), 'CL', cls === clNone() ? `<div class="rvmid">${pt('нет', 'none')}</div>` : chips(cls.split(/\s·\s/))));
+  const ovs = ovSummary(OVL); cardsArr.push(card('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="8" width="7" height="3"/>', pt('Вставки из пакета', 'Overlay pack'), 'OV', (!OVL.pack || OVL.on === false || ovs === pt('нет', 'none')) ? `<div class="rvmid">${pt('нет', 'none')}</div>` : chips(ovs.split(/\s·\s/))));
   if (profileName || (typeof promptsFile !== 'undefined' && promptsFile)) {
     const on = (HEROES || []).filter(h => h.on), cn = RVH.counts && RVH.counts.counts || {}, miss = on.filter(h => !h.img);
     cardsArr.push(card('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', pt('Герои', 'Heroes'), 'H', on.length ? `<div class="rvchips">${on.map(h => `<span>${esc(h.name)}${cn[h.name] ? ' · ' + cn[h.name] : ''}</span>`).join('')}</div>${miss.length ? `<div class="rvsm warn">${esc(miss.map(h => h.name).join(', '))} ${pt('без портрета', 'no portrait')}</div>` : ''}` : `<div class="rvmid">${pt('нет', 'none')}</div>`, miss.length ? 'warn' : ''));
@@ -4401,6 +4448,166 @@ function clNewVideo() {  // фразы относятся к конкретно�
   pv.addEventListener('pointerdown', e => { drag = true; pv.setPointerCapture(e.pointerId); mv(e); });
   pv.addEventListener('pointermove', e => { if (drag) mv(e); });
   pv.addEventListener('pointerup', () => { drag = false; });
+})();
+
+// ===== вставки из пакета: прозрачные клипы из чата с графикой, ставятся на фразы при сборке =====
+const OV_TYPES = [['date', 'Даты', 'Dates', '#6ea8ff'], ['num', 'Числа', 'Numbers', '#7fd6a8'], ['place', 'Места', 'Places', '#f0c674'], ['quote', 'Цитаты', 'Quotes', '#c9a0ff'], ['name', 'Имена', 'Names', '#ff9db0'], ['other', 'Другое', 'Other', '#a0a7b4']];
+const ovCol = t => (OV_TYPES.find(x => x[0] === t) || OV_TYPES[5])[3];
+const ovTName = t => { const x = OV_TYPES.find(y => y[0] === t) || OV_TYPES[5]; return pt(x[1], x[2]); };
+let OVL = {pack: '', name: '', size: 0, on: true, items: []}, OVW = null, OVSEL = '', OVFILTER = 'all', OVPVSEQ = 0, OVBACK = null, OVPROB = [];
+function ovNorm(o) {
+  o = o || {};
+  return {pack: o.pack || '', name: o.name || '', size: +o.size || 0, on: o.on !== false,
+    items: (Array.isArray(o.items) ? o.items : []).filter(i => i && i.file).map(i => ({id: String(i.id), file: i.file, name: i.name || String(i.file).split('/').pop(), phrase: i.phrase || '', dur: +i.dur || 3, x: i.x == null ? null : i.x, y: i.y == null ? null : i.y,
+      type: i.type || 'other', at: i.at === 'end' ? 'end' : 'start', sound: i.sound || '', sound_db: i.sound_db != null ? +i.sound_db : -12, snd: !!i.snd, on: i.on !== false, clip_dur: +i.clip_dur || 0, w: +i.w || 0, h: +i.h || 0, thumb: i.thumb || ''}))};
+}
+const ovClean = o => { const c = JSON.parse(JSON.stringify(o)); c.items.forEach(i => delete i.thumb); return c; };
+const ovOn = o => (o.items || []).filter(i => i.on);
+function ovPosOf(phrase) {  // где фраза стоит в сценарии (доля 0..1); null — не нашлась; undefined — сценария нет, проверим при запуске
+  const sc = clScript(); if (!sc.trim()) return undefined;
+  const key = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const st = sc.split(/\s+/).map(key).filter(Boolean), pk = String(phrase).split(/\s+/).map(key).filter(Boolean), n = pk.length;
+  if (!n || !st.length) return null;
+  const ps = new Set(pk); let best = 0, bi = -1;
+  for (let i = 0; i < st.length; i++) { let s2 = 0; for (let j = i; j < Math.min(st.length, i + n + 2); j++) if (ps.has(st[j])) s2++; if (s2 > best) { best = s2; bi = i; } }
+  return best >= Math.max(2, 0.6 * n) ? bi / st.length : null;
+}
+function ovStat(it) { const p = ovPosOf(it.phrase); return {pos: p, st: p === undefined ? 'unk' : p === null ? 'nf' : 'ok'}; }
+function ovSummary(o) {
+  const on = ovOn(o); if (!o.pack || !on.length) return pt('нет', 'none');
+  const found = on.filter(i => ovStat(i).st === 'ok').length, known = on.some(i => ovStat(i).st !== 'unk');
+  return plural(on.length, [pt('вставка', 'overlay'), pt('вставки', 'overlays'), pt('вставок', 'overlays')]) + (known ? ' · ' + pt('фраза найдена у ', 'found for ') + found : ' · ' + pt('фразы проверим при запуске', 'phrases are checked at start'));
+}
+function ovLabels() {
+  if (!$('ov_lbl')) return;
+  $('ov_lbl').textContent = pt('Вставки из пакета', 'Overlay pack'); $('ov_btn').textContent = pt('Настроить ›', 'Set up ›');
+  const none = !OVL.pack || !ovOn(OVL).length || OVL.on === false;
+  $('ov_sum').textContent = none ? pt('нет — графика из чата не подключена', 'none') : ovSummary(OVL);
+  $('ov_dot').classList.toggle('on', !none);
+}
+async function ovSave() { await pywebview.api.save_config({overlays: ovClean(OVL)}); ovLabels(); try { if (typeof syncRv === 'function') syncRv(); } catch (e) {} }
+async function ovMaster(ev) {  // переключатель в строке: выключить / вернуть; пакета нет — открыть окно
+  if (ev) ev.stopPropagation();
+  if (!OVL.pack || !OVL.items.length) { openOverlays(); return; }
+  OVL.on = !(OVL.on !== false && ovOn(OVL).length); if (OVL.on && !ovOn(OVL).length) OVL.items.forEach(i => i.on = true);
+  await ovSave();
+  toast(OVL.on ? pt('Вставки из пакета включены: ', 'Overlays on: ') + esc(ovSummary(OVL)) : pt('Вставки из пакета выключены. Нажмите ещё раз, чтобы вернуть.', 'Overlays off.'), 3500);
+}
+function ovNewVideo() {  // пакет относится к конкретной озвучке: у нового ролика его нет
+  try { if (OVL.pack) { OVL = ovNorm({}); pywebview.api.save_config({overlays: {}}); ovLabels(); } } catch (e) {}
+}
+const ovVisible = () => OVW.items.filter(i => OVFILTER === 'all' || i.type === OVFILTER);
+const ovCur = () => OVW && OVW.items.find(i => i.id === OVSEL);
+const ovTime = (it, pos) => { const dur = clDur(); return pos == null || pos === undefined ? '—' : '≈' + (dur ? mxFmt(pos * dur) : Math.round(pos * 100) + '%'); };
+const ovFmtS = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function ovRenderPack() {
+  const o = OVW, host = $('ov_pack');
+  if (!o.pack || !o.items.length) {
+    host.innerHTML = `<div class="ovempty"><b>${pt('Пакета пока нет', 'No pack yet')}</b><div>${pt('Архив с вставками отдаёт чат с графикой: папка клипов и файл плана overlays.json. Выберите .zip — программа сама найдёт фразы в озвучке.', 'Pick the .zip from the graphics chat.')}</div><button class="primary ovbtn" id="ov_pick">${pt('Выбрать пакет…', 'Choose a pack…')}</button></div>`;
+    $('ov_pick').onclick = ovPick; return;
+  }
+  const st = o.items.map(ovStat), ok = st.filter(s => s.st === 'ok').length, nf = st.filter(s => s.st === 'nf').length, unk = st.filter(s => s.st === 'unk').length, n = o.items.length;
+  host.innerHTML = `<div class="ovpack"><div class="ovrow"><div class="ovic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>`
+    + `<div style="flex:1;min-width:0"><b>${esc(o.name)}</b><div class="ovsub">${plural(n, [pt('вставка', 'overlay'), pt('вставки', 'overlays'), pt('вставок', 'overlays')])} · ${Math.round(o.size)} ${pt('МБ', 'MB')}</div></div>`
+    + `<button class="ghost ovbtn" id="ov_pick">${pt('Заменить…', 'Replace…')}</button><a class="lk" id="ov_rm">${pt('убрать', 'remove')}</a></div>`
+    + `<div class="ovbar">${ok ? `<i style="flex:${ok};background:#7fd6a8"></i>` : ''}${nf ? `<i style="flex:${nf};background:#f0c674"></i>` : ''}${unk ? `<i style="flex:${unk};background:var(--line)"></i>` : ''}</div>`
+    + `<div class="ovbl"><span style="color:#7fd6a8">${unk === n ? pt('фразы проверим при запуске по озвучке', 'phrases are checked at start') : pt('фраза найдена у ', 'found for ') + ok}</span><span style="color:#f0c674">${nf ? pt(`у ${nf} не нашлась — можно поправить ниже`, `${nf} not found — fix below`) : ''}</span></div>`
+    + (OVPROB.length ? `<div class="ovprob">${OVPROB.slice(0, 4).map(esc).join('<br>')}</div>` : '') + `</div>`;
+  $('ov_pick').onclick = ovPick; $('ov_rm').onclick = () => { OVW = ovNorm({}); OVPROB = []; OVSEL = ''; ovRender(); };
+}
+function ovRenderTrack() {
+  const host = $('ov_trk'); if (!OVW.pack || !OVW.items.length) { host.innerHTML = ''; return; }
+  const dur = clDur(), wpc = dur ? Math.max(1.2, 3 / dur * 100) : 2;
+  const marks = OVW.items.filter(i => i.on).map(i => ({i, p: ovStat(i).pos})).filter(x => x.p != null && x.p !== undefined)
+    .map(({i, p}) => `<div data-ovm="${esc(i.id)}" class="${i.id === OVSEL ? 'sel' : ''}" style="left:${Math.min(100 - wpc, p * 100).toFixed(2)}%;width:${wpc.toFixed(2)}%;background:${ovCol(i.type)}" title="${esc(i.name)}"></div>`).join('');
+  host.innerHTML = `<div class="ovtrk">${marks}</div><div class="clrule" style="margin-top:2px"><span>0:00</span><span>${pt('весь ролик', 'whole video')} · ${plural(ovOn(OVW).length, [pt('вставка', 'overlay'), pt('вставки', 'overlays'), pt('вставок', 'overlays')])}</span><span>${dur ? mxFmt(dur) : '100%'}</span></div>`;
+  host.querySelectorAll('[data-ovm]').forEach(d => d.onclick = () => { OVSEL = d.dataset.ovm; ovRenderCards(); ovRenderTrack(); ovStill(); });
+}
+function ovRenderChips() {
+  const host = $('ov_chips'); if (!OVW.pack || !OVW.items.length) { host.innerHTML = ''; return; }
+  const cnt = t => OVW.items.filter(i => t === 'all' || i.type === t).length;
+  host.innerHTML = [['all', 'Все', 'All', null], ...OV_TYPES.filter(t => cnt(t[0]))].map(t => `<button type="button" class="ovchip${OVFILTER === t[0] ? ' sel' : ''}" data-ovf="${t[0]}">${t[3] ? `<i style="background:${t[3]}"></i>` : ''}${pt(t[1], t[2])} <span>${cnt(t[0])}</span></button>`).join('');
+  host.querySelectorAll('[data-ovf]').forEach(b => b.onclick = () => { OVFILTER = b.dataset.ovf; ovRenderChips(); ovRenderCards(); });
+}
+function ovRenderCards() {
+  const host = $('ov_cards'); if (!OVW.pack || !OVW.items.length) { host.innerHTML = ''; return; }
+  host.innerHTML = ovVisible().map(it => {
+    const s = ovStat(it), col = ovCol(it.type);
+    const stl = s.st === 'ok' ? `<span class="ovst" style="color:#7fd6a8"><i style="background:#7fd6a8"></i>${pt('найдена', 'found')}</span>` : s.st === 'nf' ? `<span class="ovst" style="color:#f0c674"><i style="background:#f0c674"></i>${pt('не нашла', 'not found')}</span>` : `<span class="ovst" style="color:var(--ink2)"><i style="background:var(--ink2)"></i>${pt('проверим', 'at start')}</span>`;
+    return `<div class="ovcard${it.id === OVSEL ? ' sel' : ''}${s.st === 'nf' ? ' nf' : ''}${it.on ? '' : ' off'}" data-ovc="${esc(it.id)}"><div class="ovth">${it.thumb ? `<img src="${it.thumb}" alt="">` : ''}<input type="checkbox" data-ovon="${esc(it.id)}"${it.on ? ' checked' : ''} aria-label="${pt('ставить', 'use')}"><i style="background:${col}"></i></div>`
+      + `<div class="ovnm">${esc(it.name)}</div><div class="ovph" title="${esc(it.phrase)}">«${esc(it.phrase)}»</div><div class="ovmeta"><span>${ovTime(it, s.pos)} · ${ovFmtS(it.dur)} ${pt('с', 's')}</span>${stl}</div>`
+      + (s.st === 'nf' ? `<div class="ovfix"><input type="text" data-ovph="${esc(it.id)}" value="${esc(it.phrase)}" placeholder="${pt('поправьте фразу…', 'fix the phrase…')}" spellcheck="false"><button type="button" class="ghost" data-ovgo="${esc(it.id)}">${pt('найти', 'find')}</button></div>` : '') + `</div>`;
+  }).join('') || `<div class="clempty" style="grid-column:1/-1">${pt('В этой группе вставок нет.', 'Nothing here.')}</div>`;
+  host.querySelectorAll('[data-ovc]').forEach(c => c.onclick = e => { if (e.target.closest('input,button')) return; OVSEL = c.dataset.ovc; ovOpenView(); });
+  host.querySelectorAll('[data-ovon]').forEach(c => c.onchange = () => { OVW.items.find(i => i.id === c.dataset.ovon).on = c.checked; ovRenderCards(); ovRenderTrack(); ovRenderPack(); });
+  host.querySelectorAll('[data-ovgo]').forEach(b => b.onclick = () => { const it = OVW.items.find(i => i.id === b.dataset.ovgo), v = host.querySelector(`[data-ovph="${b.dataset.ovgo}"]`).value.trim(); if (v) { it.phrase = v; if (ovStat(it).st !== 'ok') toast(pt('Такой фразы в сценарии всё ещё нет — проверьте, как она звучит в озвучке.', 'Still not found.'), 4500); ovRender(); } });
+}
+function ovRender() {
+  $('ov_title').textContent = pt('Вставки из пакета', 'Overlay pack'); $('ov_sub').textContent = pt('Клипы и план из чата с графикой ставятся на нужные фразы при сборке — поверх картинок и под субтитрами.', 'Clips from the graphics chat are placed on phrases.');
+  $('ov_x').textContent = pt('Отмена', 'Cancel'); $('ov_save').textContent = pt('Сохранить', 'Save'); $('ov_alloff').textContent = pt('Снять все галочки', 'Untick all');
+  const has = OVW.pack && OVW.items.length;
+  $('ov_body_pv').style.display = has ? '' : 'none'; $('ov_alloff').style.visibility = has ? '' : 'hidden';
+  if (has && !ovCur()) OVSEL = ovVisible()[0] ? ovVisible()[0].id : OVW.items[0].id;
+  ovRenderPack(); ovRenderTrack(); ovRenderChips(); ovRenderCards(); if (has) ovStill();
+}
+async function ovStill() {  // кадр с выбранной вставкой в панели
+  const it = ovCur(); if (!it) return; const seq = ++OVPVSEQ, img = $('ov_pv_img');
+  $('ov_pv_cap').textContent = '▶ ' + pt('показать вставку на кадре', 'show on frame') + ' · ' + it.name; $('ov_pv').classList.add('loading');
+  let r = null; try { r = await pywebview.api.overlay_preview(ovClean(OVW), it.id, 'still'); } catch (e) {}
+  if (seq !== OVPVSEQ) return; $('ov_pv').classList.remove('loading');
+  if (r && r.ok) img.src = r.uri; else if (r && r.busy) setTimeout(() => { if (seq === OVPVSEQ) ovStill(); }, 700);
+}
+async function ovPick() {
+  let r = null; try { r = await pywebview.api.overlay_pack_pick(); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || r.cancel) return;
+  if (!r.ok) { toast(esc(r.error || pt('Не удалось открыть пакет', 'Could not open the pack')), 7000); return; }
+  OVW = ovNorm(r.overlays); OVPROB = r.problems || []; OVSEL = ''; OVFILTER = 'all'; ovRender();
+  if (OVPROB.length) toast(pt('Пакет открыт, есть замечания: ', 'Pack opened with notes: ') + esc(OVPROB.slice(0, 2).join('; ')), 8000);
+}
+async function openOverlays() {
+  OVW = ovNorm(JSON.parse(JSON.stringify(OVL))); OVSEL = ''; OVFILTER = 'all'; OVPROB = [];
+  ovRender(); $('ov_dlg').classList.add('show');
+  if (OVW.pack && OVW.items.length) { try { const r = await pywebview.api.overlay_view(ovClean(OVW)); if (r && r.ok && $('ov_dlg').classList.contains('show')) { const keep = Object.fromEntries(OVW.items.map(i => [i.id, i])); const n = ovNorm(r.overlays); n.items.forEach(i => { if (keep[i.id]) { i.on = keep[i.id].on; i.phrase = keep[i.id].phrase; i.snd = keep[i.id].snd; } }); OVW = n; ovRender(); } } catch (e) {} }
+  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('ov_dlg').classList.contains('show')) { ovRenderTrack(); ovRenderCards(); } } } catch (x) {} }
+}
+function ovClose() { $('ov_view').classList.remove('show'); $('ov_dlg').classList.remove('show'); try { $('ovv_v').pause(); } catch (e) {} }
+async function ovSaveClick() { OVL = ovNorm(OVW); if (!OVL.items.length) OVL = ovNorm({}); OVL.on = true; await pywebview.api.save_config({overlays: ovClean(OVL)}); ovClose(); ovLabels(); try { if (typeof syncRv === 'function') syncRv(); } catch (e) {} toast(pt('Вставки из пакета сохранены: ', 'Saved: ') + esc(ovSummary(OVL)), 4000); }
+// --- окно предпросмотра по центру ---
+function ovViewFill() {
+  const it = ovCur(); if (!it) return; const s = ovStat(it), list = ovVisible(), k = list.findIndex(i => i.id === it.id);
+  $('ovv_dot').style.background = ovCol(it.type); $('ovv_name').textContent = it.name; $('ovv_type').textContent = ovTName(it.type);
+  $('ovv_sub').textContent = pt('на фразе «', 'on «') + it.phrase + '» · ' + ovTime(it, s.pos) + ' · ' + ovFmtS(it.dur) + ' ' + pt('с', 's');
+  const xs = {left: pt('слева', 'left'), center: pt('по центру', 'center'), right: pt('справа', 'right')}, ys = {top: pt('сверху', 'top'), middle: pt('посередине', 'middle'), bottom: pt('снизу', 'bottom')}, small = it.w && it.h && (it.w < 1916 || it.h < 1076);
+  const px = it.x != null ? (xs[it.x] || it.x + ' px') : small ? xs.center : pt('весь кадр', 'full frame'), py = it.y != null ? (ys[it.y] || it.y + ' px') : small ? ys.middle : '';
+  $('ovv_info').innerHTML = `<span class="ovinf"><em>${pt('Положение', 'Position')}</em> ${esc([px, py].filter(Boolean).join(', '))}</span><span class="ovinf"><em>${pt('Размер', 'Size')}</em> ${it.w ? it.w + '×' + it.h : pt('как в плане', 'as planned')}</span>`
+    + `<label class="ovinf ovsnd${it.sound ? '' : ' dis'}"><span class="mxsw${it.snd ? ' on' : ''}" id="ovv_snd"><i></i></span><span><em>${pt('Звук к вставке', 'Sound')}</em> ${it.sound ? esc(it.sound.split('/').pop()) : pt('в пакете нет', 'none in the pack')}</span></label>`;
+  if (it.sound) $('ovv_snd').parentNode.onclick = e => { e.preventDefault(); it.snd = !it.snd; $('ovv_snd').classList.toggle('on', it.snd); };
+  $('ovv_prev').textContent = pt('‹ Предыдущая', '‹ Previous'); $('ovv_next').textContent = pt('Следующая ›', 'Next ›'); $('ovv_onl').textContent = pt('Ставить эту вставку', 'Use this overlay'); $('ovv_done').textContent = pt('Готово', 'Done');
+  $('ovv_n').textContent = (k + 1) + ' ' + pt('из', 'of') + ' ' + list.length; $('ovv_on').checked = it.on;
+  $('ovv_prev').disabled = list.length < 2; $('ovv_next').disabled = list.length < 2;
+}
+async function ovOpenView() {
+  $('ov_view').classList.add('show'); ovViewFill(); const it = ovCur(), seq = ++OVPVSEQ, v = $('ovv_v');
+  $('ovv_box').classList.add('loading'); v.removeAttribute('src'); try { v.load(); } catch (e) {}
+  let r = null; try { r = await pywebview.api.overlay_preview(ovClean(OVW), it.id, 'video'); } catch (e) {}
+  if (seq !== OVPVSEQ) return; $('ovv_box').classList.remove('loading');
+  if (r && r.ok) { v.src = r.uri; v.play().catch(() => {}); $('ovv_msg').textContent = ''; }
+  else if (r && r.busy) setTimeout(() => { if (seq === OVPVSEQ && $('ov_view').classList.contains('show')) ovOpenView(); }, 700);
+  else $('ovv_msg').textContent = (r && r.error) || pt('Не получилось показать вставку', 'Could not render');
+}
+function ovStep(d) { const l = ovVisible(); if (l.length < 2) return; const k = l.findIndex(i => i.id === OVSEL); OVSEL = l[(k + d + l.length) % l.length].id; ovOpenView(); ovRenderCards(); ovRenderTrack(); }
+function ovViewClose() { $('ov_view').classList.remove('show'); try { $('ovv_v').pause(); } catch (e) {} ovRender(); }
+(() => {
+  $('ov_x').onclick = ovClose; $('ov_save').onclick = ovSaveClick;
+  $('ov_alloff').onclick = () => { OVW.items.forEach(i => i.on = false); ovRenderCards(); ovRenderTrack(); ovRenderPack(); };
+  $('ov_pv').onclick = () => { if (ovCur()) ovOpenView(); };
+  $('ovv_close').onclick = ovViewClose; $('ovv_done').onclick = ovViewClose; $('ovv_prev').onclick = () => ovStep(-1); $('ovv_next').onclick = () => ovStep(1);
+  $('ovv_on').onchange = () => { const it = ovCur(); if (it) it.on = $('ovv_on').checked; };
+  const v = $('ovv_v'), bar = $('ovv_bar'), tm = $('ovv_t');
+  $('ovv_pp').onclick = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  v.addEventListener('play', () => $('ovv_pp').classList.remove('paused')); v.addEventListener('pause', () => $('ovv_pp').classList.add('paused'));
+  v.addEventListener('timeupdate', () => { const d = v.duration || 0; bar.value = d ? Math.round(v.currentTime / d * 1000) : 0; tm.textContent = ovFmtS(v.currentTime) + ' / ' + ovFmtS(d) + ' ' + pt('с', 's'); });
+  bar.oninput = () => { const d = v.duration || 0; if (d) v.currentTime = bar.value / 1000 * d; };
 })();
 
 // ===== фоновая музыка: библиотека треков, участки (дорожка + список), громкость, прослушивание =====
@@ -4610,6 +4817,8 @@ document.addEventListener('keydown', e => {  // Esc закрывает откр�
   if ($('hero_view').classList.contains('show')) { heroBack(); e.preventDefault(); return; }
   if ($('qd_dlg').classList.contains('show')) { qdClose(); e.preventDefault(); return; }
   if ($('mx_lib_dlg').classList.contains('show')) { mxLibClose(); e.preventDefault(); return; }
+  if ($('ov_view').classList.contains('show')) { ovViewClose(); e.preventDefault(); return; }
+  if ($('ov_dlg').classList.contains('show')) { ovClose(); e.preventDefault(); return; }
   if ($('music_dlg').classList.contains('show')) { mxClose(); e.preventDefault(); return; }
   if ($('color_dlg').classList.contains('show')) { clClose(); e.preventDefault(); return; }
   for (const [dlg, btn] of [['fx_dlg', 'fxd_x'], ['hero_dlg', 'hd_close'], ['sub_dlg', 'sd_cancel'], ['tr_dlg', 'tr_cancel'], ['stock_dlg', 'sk_x']])
@@ -4622,7 +4831,7 @@ document.addEventListener('keydown', e => {  // Esc закрывает откр�
 // клик по пустому месту (затемнённому фону) закрывает боковую панель — как Esc
 (function () {
   let down = null;
-  const ids = ['fx_dlg', 'hero_dlg', 'sub_dlg', 'tr_dlg', 'stock_dlg', 'keys_dlg', 'set_dlg', 'queue_dlg', 'music_dlg', 'color_dlg'];
+  const ids = ['fx_dlg', 'hero_dlg', 'sub_dlg', 'tr_dlg', 'stock_dlg', 'keys_dlg', 'set_dlg', 'queue_dlg', 'music_dlg', 'color_dlg', 'ov_dlg', 'ov_view'];
   document.addEventListener('mousedown', e => { down = e.target; }, true);
   document.addEventListener('click', e => {
     const t = e.target;
