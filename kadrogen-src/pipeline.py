@@ -2927,11 +2927,11 @@ def render_scene_clip(img_path, i, duration, out_path, kb=None):
 
     path = kenburns_path(i, duration, kb)
     tmp = out_path + ".tmp.mp4"
-    im = _fit_16_9(Image.open(img_path).convert("RGB"), _edge_crop_for(img_path))
+    im = grade_image(_fit_16_9(Image.open(img_path).convert("RGB"), _edge_crop_for(img_path)))  # цвет и свечение — на картинку, один раз
     if path is None:
         still = out_path + ".still.png"
         im.resize((W, H), Image.LANCZOS).save(still)
-        fx_in, fx_fc = fx_filter(i)
+        fx_in, fx_fc = fx_filter(i, None, False)
         enc = ["-t", f"{duration:.3f}", "-r", str(FPS), *venc(crf_clip()), "-pix_fmt", "yuv420p", "-an", tmp]
         try:  # эффекты — в том же проходе: вдвое быстрее, чем перекодировать клип второй раз
             run_ffmpeg(["-loop", "1", "-framerate", str(FPS), "-i", still] + ((fx_in or []) + ["-filter_complex", fx_fc, "-map", "[v]"] if fx_fc else []) + enc)
@@ -2940,14 +2940,14 @@ def render_scene_clip(img_path, i, duration, out_path, kb=None):
                 raise
             log(f"эффекты одним проходом не вышли ({str(e)[:120]}) — накладываю отдельно")
             run_ffmpeg(["-loop", "1", "-framerate", str(FPS), "-i", still] + enc)
-            apply_fx(tmp, i)
+            apply_fx(tmp, i, False)
         os.remove(still)
         os.replace(tmp, out_path)
         return out_path
     frames = max(2, int(round(duration * FPS)))
     BW, BH = W * 2, H * 2
     im = im.resize((BW, BH), Image.LANCZOS)
-    fx_in, fx_fc = fx_filter(i)
+    fx_in, fx_fc = fx_filter(i, None, False)
     try:  # эффекты — в том же проходе: вдвое быстрее, чем перекодировать клип второй раз
         _kb_encode(im, path, frames, duration, tmp, i, (fx_in, fx_fc) if fx_fc else None)
     except RuntimeError as e:
@@ -2955,7 +2955,7 @@ def render_scene_clip(img_path, i, duration, out_path, kb=None):
             raise
         log(f"эффекты одним проходом не вышли ({str(e)[:120]}) — накладываю отдельно")
         _kb_encode(im, path, frames, duration, tmp, i, None)
-        apply_fx(tmp, i)
+        apply_fx(tmp, i, False)
     os.replace(tmp, out_path)
     return out_path
 
@@ -3066,7 +3066,7 @@ def crf_final():
 
 OVL_KINDS = ("ovl1", "ovl2", "ovl3")   # свои оверлеи: mp4 с шумами на белом / чёрном / сером / зелёном фоне
 OVL_MODES = ("multiply", "screen", "overlay", "chroma")
-FX_KINDS = ("dust", "white", "vintage", "vignette", "film", "vhs") + OVL_KINDS
+FX_KINDS = ("dust", "white", "vintage", "vignette", "film", "vhs", "grade", "glow") + OVL_KINDS
 FX_ANIMATED = ("dust", "white", "vintage", "vhs")   # у этих есть живой слой поверх кадра
 FX_TONES = ("sepia", "faded", "bw")
 FX = {}                 # текущие эффекты сборки (нормализованные); пусто — без эффектов
@@ -3098,7 +3098,7 @@ def fx_settings(cfg):
             except (TypeError, ValueError):
                 pass
             return d
-        e = {"on": bool(v.get("on")), "pw": pct("pw", "power", 100 if k in OVL_KINDS else 50), "sp": pct("sp", "speed")}
+        e = {"on": bool(v.get("on")), "pw": pct("pw", "power", 100 if k in OVL_KINDS else {"grade": 60, "glow": 40}.get(k, 50)), "sp": pct("sp", "speed")}
         if k in OVL_KINDS:
             e["file"] = str(v.get("file") or "")
             e["mode"] = v.get("mode") if v.get("mode") in OVL_MODES else "multiply"
@@ -3110,9 +3110,15 @@ def fx_settings(cfg):
                 e["dur"] = 8.0
         if k == "film":
             e["tone"] = v.get("tone") if v.get("tone") in FX_TONES else "sepia"
+        if k == "grade":  # цвет ролика: пресет и/или свой .cube; без того и другого — выключен
+            e["preset"] = v.get("preset") if v.get("preset") in GRADE_PRESETS else "none"
+            e["lut"] = str(v.get("lut") or "")
+            e["lutname"] = str(v.get("lutname") or "")[:80]
+            e["on"] = e["on"] and (e["preset"] != "none" or _lut_ok(e))
         if k == "vintage":
             e["fl"] = pct("fl", "_", 20)
         out[k] = e
+    out["bars"] = bars_settings(raw.get("bars"))  # кино-полосы: по времени, а не по кадрам — идут отдельным проходом по готовому ролику
     return out
 
 
@@ -3146,7 +3152,7 @@ def fx_sig(fx):
     for k in FX_KINDS:
         e = fx.get(k) or {}
         if (_ovl_ready(e) if k in OVL_KINDS else e.get("on")):
-            parts.append(f"{k}{e.get('pw')}/{e.get('sp')}/{e.get('fl', '')}{e.get('tone', '')}"
+            parts.append(f"{k}{e.get('pw')}/{e.get('sp')}/{e.get('fl', '')}{e.get('tone', '')}{e.get('preset', '')}{os.path.basename(e.get('lut') or '')}"
                          + (f"/{os.path.basename(e.get('file', ''))}/{e.get('mode')}/{int(bool(e.get('clean')))}" if k in OVL_KINDS else ""))
     return hashlib.md5("|".join(parts).encode()).hexdigest()[:6]
 
@@ -3326,9 +3332,12 @@ def fx_layer(fx):
         return path
 
 
-def fx_filter(seed=0, fx=None):
-    """(доп. входы ffmpeg, filter_complex с выходом [v]) для эффектов поверх [0:v]; эффектов нет — (None, None)."""
+def fx_filter(seed=0, fx=None, grade=True, size=None):
+    """(доп. входы ffmpeg, filter_complex с выходом [v]) для эффектов поверх [0:v]; эффектов нет — (None, None).
+    grade=False — без цвета и свечения: у неподвижных картинок они уже наложены на саму картинку (grade_image), это в десятки раз дешевле."""
     fx = FX if fx is None else fx
+    if not grade and fx:
+        fx = {**fx, "grade": {**(fx.get("grade") or {}), "on": False}, "glow": {**(fx.get("glow") or {}), "on": False}}
     if not fx_on(fx):
         return None, None
     pre = ["format=yuv420p"]
@@ -3362,13 +3371,17 @@ def fx_filter(seed=0, fx=None):
     e = fx["vhs"]
     if e["on"]:  # строки развёртки
         post.append(f"drawgrid=w=iw:h=4:t=1:c=black@{_fi(e['pw'], [(0, .03), (25, .05), (50, .09), (80, .14), (100, .18)]):.3f}")
+    if fx["grade"]["on"]:  # цвет ролика (пресет); .cube и свечение — ниже, им нужен split
+        pre += grade_filters(fx["grade"])
+    gfr, gcur = grade_graph(fx, "[p0]", size)
+    head = f"[0:v]{','.join(pre)}[p0]" + "".join(";" + x for x in gfr)
     inputs, layer = [], fx_layer(fx)
     if layer:
         off = (seed * 0.37) % FX_SECONDS  # у каждого клипа своё место в петле — слой не повторяется на стыках
         inputs = ["-stream_loop", "-1", "-ss", f"{off:.2f}", "-i", layer]
-        base = f"[0:v]{','.join(pre)}[b];[1:v]scale={W}:{H},format=rgba[o];[b][o]overlay=shortest=1:format=auto[l1]"
+        base = f"{head};[1:v]scale={W}:{H},format=rgba[o];{gcur}[o]overlay=shortest=1:format=auto[l1]"
     else:
-        base = f"[0:v]{','.join(pre)}[l1]"
+        base = f"{head};{gcur}null[l1]"
     frags, cur = [], "[l1]"
     for k in OVL_KINDS:  # свои оверлеи: ваши mp4 с шумами, режим зависит от фона файла
         e = fx.get(k) or {}
@@ -3487,9 +3500,9 @@ def overlay_prepare(src):
     return dst, round(audio_duration(dst), 2), overlay_detect(dst), os.path.splitext(os.path.basename(src))[0][:60]
 
 
-def apply_fx(clip, seed=0):
+def apply_fx(clip, seed=0, grade=True):
     """Эффекты на готовый клип (на месте). Ошибка — клип остаётся без эффекта, ролик не падает."""
-    inputs, fc = fx_filter(seed)
+    inputs, fc = fx_filter(seed, None, grade)
     if not fc:
         return clip
     out = clip + ".fx.mp4"
@@ -3503,6 +3516,335 @@ def apply_fx(clip, seed=0):
         except OSError:
             pass
     return clip
+
+
+# ============ цвет и свет: грейд (пресеты и .cube), свечение, кино-полосы по моментам ============
+
+GRADE_PRESETS = ("none", "warm", "cold", "grim", "archive", "cinema", "faded")
+BARS_MODES = ("off", "all", "moments")
+LUT_DIR = "luts"
+
+
+def lut_prepare(src):
+    """Свой грейд .cube → папка data/luts под коротким именем (путь в фильтре без пробелов и кириллицы). → (путь, имя).
+    Нужен именно 3D-грейд (LUT_3D_SIZE): одномерные таблицы ffmpeg в lut3d не принимает."""
+    if not os.path.isfile(src):
+        raise RuntimeError("Файл не найден.")
+    if os.path.getsize(src) > 60 * 1024 * 1024:
+        raise RuntimeError("Файл слишком большой для грейда.")
+    with open(src, "rb") as f:
+        head = f.read(4096).decode("utf-8", errors="replace")
+    if "LUT_3D_SIZE" not in head:
+        raise RuntimeError("Это не 3D-грейд: в файле нет строки LUT_3D_SIZE. Нужен .cube для цветокоррекции (3D LUT).")
+    h = hashlib.sha1()
+    with open(src, "rb") as f:
+        h.update(f.read(1 << 20))
+    h.update(str(os.path.getsize(src)).encode())
+    d = os.path.join(data_dir(), LUT_DIR)
+    os.makedirs(d, exist_ok=True)
+    dst = os.path.join(d, h.hexdigest()[:12] + ".cube")
+    if not os.path.isfile(dst):
+        shutil.copyfile(src, dst + ".tmp")
+        os.replace(dst + ".tmp", dst)
+    return dst, os.path.splitext(os.path.basename(src))[0][:60]
+
+
+def _lut_ok(e):
+    f = e.get("lut") or ""
+    return bool(f) and os.path.isfile(f)
+
+
+def _ff_opt_path(p):
+    """Путь внутри фильтра ffmpeg: слэши прямые, двоеточие диска экранируется, всё в кавычках."""
+    return "'" + str(p).replace("\\", "/").replace(":", "\\:").replace("'", "") + "'"
+
+
+def grade_filters(e):
+    """Пресет цвета → цепочка фильтров. Все числа тянутся от нейтрали пропорционально силе m (0..1)."""
+    p, m = e.get("preset"), max(0.0, min(1.0, float(e.get("pw", 60)) / 100.0))
+    if p == "warm":
+        return [f"colorbalance=rs={.08 * m:.3f}:gs={.02 * m:.3f}:bs={-.10 * m:.3f}:rm={.10 * m:.3f}:gm={.03 * m:.3f}:bm={-.10 * m:.3f}:rh={.05 * m:.3f}:bh={-.06 * m:.3f}",
+                f"eq=saturation={1 + .08 * m:.3f}"]
+    if p == "cold":
+        return [f"colorbalance=rs={-.06 * m:.3f}:bs={.10 * m:.3f}:rm={-.08 * m:.3f}:bm={.10 * m:.3f}:rh={-.04 * m:.3f}:bh={.06 * m:.3f}",
+                f"eq=saturation={1 - .05 * m:.3f}"]
+    if p == "grim":
+        return [f"eq=saturation={1 - .38 * m:.3f}:contrast={1 + .14 * m:.3f}:brightness={-.05 * m:.3f}",
+                f"colorbalance=rm={-.03 * m:.3f}:bm={.05 * m:.3f}"]
+    if p == "archive":
+        k = .75 * m
+        S = ((.393, .769, .189), (.349, .686, .168), (.272, .534, .131))
+        c = [[(1 - k) * (1 if i == j else 0) + k * S[i][j] for j in range(3)] for i in range(3)]
+        lift = .05 * m
+        return ["colorchannelmixer=rr={:.3f}:rg={:.3f}:rb={:.3f}:gr={:.3f}:gg={:.3f}:gb={:.3f}:br={:.3f}:bg={:.3f}:bb={:.3f}".format(*[c[i][j] for i in range(3) for j in range(3)]),
+                f"eq=saturation={1 - .15 * m:.3f}:contrast={1 - .08 * m:.3f}", f"curves=all='0/{lift:.3f} 1/{1 - lift * .6:.3f}'"]
+    if p == "cinema":
+        return [f"colorbalance=rs={-.10 * m:.3f}:gs={-.02 * m:.3f}:bs={.12 * m:.3f}:rm={-.03 * m:.3f}:bm={.04 * m:.3f}:rh={.12 * m:.3f}:gh={.03 * m:.3f}:bh={-.10 * m:.3f}",
+                f"eq=contrast={1 + .10 * m:.3f}:saturation={1 + .06 * m:.3f}"]
+    if p == "faded":
+        return [f"eq=saturation={1 - .38 * m:.3f}:contrast={1 - .14 * m:.3f}", f"curves=all='0/{.07 * m:.3f} 1/{1 - .04 * m:.3f}'"]
+    return []
+
+
+def grade_graph(fx, src="[p0]", size=None):
+    """Части графа ffmpeg для .cube и свечения (им нужен split): → (список фрагментов, метка результата)."""
+    frags, cur = [], src
+    e = fx.get("grade") or {}
+    if e.get("on") and _lut_ok(e):
+        m = max(0.0, min(1.0, float(e.get("pw", 60)) / 100.0))
+        frags.append(f"{cur}split[la][lb];[lb]format=gbrp,lut3d=file={_ff_opt_path(e['lut'])}:interp=tetrahedral,format=yuv420p[lc];"
+                     f"[la][lc]blend=all_expr='A*{1 - m:.3f}+B*{m:.3f}'[p1]")
+        cur = "[p1]"
+    e = fx.get("glow") or {}
+    if e.get("on"):
+        sw, sh = size or (W, H)
+        op = _fi(e.get("pw", 40), [(0, .0), (50, .38), (100, .85)])
+        frags.append(f"{cur}split[ga][gb];[ga]format=gbrp[ga2];[gb]format=gbrp,curves=all='0/0 0.5/0.03 1/1',scale={max(2, sw // 4)}:{max(2, sh // 4)},gblur=sigma=5,scale={sw}:{sh}:flags=bicubic,format=gbrp[gc];"
+                     f"[ga2][gc]blend=all_mode=screen:all_opacity={op:.3f},format=yuv420p[p2]")
+        cur = "[p2]"
+    return frags, cur
+
+
+def bars_settings(raw):
+    """Кино-полосы из настроек: {"mode": off|all|moments, "th" 4..20 (% высоты на полосу), "sm" 0,3..2 с, "auto", "moments": [{text, on, pos}]}."""
+    v = raw if isinstance(raw, dict) else {}
+    try:
+        th = max(4, min(20, int(round(float(v.get("th", 12))))))
+    except (TypeError, ValueError):
+        th = 12
+    try:
+        sm = max(0.3, min(2.0, float(v.get("sm", 0.8))))
+    except (TypeError, ValueError):
+        sm = 0.8
+    ms = []
+    for m in (v.get("moments") or [])[:30]:
+        if not isinstance(m, dict):
+            continue
+        t = " ".join(str(m.get("text") or "").split())[:300]
+        if not t:
+            continue
+        try:
+            pos = max(0.0, min(1.0, float(m.get("pos"))))
+        except (TypeError, ValueError):
+            pos = None
+        ms.append({"text": t, "on": m.get("on", True) is not False, "pos": pos, "why": str(m.get("why") or "")[:60]})
+    return {"mode": v.get("mode") if v.get("mode") in BARS_MODES else "off", "th": th, "sm": round(sm, 2), "auto": v.get("auto", True) is not False, "moments": ms}
+
+
+MOMENTS_SYSTEM = """Ты монтажёр документальных роликов. В тексте озвучки найди самые эмоциональные и драматичные места: потеря, смерть, признание, правда, поворот сюжета, кульминация, шок. В этих местах на несколько секунд выезжают кино-полосы.
+Верни только JSON: {"moments":[{"text":"точная цитата из текста, 5–14 слов подряд","why":"3–6 слов, чем место драматично"}]}
+Правила: цитата дословно из текста, ничего не меняй и не склеивай из разных мест. Не больше %d мест. Места разнесены по ролику, не подряд. Выбирай только действительно сильные места: лучше меньше, чем много. Если таких нет — верни пустой список."""
+
+
+def find_moments(llm, text, duration=None, limit=None):
+    """Драматичные места по тексту озвучки → [{"text", "why", "pos"}], pos — доля текста (0..1), где фраза стоит."""
+    text = (text or "").strip()
+    if len(text.split()) < 40:
+        return []
+    words = len(text.split())
+    n = limit or max(2, min(6, int(round((duration / 180.0) if duration else words / 450.0))))
+    resp = llm.chat_json(MOMENTS_SYSTEM % n, "Текст озвучки:\n\n" + text[:14000], max_tokens=900)
+    items = resp.get("moments") if isinstance(resp, dict) else resp
+    keys, idx = [], []  # текст как цепочка букв и цифр: ищем цитату без оглядки на пробелы и знаки
+    for i, ch in enumerate(text.lower()):
+        if ch.isalnum():
+            keys.append(ch)
+            idx.append(i)
+    flat = "".join(keys)
+    out = []
+    for it in items or []:
+        q = " ".join(str((it or {}).get("text") if isinstance(it, dict) else it or "").split())
+        qk = "".join(ch for ch in q.lower() if ch.isalnum())
+        if len(qk) < 12:
+            continue
+        at = flat.find(qk)
+        if at < 0:
+            continue
+        pos = idx[at] / max(1, len(text))
+        if any(abs(pos - o["pos"]) < 0.04 for o in out):
+            continue
+        out.append({"text": q, "why": str((it or {}).get("why") or "")[:60] if isinstance(it, dict) else "", "pos": round(pos, 4), "on": True})
+    out.sort(key=lambda o: o["pos"])
+    return out[:n]
+
+
+def locate_phrase(words, phrase):
+    """Где в озвучке звучит фраза → (начало, конец) в секундах или None. words — распознанные слова со временем."""
+    rk = [subs_style._key(str(w.get("text", ""))) for w in words or []]
+    pk = [k for k in (subs_style._key(t) for t in str(phrase).split()) if k]
+    n = len(pk)
+    if n == 0 or not rk:
+        return None
+    pset = set(pk)
+    best, bi = 0, None
+    for i in range(len(rk)):
+        sc = sum(1 for k in rk[i:i + n + 2] if k in pset)
+        if sc > best:
+            best, bi = sc, i
+    if bi is None or best < max(2, 0.6 * n):
+        return None
+    win = range(bi, min(len(rk), bi + n + 2))
+    hit = [j for j in win if rk[j] in pset]
+    return float(words[hit[0]]["start"]), float(words[hit[-1]]["end"])
+
+
+def bars_resolve(bars, words, total, llm=None, text=None):
+    """Настройки полос + слова озвучки → то, что нужно монтажу: {"mode","th","sm","segs":[[от, до], …]} (секунды).
+    «По моментам» без списка — фразы ищет нейросеть по тексту озвучки (если включено «авто»)."""
+    b = bars_settings(bars)
+    if b["mode"] == "off":
+        return None
+    if b["mode"] == "all":
+        return {"mode": "all", "th": b["th"], "sm": b["sm"], "segs": []}
+    ms = [m for m in b["moments"] if m["on"]]
+    if not ms and b["auto"] and llm is not None:
+        try:
+            full = text or " ".join(str(w.get("text", "")) for w in words or [])
+            ms = find_moments(llm, full, total)
+            log(f"кино-полосы: нейросеть нашла {len(ms)} мест")
+        except (Cancelled, SystemExit):
+            raise
+        except Exception as e:
+            log(f"кино-полосы: места найти не вышло ({str(e)[:150]}) — полосы не ставлю")
+    d, segs = b["sm"], []
+    for m in ms:
+        loc = locate_phrase(words, m["text"])
+        if not loc and m.get("pos") is not None and total:
+            c = m["pos"] * total  # слов нет — по положению фразы в тексте (грубо)
+            loc = (c, c + 4.0)
+        if not loc:
+            log(f"кино-полосы: фраза не найдена в озвучке — «{m['text'][:60]}»")
+            continue
+        a = max(0.0, loc[0] - d * 0.5)
+        e = min(total, loc[1] + 0.5 + d * 0.5) if total else loc[1] + 0.5 + d * 0.5
+        e = max(e, a + 2 * d + 1.0)  # короче нельзя: полосы не успеют выехать и уйти
+        segs.append([a, e])
+    segs.sort()
+    merged = []
+    for a, e in segs:
+        if merged and a - merged[-1][1] < 0.6:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([a, e])
+    log(f"кино-полосы: {len(merged)} мест" + (": " + ", ".join(f"{a:.0f}–{e:.0f} с" for a, e in merged) if merged else ""))
+    return {"mode": "moments", "th": b["th"], "sm": b["sm"], "segs": [[round(a, 2), round(e, 2)] for a, e in merged]}
+
+
+def bars_expr(segs, d):
+    """Выражение ffmpeg 0..1: насколько полосы выехали в момент t. Плавный старт и плавное торможение (smoothstep)."""
+    parts = []
+    for a, e in segs:
+        x = f"clip(min((t-{a:.3f})/{d:.3f},({e:.3f}-t)/{d:.3f}),0,1)"
+        parts.append(f"({x})*({x})*(3-2*({x}))")
+    if not parts:
+        return "0"
+    expr = parts[0]
+    for p in parts[1:]:
+        expr = f"max({expr},{p})"
+    return expr
+
+
+def bars_filter(spec):
+    """(доп. входы ffmpeg, filter_complex с выходом [v]) для полос поверх [0:v]; None — полос нет."""
+    if not spec or spec.get("mode") not in ("all", "moments"):
+        return None, None
+    bh = max(2, int(round(H * spec["th"] / 100.0 / 2.0)) * 2)
+    if spec["mode"] == "all":
+        return [], f"[0:v]drawbox=x=0:y=0:w=iw:h={bh}:c=black:t=fill,drawbox=x=0:y=ih-{bh}:w=iw:h={bh}:c=black:t=fill,format=yuv420p[v]"
+    if not spec.get("segs"):
+        return None, None
+    p = bars_expr(spec["segs"], spec["sm"])
+    src = f"color=c=black:s={W}x{bh}:r={FPS}"
+    return (["-f", "lavfi", "-i", src, "-f", "lavfi", "-i", src],
+            f"[0:v][1:v]overlay=x=0:y='-{bh}*(1-({p}))':eval=frame:shortest=1[a];[a][2:v]overlay=x=0:y='{H}-{bh}*({p})':eval=frame:shortest=1,format=yuv420p[v]")
+
+
+def apply_bars(path, spec, progress=None):
+    """Кино-полосы на готовый ролик (на месте). Ошибка — ролик остаётся без полос, работа продолжается."""
+    inputs, fc = bars_filter(spec)
+    if not fc:
+        return path
+    out = path + ".bars.mp4"
+    try:
+        total = audio_duration(path)
+        script = path + ".bars.txt"
+        with open(script, "w", encoding="utf-8") as f:
+            f.write(fc)
+        run_ffmpeg_progress(["-i", path, *inputs, "-filter_complex_script", script, "-map", "[v]", "-map", "0:a?", "-c:a", "copy", *venc(crf_final()),
+                             "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
+                            total, lambda p: progress and progress("render", p, 100, f"кино-полосы: {p}%"))
+        os.replace(out, path)
+        log(f"кино-полосы: наложены ({spec['mode']})")
+    except Cancelled:
+        raise
+    except Exception as e:
+        log(f"кино-полосы: не вышло ({str(e)[:200]}) — ролик остаётся без них")
+        try:
+            os.remove(out)
+        except OSError:
+            pass
+    finally:
+        try:
+            os.remove(path + ".bars.txt")
+        except OSError:
+            pass
+    return path
+
+
+_GRADE_WARNED = []
+
+
+def grade_image(im, fx=None):
+    """Цвет и свечение на одну картинку (PIL → ffmpeg → PIL). Клип из неё уже без этих фильтров: покадровый грейд вдвое-втрое
+    замедлял сборку, а у неподвижной картинки кадры одинаковые."""
+    fx = FX if fx is None else fx
+    if not fx or not ((fx.get("grade") or {}).get("on") or (fx.get("glow") or {}).get("on")):
+        return im
+    import tempfile
+    from PIL import Image
+    only = fx_settings({})
+    for k in ("grade", "glow"):
+        only[k] = fx[k]
+    _in, fc = fx_filter(0, only, True, im.size)
+    if not fc:
+        return im
+    d = tempfile.mkdtemp(prefix="kg_gr_")
+    try:
+        a, b = os.path.join(d, "a.png"), os.path.join(d, "b.png")
+        im.save(a)
+        run_ffmpeg(["-i", a, "-filter_complex", fc, "-map", "[v]", "-frames:v", "1", b])
+        out = Image.open(b).convert("RGB")
+        out.load()
+        return out
+    except Exception as e:
+        if not _GRADE_WARNED:
+            _GRADE_WARNED.append(1)
+            log(f"цвет и свет: на картинку не наложились ({str(e)[:200]}) — кадры без цвета")
+        return im
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def color_preview(fx, image, out_before, out_after, size=(960, 540)):
+    """Кадр до и после цвета и свечения (jpg) — для окна «Цвет и свет». out_before=None — только «после» (плитки пресетов)."""
+    sw, sh = size
+    st = fx_settings({"fx": fx or {}})
+    only = fx_settings({})
+    for k in ("grade", "glow"):
+        only[k] = st[k]
+    pre = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+    if out_before:
+        run_ffmpeg(["-i", image, "-vf", f"{pre},scale={sw}:{sh}", "-frames:v", "1", "-q:v", "3", out_before])
+    inputs, fc = fx_filter(0, only)
+    if not fc:
+        if out_before:
+            shutil.copyfile(out_before, out_after)
+        else:
+            run_ffmpeg(["-i", image, "-vf", f"{pre},scale={sw}:{sh}", "-frames:v", "1", "-q:v", "3", out_after])
+        return False
+    fc = fc.replace("[0:v]", f"[0:v]{pre},", 1).replace(",format=yuv420p[v]", f",scale={sw}:{sh},format=yuv420p[v]")
+    run_ffmpeg(["-i", image, *(inputs or []), "-filter_complex", fc, "-map", "[v]", "-frames:v", "1", "-q:v", "3", out_after])
+    return True
 
 
 def fx_preview(fx, image, out_mp4, seconds=3.0):
@@ -4942,6 +5284,7 @@ def finish_video(spec, progress):
         raw_mp4 = os.path.join(job_dir, "nosubs.mp4")
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, raw_mp4, progress, motion=motion)
         ensure_full_length(raw_mp4, audio_path, scenes)
+        apply_bars(raw_mp4, spec.get("bars"), progress)  # кино-полосы — до субтитров, чтобы текст остался поверх
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
         t_sub = time.time()
         check_cancel()
@@ -4967,6 +5310,7 @@ def finish_video(spec, progress):
     else:
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, motion=motion)
         ensure_full_length(out_mp4, audio_path, scenes)
+        apply_bars(out_mp4, spec.get("bars"), progress)
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
     try:  # контроль: ролик не должен быть короче озвучки
         got, want = audio_duration(out_mp4), audio_duration(audio_path)
@@ -5328,7 +5672,14 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
         # и рисуют свои субтитры поверх уже вшитых — у тестера текст «двоился»
         srt_path = os.path.join(files_dir, base + ".srt")
         sub_words = subtitle_words(cfg, job_dir, tr, bool((script_text and script_text.strip()) or (rewrite and rewrite.get("on"))))
-    spec = {"version": 1, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
+    bars_spec = None
+    try:  # кино-полосы: фразы → секунды по распознанным словам (нет списка — места ищет нейросеть)
+        bars_spec = bars_resolve(FX.get("bars"), tr["words"], duration, llm, script_text or tr.get("text"))
+    except (Cancelled, SystemExit):
+        raise
+    except Exception as e:
+        log(f"кино-полосы: {str(e)[:160]}")
+    spec = {"version": 1, "bars": bars_spec, "scenes": scenes, "img_dir": img_dir, "videos": {str(k): v for k, v in videos.items()}, "audio_path": audio_path,
             "job_dir": job_dir, "out_mp4": out_mp4, "motion": bool(motion), "subtitles": bool(subtitles), "srt_path": srt_path,
             "sub_words": sub_words, "sub_style": sub_style_of(cfg), "speed_copies": bool(cfg.get("speed_copies")), "look": look_snapshot(),
             "music": music_resolve(cfg, music)}

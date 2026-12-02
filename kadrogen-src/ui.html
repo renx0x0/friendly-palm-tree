@@ -1275,6 +1275,35 @@
   .mxlist { flex:1; min-height:60px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; } .mxl { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg2); } .mxl.bad { border-color:#7a3a3a; } .mxl.empty { color:var(--ink2); justify-content:center; }
   .mxl .mxt { display:flex; flex-direction:column; gap:3px; } .mxname { height:32px; font-size:14px; font-weight:600; } .mxl button { height:32px; padding:0 12px !important; letter-spacing:0 !important; text-transform:none !important; font-size:13px !important; }
   .mxaddrow { display:flex; gap:8px; align-items:center; } .mxaddrow input { flex:1; height:38px; } .mxaddrow button { height:38px; padding:0 16px !important; letter-spacing:0 !important; text-transform:none !important; font-size:14px !important; }
+  /* цвет и свет */
+  #color_dlg { position:fixed; inset:0; z-index:64; display:none; place-items:stretch end; background:rgba(0,0,0,.3); } #color_dlg.show { display:grid; }
+  #color_dlg .box { width:min(600px, 100%); box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:22px 26px 16px; background:var(--side); border-left:1px solid var(--line); box-shadow:-18px 0 50px rgba(0,0,0,.35); animation:panelin .22s ease; min-height:0; overflow:hidden; }
+  .clbody { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:18px; padding-right:4px; }
+  .clpv { position:relative; flex:none; height:220px; border-radius:12px; overflow:hidden; background:var(--bg3); cursor:ew-resize; touch-action:none; user-select:none; }
+  .clpv img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .clb { position:absolute; left:0; right:0; background:#000; pointer-events:none; transition:height .2s; }
+  .clh { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#fff; pointer-events:none; } .clk { position:absolute; top:50%; left:1px; width:28px; height:28px; margin:-14px 0 0 -14px; border-radius:50%; background:#fff; color:#14161a; display:grid; place-items:center; font-size:13px; }
+  .clt { position:absolute; bottom:12px; padding:3px 9px; border-radius:10px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; pointer-events:none; }
+  .clbusy { position:absolute; right:12px; top:12px; display:none; padding:3px 9px; border-radius:10px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; } .clpv.loading .clbusy { display:block; }
+  .clsec { display:flex; flex-direction:column; gap:12px; flex-shrink:0; } .clst b { font-weight:600; } .clst small { margin-left:10px; color:var(--ink2); font-size:13px; }
+  .cltiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px 10px; }
+  .cltile { padding:0; border:0; background:transparent; color:var(--ink); font:inherit; display:flex; flex-direction:column; gap:6px; text-align:left; cursor:pointer; letter-spacing:0; text-transform:none; }
+  .clsw { display:block; height:64px; border-radius:9px; border:1px solid var(--line); box-sizing:border-box; background-size:cover; background-position:center; } .cltile:hover .clsw { border-color:var(--acc); } .cltile.sel .clsw { border:2px solid var(--acc); }
+  .clsw.lut { display:grid; place-items:center; border-style:dashed; color:var(--ink2); font-size:22px; background:transparent; } .cltile.sel .clsw.lut { border-style:solid; color:var(--acc); }
+  .cln { font-size:13px; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .cltile.sel .cln { color:var(--ink); font-weight:600; }
+  .clmodes { display:flex; gap:10px; }
+  .clmode { flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); box-sizing:border-box; background:transparent; color:var(--ink); font:inherit; display:flex; flex-direction:column; gap:6px; text-align:left; cursor:pointer; letter-spacing:0; text-transform:none; } .clmode:hover { border-color:var(--acc); } .clmode.sel { border:2px solid var(--acc); background:var(--bg3); padding:9px; }
+  .clmode b { font-size:13px; font-weight:600; } .clmode small { font-size:12px; color:var(--ink2); margin-top:-2px; }
+  .clmini { position:relative; display:block; height:46px; border-radius:5px; background:linear-gradient(180deg,#5b6f8a,#7c6a50); overflow:hidden; } .clmb { position:absolute; left:0; right:0; background:#000; } .clmd { position:absolute; left:50%; top:14px; width:16px; height:16px; margin-left:-8px; border-radius:50%; background:rgba(255,255,255,.55); }
+  .cltrk { position:relative; height:44px; border-radius:8px; background:var(--bg3); overflow:hidden; flex-shrink:0; } .cltrk i { position:absolute; top:0; bottom:0; background:rgba(59,130,246,.4); cursor:pointer; border-top:9px solid #000; border-bottom:9px solid #000; box-sizing:border-box; }
+  .clrule { display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); margin-top:-6px; }
+  .cllist { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg2); flex-shrink:0; }
+  .clmom { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--line); } .clmom:last-child { border-bottom:0; } .clmom.flash { background:var(--bg3); } .clmom input[type=checkbox] { width:18px; height:18px; margin:0; flex:none; }
+  .clmt { flex:1; min-width:0; height:30px; border:1px solid transparent; background:transparent; color:var(--ink); font-size:13px; padding:0 6px; } .clmt:hover, .clmt:focus { border-color:var(--line); background:var(--bg); }
+  .clchip { flex:none; padding:3px 8px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:12px; } .clmom a { flex:none; font-size:18px; line-height:1; padding:0 4px; }
+  .clempty { padding:14px; color:var(--ink2); font-size:13px; line-height:1.5; }
+  .clbtns { display:flex; gap:10px; align-items:center; } .clbtn { height:36px; padding:0 14px !important; letter-spacing:0 !important; text-transform:none !important; font-size:13px !important; flex:none; } .clnew { flex:1; min-width:0; height:36px; font-size:13px; }
+  .clsl { display:flex; flex-direction:column; gap:10px; }
   /* ===== p106: подробности ролика из очереди ===== */
   #qd_dlg { position:fixed; inset:0; z-index:62; display:none; place-items:center; background:rgba(0,0,0,.6); } #qd_dlg.show { display:grid; }
   #qd_dlg .box { width:min(760px, calc(100% - 48px)); max-height:calc(100vh - 40px); box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:24px 26px 20px; border:1px solid var(--line); border-radius:16px; background:var(--bg); overflow:hidden; }
@@ -1397,6 +1426,17 @@
   <div class="fxbody"><div><div class="fxpv"><video id="fxd_v" autoplay loop muted playsinline></video><span class="busy" id="fxd_busy"></span><span class="fxlive" id="fxd_live"></span></div><div class="note" id="fxd_n"></div><div class="pvset"></div></div>
   <div class="fxlist" id="fx_list"></div></div>
   <div class="row2"><button class="ghost" id="fxd_off"></button><span style="flex:1"></span><button class="ghost" id="fxd_x"></button><button class="primary" id="fxd_save"></button></div></div></div>
+<div id="color_dlg"><div class="box">
+  <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="cl_title"></div><div class="mxh2" id="cl_sub"></div></div><button class="jdx" onclick="clClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
+  <div class="clbody">
+    <div class="clpv" id="cl_pv"><img id="cl_before" alt=""><img id="cl_after" alt=""><div class="clb" id="cl_bt" style="top:0"></div><div class="clb" id="cl_bb" style="bottom:0"></div><span class="clt" style="left:12px" id="cl_lb"></span><span class="clt" style="right:12px" id="cl_la"></span><div class="clh" id="cl_h"><span class="clk">⇄</span></div><span class="clbusy" id="cl_busy"></span></div>
+    <div class="mxnote" id="cl_note"></div><div class="mxnote" id="cl_pvn" style="margin-top:-12px"></div>
+    <section class="clsec"><div class="clst"><b id="cl_t1"></b><small id="cl_d1"></small></div><div class="cltiles" id="cl_tiles"></div><div id="cl_str"></div><div class="mxnote" id="cl_lutn"></div></section>
+    <section class="clsec"><div class="clst"><b id="cl_t2"></b><small id="cl_d2"></small></div><div class="clmodes" id="cl_modes"></div><div class="clsec" id="cl_bars"></div></section>
+    <div class="mxcard" id="cl_glow"></div>
+  </div>
+  <div class="mxfoot"><a class="lk" id="cl_reset"></a><span style="flex:1"></span><button class="ghost" id="cl_x"></button><button class="primary" id="cl_save"></button></div>
+</div></div>
 <div id="hero_dlg"><div class="box"><h3 id="hd_t"></h3><div class="note" id="hd_n"></div><div class="note" id="hd_cnt"></div>
   <textarea id="hd_text" spellcheck="false"></textarea>
   <div style="display:flex;gap:10px;align-items:center"><button class="primary" id="hd_add"></button><span class="note" id="hd_msg"></span></div>
@@ -1534,6 +1574,7 @@
       <div class="lookbar" id="look_row"><span class="lbl" id="look_lbl"></span><select id="look_sel" onchange="lookPick(this.value)"></select><button type="button" class="ghost" id="look_save" onclick="lookSave()"></button><button type="button" class="ghost" id="look_del" onclick="lookDel()">×</button></div>
       <label class="opt sec" id="motion" data-tipkey="tip_motion"><input type="checkbox" id="use_motion"><svg viewBox="0 0 64 64"><path d="M8 40c8-20 16-20 24 0s16 20 24 0"/><path d="M8 24c8-12 16-12 24 0s16 12 24 0"/></svg><span class="t" data-i18n="o_motion"></span><button type="button" class="ghost subcfg" id="tr_cfg_btn"></button><span class="dot"></span></label>
       <label class="opt sec" id="subs" data-tipkey="tip_subs"><input type="checkbox" id="use_subs"><svg viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="40"/><path d="M14 38h14M32 38h18M14 46h30"/></svg><span class="t" data-i18n="o_subs"></span><button type="button" class="ghost subcfg" id="sub_cfg_btn"></button><span class="dot"></span></label>
+      <div class="optx" id="cl_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22"/><path d="M32 10a22 22 0 0 1 0 44z"/></svg><span class="t"><span id="cl_lbl"></span><small class="dsc fxsum" id="cl_sum"></small></span><button type="button" class="ghost subcfg" id="cl_btn" onclick="openColor()"></button><span class="dot" id="cl_dot" onclick="clMaster(event)" role="switch"></span></div>
       <div class="optx" id="fx_row"><svg viewBox="0 0 64 64"><circle cx="18" cy="20" r="3"/><circle cx="44" cy="14" r="2"/><circle cx="50" cy="40" r="3"/><circle cx="24" cy="46" r="2"/><path d="M32 22v20M22 32h20"/></svg><span class="t"><span id="fx_lbl"></span><small class="dsc fxsum" id="fx_sum"></small></span><button type="button" class="ghost subcfg" id="fx_btn" onclick="openFx()"></button><span class="dot" id="fx_dot" onclick="fxMaster(event)" title="" role="switch"></span></div>
       <div class="optx" id="hero_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="10"/><path d="M12 54c2-14 10-20 20-20s18 6 20 20"/></svg><span class="t"><span id="hero_lbl"></span><small class="dsc fxsum" id="hero_sum"></small></span><button type="button" class="ghost subcfg" id="hero_btn" onclick="openHeroes()"></button><span class="dot" id="hero_dot" onclick="heroMaster(event)" role="switch"></span></div>
       <div class="optx" id="mx_row"><svg viewBox="0 0 64 64"><path d="M24 46V16l26-6v30"/><circle cx="17" cy="46" r="7"/><circle cx="43" cy="40" r="7"/></svg><span class="t"><span id="mx_lbl"></span><small class="dsc fxsum" id="mx_sum"></small></span><button type="button" class="ghost subcfg" id="mx_btn" onclick="openMusic()"></button><span class="dot" id="mx_dot" onclick="mxMaster(event)" role="switch"></span></div>
@@ -1960,7 +2001,7 @@ function fxNorm(fx) {  // p37 хранил «слабо/средне/сильн�
   FX_INFO.forEach(([k]) => { const v = (fx || {})[k] || {}; o[k].on = !!v.on; if (v.tone) o[k].tone = v.tone;
     o[k].pw = v.pw != null ? +v.pw : (FX_OLD[v.power] ?? (k.startsWith('ovl') ? 100 : 50)); o[k].sp = v.sp != null ? +v.sp : (FX_OLD[v.speed] ?? 50); if (v.fl != null) o[k].fl = +v.fl;
     if (k.startsWith('ovl')) { o[k].file = v.file || ''; o[k].mode = v.mode || 'multiply'; o[k].clean = !!v.clean; o[k].name = v.name || ''; o[k].dur = +v.dur || 8; } });
-  return o;
+  return Object.assign(o, clNorm(fx));
 }
 function fxSummary(fx) {
   const on = FX_INFO.filter(([k]) => fx && fx[k] && fx[k].on && (!k.startsWith('ovl') || fx[k].file)).map(([k, r, e]) => (k.startsWith('ovl') ? '«' + (fx[k].name || pt(r, e)) + '»' : pt(r, e)) + (k === 'film' ? ' · ' + pt({sepia: 'сепия', faded: 'выцветшая', bw: 'ч/б'}[fx[k].tone] || '', fx[k].tone) : ''));
@@ -2202,6 +2243,7 @@ function fxLabels() {
   $('fx_lbl').textContent = pt('Эффекты', 'Effects'); $('fx_btn').textContent = pt('Настроить ›', 'Set up ›');
   $('fx_sum').textContent = fxSummary(FXS);
   if ($('fx_dot')) $('fx_dot').classList.toggle('on', fxSummary(FXS) !== pt('нет', 'none'));  // переключатель всегда показывает, что эффекты есть (в том числе после шаблона)
+  try { clLabels(); } catch (e) {}
 }
 let FX_BACK = null;
 async function fxMaster(ev) {  // переключатель в строке «Эффекты»: выключить все / вернуть как было (если ничего не было, открыть настройку)
@@ -3542,7 +3584,7 @@ async function checkRow(k, i, sid) {
 function newVideo() {  // «Новый ролик»: всегда начинаем с готовой озвучки и без промптов прошлого ролика
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
   if (promptsFile) setPrompts(null);
-  mxReset();
+  mxReset(); clNewVideo();
   go(1);
 }
 function setSource(v) { source = v; $('use_tts').checked = v === 'script'; mark(); pywebview.api.save_config({source: v}); if (cur === 4) renderAccess(); }
@@ -4119,7 +4161,7 @@ function rvQueueLayout(card, chips, ic) {  // проверка очереди и
 function rvCards() {
   const host = $('rv_cards'); if (!host) return;
   const ic = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${d}</svg>`;
-  const card = (d, title, step, body, cls) => `<div class="rvc7${cls ? ' ' + cls : ''}"><div class="rvc7h">${ic(d)}<b>${title}</b>${step ? `<a onclick="${step === 'H' ? 'openHeroes()' : step === 'MX' ? 'go(3); openMusic()' : 'go(' + step + ')'}">${pt('изменить', 'change')}</a>` : ''}</div>${body}</div>`;
+  const card = (d, title, step, body, cls) => `<div class="rvc7${cls ? ' ' + cls : ''}"><div class="rvc7h">${ic(d)}<b>${title}</b>${step ? `<a onclick="${step === 'H' ? 'openHeroes()' : step === 'MX' ? 'go(3); openMusic()' : step === 'CL' ? 'go(3); openColor()' : 'go(' + step + ')'}">${pt('изменить', 'change')}</a>` : ''}</div>${body}</div>`;
   const chips = a => `<div class="rvchips">${a.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
   const wave = Array.from({length: 46}, (_, i) => 6 + Math.round(14 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)) + 2 * ((i * 7) % 5))).map(h => `<i style="height:${h}px"></i>`).join('');
   const base = s => String(s || '').split(/[\\/]/).pop();
@@ -4156,6 +4198,7 @@ function rvCards() {
   cardsArr.push(card('<path d="M4 12h6m4 0h6M10 8l4 4-4 4"/>', pt('Движение', 'Motion'), 3, $('use_motion').checked ? chips(String(S3SUM.tr || pt('включено', 'on')).split(/\s*·\s*/).filter(Boolean)) : `<div class="rvmid">${pt('выключено', 'off')}</div>`));
   cardsArr.push(card('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', pt('Музыка', 'Music'), 'MX', MXV.on && MXV.segs.length ? chips([mxSummary(MXV)]) : `<div class="rvmid">${pt('нет', 'none')}</div>`));
   const fxs = fxSummary(FXS); cardsArr.push(card('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', pt('Эффекты', 'Effects'), 3, fxs === pt('нет', 'none') ? `<div class="rvmid">${pt('нет', 'none')}</div>` : chips(fxs.split(/,\s*/))));
+  const cls = clSummary(FXS); cardsArr.push(card('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>', pt('Цвет и свет', 'Colour & light'), 'CL', cls === clNone() ? `<div class="rvmid">${pt('нет', 'none')}</div>` : chips(cls.split(/\s·\s/))));
   if (profileName || (typeof promptsFile !== 'undefined' && promptsFile)) {
     const on = (HEROES || []).filter(h => h.on), cn = RVH.counts && RVH.counts.counts || {}, miss = on.filter(h => !h.img);
     cardsArr.push(card('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', pt('Герои', 'Heroes'), 'H', on.length ? `<div class="rvchips">${on.map(h => `<span>${esc(h.name)}${cn[h.name] ? ' · ' + cn[h.name] : ''}</span>`).join('')}</div>${miss.length ? `<div class="rvsm warn">${esc(miss.map(h => h.name).join(', '))} ${pt('без портрета', 'no portrait')}</div>` : ''}` : `<div class="rvmid">${pt('нет', 'none')}</div>`, miss.length ? 'warn' : ''));
@@ -4167,6 +4210,198 @@ function rvCards() {
   $('btn_go').textContent = queueMode ? pt(`Запустить очередь (${queueItems.filter(x => x.status === 'queued').length})`, 'Run the queue') : pt('Начать', 'Start');
   rvHeroCounts();
 }
+
+// ===== цвет и свет: пресеты, свой .cube, кино-полосы по моментам, свечение =====
+const CL_PRESETS = [
+  ['none', 'Без грейда', 'No grade', 'linear-gradient(180deg,#6f7480,#8a8f99 55%,#3d4047)'],
+  ['warm', 'Тёплый', 'Warm', 'linear-gradient(180deg,#8a5b34,#c28a4a 55%,#4a2f1b)'],
+  ['cold', 'Холодный', 'Cold', 'linear-gradient(180deg,#3d5a78,#6b92b4 55%,#1f2f40)'],
+  ['grim', 'Мрачный', 'Grim', 'linear-gradient(180deg,#2c2f34,#4a4d52 55%,#111214)'],
+  ['archive', 'Архивный', 'Archive', 'linear-gradient(180deg,#6e5a3d,#a88f62 55%,#33281a)'],
+  ['cinema', 'Кино', 'Cinema', 'linear-gradient(180deg,#27506a,#c58b4e 55%,#17222b)'],
+  ['faded', 'Выцветший', 'Faded', 'linear-gradient(180deg,#8d8a82,#b4b0a5 55%,#6a675f)']];
+let CLW = null, CLTHUMBS = {}, CLBUSY = false, CLAGAIN = false, CLTIMER = null, CLBACK = null, CLFINDING = false, CLSPLIT = 50, CLMSG = '';
+const clNone = () => pt('нет', 'none');
+function clNorm(fx) {  // из настроек (как есть в cfg.fx) → то, что рисует окно
+  const g = (fx && fx.grade) || {}, gl = (fx && fx.glow) || {}, b = (fx && fx.bars) || {};
+  return {
+    grade: {on: !!g.on, pw: g.pw != null ? +g.pw : 60, sp: 50, preset: CL_PRESETS.some(p => p[0] === g.preset) ? g.preset : 'none', lut: g.lut || '', lutname: g.lutname || ''},
+    glow: {on: !!gl.on, pw: gl.pw != null ? +gl.pw : 40, sp: 50},
+    bars: {mode: ['off', 'all', 'moments'].includes(b.mode) ? b.mode : 'off', th: +b.th || 12, sm: +b.sm || 0.8, auto: b.auto !== false,
+      moments: (Array.isArray(b.moments) ? b.moments : []).filter(m => m && m.text).map(m => ({text: String(m.text), on: m.on !== false, pos: m.pos != null && !isNaN(+m.pos) ? +m.pos : null, why: m.why || ''}))}
+  };
+}
+const clActive = g => g.preset !== 'none' || !!g.lut;
+function clSummary(fx) {
+  const c = clNorm(fx), out = [];
+  if (c.grade.on && clActive(c.grade)) {
+    const p = CL_PRESETS.find(x => x[0] === c.grade.preset);
+    out.push((c.grade.preset !== 'none' ? pt(p[1], p[2]) : pt('свой грейд', 'custom grade')) + ' ' + c.grade.pw + '%' + (c.grade.preset !== 'none' && c.grade.lut ? ' + ' + pt('свой грейд', 'custom') : ''));
+  }
+  if (c.bars.mode === 'all') out.push(pt('кино-полосы', 'letterbox'));
+  else if (c.bars.mode === 'moments') { const n = c.bars.moments.filter(m => m.on).length; out.push(pt('кино-полосы по моментам', 'letterbox at moments') + (n ? ` (${n})` : pt(' (найдутся сами)', ' (auto)'))); }
+  if (c.glow.on) out.push(pt('свечение', 'glow'));
+  return out.length ? out.join(' · ') : clNone();
+}
+function clLabels() {
+  if (!$('cl_lbl')) return;
+  $('cl_lbl').textContent = pt('Цвет и свет', 'Colour & light'); $('cl_btn').textContent = pt('Настроить ›', 'Set up ›');
+  const s = clSummary(FXS), none = s === clNone();
+  $('cl_sum').textContent = none ? pt('нет — цвет как нарисован', 'none — colours as drawn') : s;
+  $('cl_dot').classList.toggle('on', !none);
+}
+async function clMaster(ev) {  // переключатель в строке: выключить всё / вернуть как было (ничего не было — открыть настройку)
+  if (ev) ev.stopPropagation();
+  FXS = fxNorm(FXS);
+  const any = clSummary(FXS) !== clNone();
+  if (any) { CLBACK = JSON.parse(JSON.stringify({grade: FXS.grade, glow: FXS.glow, bars: FXS.bars})); FXS.grade.on = false; FXS.glow.on = false; FXS.bars.mode = 'off'; }
+  else if (CLBACK && clSummary(CLBACK) !== clNone()) { Object.assign(FXS, CLBACK); CLBACK = null; }
+  else { openColor(); return; }
+  await pywebview.api.save_config({fx: FXS}); clLabels(); try { s3Paint(); s3Preview(); if (typeof syncRvFx === 'function') syncRvFx(); } catch (e) {}
+  toast(any ? pt('Цвет и свет выключены. Нажмите переключатель ещё раз, чтобы вернуть.', 'Colour & light off.') : pt('Цвет и свет включены: ', 'Colour & light on: ') + esc(clSummary(FXS)), 4000);
+}
+const clDur = () => MXTOT || (LASTFC && LASTFC.duration) || 0;
+const clScript = () => { try { syncF(); } catch (e) {} const t = (typeof F !== 'undefined' && F.script) || ($('script') && $('script').value) || ''; return String(t || ''); };
+function clPosOf(text) {  // где фраза стоит в сценарии (доля 0..1) или null
+  const flat = s => { let o = '', ix = []; for (let i = 0; i < s.length; i++) { const ch = s[i].toLowerCase(); if (/[\p{L}\p{N}]/u.test(ch)) { o += ch; ix.push(i); } } return [o, ix]; };
+  const [a, ix] = flat(clScript()), [q] = flat(text); if (!q || !a) return null;
+  const at = a.indexOf(q); return at < 0 ? null : ix[at] / Math.max(1, clScript().length);
+}
+function clFxOnly() { const g = {...CLW.grade, on: clActive(CLW.grade)}; return {grade: g, glow: CLW.glow}; }
+function clPreviewSoon() { clearTimeout(CLTIMER); CLTIMER = setTimeout(clPreview, 450); }
+async function clPreview() {
+  if (CLBUSY) { CLAGAIN = true; return; }
+  CLBUSY = true; $('cl_pv').classList.add('loading');
+  try {
+    const r = await pywebview.api.color_preview(clFxOnly());
+    if (r && r.ok) { $('cl_before').src = r.before; $('cl_after').src = r.after; $('cl_note').textContent = ''; }
+    else if (r && !r.busy) $('cl_note').textContent = r.error || '';
+  } catch (e) {} finally { CLBUSY = false; $('cl_pv').classList.remove('loading'); if (CLAGAIN) { CLAGAIN = false; clPreview(); } }
+}
+async function clThumbs() {
+  if (Object.keys(CLTHUMBS).length) return;
+  try { const r = await pywebview.api.color_thumbs(); if (r && r.ok) { CLTHUMBS = r.thumbs; if ($('color_dlg').classList.contains('show')) clRenderTiles(); } } catch (e) {}
+}
+function clSplit(x) {  // граница «было / стало» на предпросмотре
+  CLSPLIT = Math.max(2, Math.min(98, x));
+  $('cl_after').style.clipPath = `inset(0 0 0 ${CLSPLIT}%)`; $('cl_h').style.left = CLSPLIT + '%';
+  $('cl_lb').style.visibility = CLSPLIT > 14 ? '' : 'hidden'; $('cl_la').style.visibility = CLSPLIT < 86 ? '' : 'hidden';
+}
+function clPvBars() {  // чёрные полосы на предпросмотре: показываем, когда они включены
+  const on = CLW.bars.mode !== 'off', h = on ? CLW.bars.th : 0;
+  $('cl_bt').style.height = $('cl_bb').style.height = h + '%';
+  $('cl_pvn').textContent = CLW.bars.mode === 'moments' ? pt('полосы выезжают только в выбранных местах', 'bars appear only at the chosen moments') : '';
+}
+const clFmtV = {'grade.pw': v => v + '%', 'glow.pw': v => v + '%', 'bars.th': v => v + '%', 'bars.sm': v => String(v.toFixed(1)).replace('.', ',') + ' ' + pt('с', 's')};
+function clSet(path, v) { const [a, b] = path.split('.'); CLW[a][b] = v; }
+const clSl = (path, val, min, max, step, label, hint) => `<div class="mxrow"><span class="mxl2">${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-clp="${path}"${hint ? ` title="${esc(hint)}"` : ''}><span class="mxv" data-clf="${path}">${clFmtV[path](+val)}</span></div>`;
+function clWireSliders(root) {
+  root.querySelectorAll('[data-clp]').forEach(r => {
+    r.oninput = () => { const v = +r.value; clSet(r.dataset.clp, v); const o = root.querySelector(`[data-clf="${r.dataset.clp}"]`) || document.querySelector(`[data-clf="${r.dataset.clp}"]`); if (o) o.textContent = clFmtV[r.dataset.clp](v); if (r.dataset.clp === 'bars.th') clPvBars(); };
+    r.onchange = () => { if (/^(grade|glow)\./.test(r.dataset.clp)) clPreviewSoon(); };
+  });
+}
+function clRenderTiles() {
+  const g = CLW.grade;
+  $('cl_tiles').innerHTML = CL_PRESETS.map(([k, r, e, grad]) => `<button type="button" class="cltile${g.preset === k ? ' sel' : ''}" data-clpr="${k}"><span class="clsw" style="background-image:${CLTHUMBS[k] ? `url(${CLTHUMBS[k]})` : grad}"></span><span class="cln">${pt(r, e)}</span></button>`).join('')
+    + `<button type="button" class="cltile${g.lut ? ' sel' : ''}" data-cllut="1"><span class="clsw lut">${g.lut ? '✓' : '+'}</span><span class="cln">${g.lut ? esc(g.lutname || '.cube') : pt('Свой .cube', 'Own .cube')}</span></button>`;
+  $('cl_tiles').querySelectorAll('[data-clpr]').forEach(b => b.onclick = () => { CLW.grade.preset = b.dataset.clpr; clRenderTiles(); clRenderStr(); clPreviewSoon(); });
+  $('cl_tiles').querySelector('[data-cllut]').onclick = async () => {
+    const r = await pywebview.api.color_lut_pick(); if (!r || r.cancel) return;
+    if (!r.ok) { toast(esc(r.error || pt('Не удалось открыть файл', 'Could not open the file')), 6000); return; }
+    CLW.grade.lut = r.file; CLW.grade.lutname = r.name; clRenderTiles(); clRenderStr(); clPreviewSoon();
+  };
+}
+function clRenderStr() {
+  const g = CLW.grade, on = clActive(g);
+  $('cl_str').innerHTML = on ? clSl('grade.pw', g.pw, 0, 100, 5, pt('Сила', 'Strength')) : '';
+  $('cl_lutn').innerHTML = g.lut ? pt(`Свой грейд «${esc(g.lutname)}» ляжет поверх пресета с той же силой. `, `Custom grade “${esc(g.lutname)}” is applied on top. `) + `<a class="lk" id="cl_lutoff">${pt('убрать', 'remove')}</a>` : '';
+  if ($('cl_lutoff')) $('cl_lutoff').onclick = () => { CLW.grade.lut = ''; CLW.grade.lutname = ''; clRenderTiles(); clRenderStr(); clPreviewSoon(); };
+  clWireSliders($('cl_str'));
+}
+function clModeMini(k) {
+  const bar = (t, b) => `<span class="clmb" style="top:0;height:${t}px"></span><span class="clmb" style="bottom:0;height:${b}px"></span>`;
+  return k === 'off' ? '' : k === 'all' ? bar(7, 7) : bar(3, 3) + '<span class="clmd"></span>';
+}
+function clRenderBars() {
+  const b = CLW.bars, dur = clDur();
+  $('cl_modes').innerHTML = [['off', 'Выкл', 'Off', 'без полос', 'none'], ['all', 'Весь ролик', 'Whole video', 'всегда', 'always'], ['moments', 'По моментам', 'At moments', 'плавно, в драме', 'smoothly']]
+    .map(([k, r, e, d1, d2]) => `<button type="button" class="clmode${b.mode === k ? ' sel' : ''}" data-clm="${k}"><span class="clmini">${clModeMini(k)}</span><b>${pt(r, e)}</b><small>${pt(d1, d2)}</small></button>`).join('');
+  $('cl_modes').querySelectorAll('[data-clm]').forEach(x => x.onclick = () => { CLW.bars.mode = x.dataset.clm; clRenderBars(); });
+  let h = '';
+  if (b.mode === 'moments') {
+    const segs = b.moments.map((m, i) => ({m, i})).filter(x => x.m.on && x.m.pos != null);
+    const wpc = dur ? Math.max(1.5, 6 / dur * 100) : 4;
+    h += `<div class="cltrk" title="${pt('где выедут полосы', 'where the bars appear')}">${segs.map(({m, i}) => `<i data-cls="${i}" style="left:${Math.min(100 - wpc, m.pos * 100).toFixed(2)}%;width:${wpc.toFixed(2)}%" title="${esc(m.text)}"></i>`).join('')}</div>`
+      + `<div class="clrule"><span>0:00</span><span>${pt('весь ролик', 'whole video')} · ${plural(b.moments.filter(m => m.on).length, [pt('момент', 'moment'), pt('момента', 'moments'), pt('моментов', 'moments')])}</span><span>${dur ? mxFmt(dur) : '100%'}</span></div>`;
+    h += `<div class="cllist">${b.moments.length ? b.moments.map((m, i) => `<label class="clmom" data-clr="${i}"><input type="checkbox" data-clon="${i}"${m.on ? ' checked' : ''}><input type="text" class="clmt" data-clt="${i}" value="${esc(m.text)}" spellcheck="false" title="${esc(m.why || '')}"><span class="clchip">${m.pos == null ? '—' : '≈' + (dur ? mxFmt(m.pos * dur) : Math.round(m.pos * 100) + '%')}</span><a class="lk" data-cldel="${i}" title="${pt('убрать из списка', 'remove')}">×</a></label>`).join('')
+      : `<div class="clempty">${pt('Список пуст: при запуске места найдёт нейросеть по тексту озвучки. Или нажмите «Найти по сценарию» и поправьте список сами.', 'Empty: the AI will find the moments when the video starts.')}</div>`}</div>`;
+    h += `<div class="clbtns"><button type="button" class="ghost clbtn" id="cl_find"${CLFINDING ? ' disabled' : ''}>${CLFINDING ? pt('Ищу…', 'Searching…') : pt('Найти по сценарию', 'Find in the script')}</button>`
+      + `<input type="text" id="cl_new" class="clnew" placeholder="${esc(pt('своя фраза из озвучки', 'your own phrase'))}" spellcheck="false"><button type="button" class="ghost clbtn" id="cl_add">+</button></div>`;
+    h += `<div class="mxnote" id="cl_msg">${esc(CLMSG)}</div><div class="mxnote">${pt('Лучше 2–5 мест на ролик: если полосы выезжают часто, эффект пропадает.', 'Best 2–5 per video.')}</div>`;
+  }
+  if (b.mode !== 'off') {
+    h += `<div class="clsl">${clSl('bars.th', b.th, 4, 20, 1, pt('Толщина', 'Thickness'), pt('сколько высоты кадра занимает каждая полоса', ''))}${b.mode === 'moments' ? clSl('bars.sm', b.sm, 0.3, 2, 0.1, pt('Плавность', 'Smoothness'), pt('за сколько секунд полосы выезжают и уходят', '')) : ''}</div>`;
+  }
+  $('cl_bars').innerHTML = h; clWireSliders($('cl_bars')); clPvBars();
+  const q = $('cl_bars');
+  q.querySelectorAll('[data-clon]').forEach(c => c.onchange = () => { CLW.bars.moments[+c.dataset.clon].on = c.checked; clRenderBars(); });
+  q.querySelectorAll('[data-clt]').forEach(t => t.onchange = () => { const m = CLW.bars.moments[+t.dataset.clt]; m.text = t.value.trim(); if (!m.text) CLW.bars.moments.splice(+t.dataset.clt, 1); else { const p = clPosOf(m.text); if (p != null) m.pos = p; } clRenderBars(); });
+  q.querySelectorAll('[data-cldel]').forEach(a => a.onclick = () => { CLW.bars.moments.splice(+a.dataset.cldel, 1); clRenderBars(); });
+  q.querySelectorAll('[data-cls]').forEach(i => i.onclick = () => { const row = q.querySelector(`[data-clr="${i.dataset.cls}"]`); if (row) { row.scrollIntoView({block: 'nearest'}); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900); } });
+  if ($('cl_find')) $('cl_find').onclick = clFind;
+  if ($('cl_add')) { const add = () => { const v = $('cl_new').value.trim(); if (!v) return; CLW.bars.moments.push({text: v, on: true, pos: clPosOf(v), why: ''}); CLMSG = ''; clRenderBars(); }; $('cl_add').onclick = add; $('cl_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
+}
+async function clFind() {
+  const text = clScript();
+  if (text.trim().split(/\s+/).length < 40) { CLMSG = pt('Нужен сценарий хотя бы в абзац. Если его нет — оставьте список пустым: места найдутся при запуске по озвучке.', 'A script is needed.'); clRenderBars(); return; }
+  CLFINDING = true; CLMSG = ''; clRenderBars();
+  let r = null; try { r = await pywebview.api.color_find_moments(text, clDur()); } catch (e) { r = {ok: false, error: String(e)}; }
+  CLFINDING = false;
+  if (r && r.ok) { CLW.bars.moments = r.moments.map(m => ({text: m.text, on: true, pos: m.pos, why: m.why || ''})); CLMSG = r.moments.length ? '' : pt('Сильных мест не нашлось — полосы здесь не нужны.', 'Nothing strong enough.'); }
+  else CLMSG = (r && r.error) || pt('Не получилось', 'Failed');
+  clRenderBars();
+}
+function clRenderGlow() {
+  const g = CLW.glow;
+  $('cl_glow').innerHTML = `<div class="mxrow"><button type="button" class="mxsw${g.on ? ' on' : ''}" id="cl_gsw" role="switch" aria-label="${pt('Свечение', 'Glow')}"><i></i></button><div style="flex:1"><b>${pt('Свечение', 'Glow')}</b><small style="color:var(--ink2);font-size:13px"> · ${pt('мягкий ореол на светлых местах', 'soft halo on highlights')}</small></div></div>` + (g.on ? clSl('glow.pw', g.pw, 0, 100, 5, pt('Сила', 'Strength')) : '');
+  $('cl_gsw').onclick = () => { CLW.glow.on = !CLW.glow.on; clRenderGlow(); clPreviewSoon(); };
+  clWireSliders($('cl_glow'));
+}
+function clRender() {
+  $('cl_title').textContent = pt('Цвет и свет', 'Colour & light');
+  $('cl_sub').textContent = pt('Один грейд на весь ролик, кино-полосы в напряжённых местах, мягкое свечение. Предпросмотр обновляется сразу — границу «было / стало» можно двигать.', 'One grade for the whole video.');
+  $('cl_lb').textContent = pt('было', 'before'); $('cl_la').textContent = pt('стало', 'after'); $('cl_busy').textContent = pt('рисую…', 'rendering…');
+  $('cl_t1').textContent = pt('Цвет ролика', 'Video colour'); $('cl_d1').textContent = pt('один грейд на все кадры', 'one grade for every shot');
+  $('cl_t2').textContent = pt('Кино-полосы', 'Letterbox'); $('cl_d2').textContent = pt('выезжают в напряжённых местах', 'at dramatic moments');
+  $('cl_reset').textContent = pt('Сбросить', 'Reset'); $('cl_x').textContent = pt('Отмена', 'Cancel'); $('cl_save').textContent = pt('Сохранить', 'Save');
+  clRenderTiles(); clRenderStr(); clRenderBars(); clRenderGlow(); clSplit(CLSPLIT);
+}
+async function openColor() {
+  FXS = fxNorm(FXS); CLW = clNorm(FXS); CLMSG = ''; CLFINDING = false; CLSPLIT = 50;
+  clRender(); $('color_dlg').classList.add('show'); clPreview(); clThumbs();
+  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('color_dlg').classList.contains('show')) clRenderBars(); } } catch (x) {} }
+}
+function clClose() { $('color_dlg').classList.remove('show'); }
+async function clSave() {
+  const c = JSON.parse(JSON.stringify(CLW)); c.grade.on = clActive(c.grade);
+  FXS = Object.assign(fxNorm(FXS), {grade: c.grade, glow: c.glow, bars: c.bars});
+  await pywebview.api.save_config({fx: FXS}); clClose(); fxLabels();
+  try { s3Paint(); s3Preview(); if (typeof syncRvFx === 'function') syncRvFx(); } catch (e) {}
+  toast(pt('Цвет и свет сохранены: ', 'Saved: ') + esc(clSummary(FXS)), 4000);
+}
+function clNewVideo() {  // фразы относятся к конкретной озвучке: у нового ролика список пустой (при запуске места найдутся сами)
+  try { if (FXS && FXS.bars && FXS.bars.moments && FXS.bars.moments.length) { FXS.bars.moments = []; pywebview.api.save_config({fx: FXS}); clLabels(); } } catch (e) {}
+}
+(() => {
+  $('cl_x').onclick = clClose; $('cl_save').onclick = clSave;
+  $('cl_reset').onclick = () => { CLW = clNorm({}); CLMSG = ''; clRender(); clPreviewSoon(); };
+  const pv = $('cl_pv'); let drag = false;
+  const mv = e => { const r = pv.getBoundingClientRect(); clSplit((e.clientX - r.left) / r.width * 100); };
+  pv.addEventListener('pointerdown', e => { drag = true; pv.setPointerCapture(e.pointerId); mv(e); });
+  pv.addEventListener('pointermove', e => { if (drag) mv(e); });
+  pv.addEventListener('pointerup', () => { drag = false; });
+})();
 
 // ===== фоновая музыка: библиотека треков, участки (дорожка + список), громкость, прослушивание =====
 let MXV = {on: false, segs: [], rel: -18, duck: true, duck_db: 9}, MXLIB = [], MXW = null, MXSEL = 0, MXTGT = null, MXTOT = null, MXPICK = null, MXADD = null;
@@ -4376,6 +4611,7 @@ document.addEventListener('keydown', e => {  // Esc закрывает откр�
   if ($('qd_dlg').classList.contains('show')) { qdClose(); e.preventDefault(); return; }
   if ($('mx_lib_dlg').classList.contains('show')) { mxLibClose(); e.preventDefault(); return; }
   if ($('music_dlg').classList.contains('show')) { mxClose(); e.preventDefault(); return; }
+  if ($('color_dlg').classList.contains('show')) { clClose(); e.preventDefault(); return; }
   for (const [dlg, btn] of [['fx_dlg', 'fxd_x'], ['hero_dlg', 'hd_close'], ['sub_dlg', 'sd_cancel'], ['tr_dlg', 'tr_cancel'], ['stock_dlg', 'sk_x']])
     if ($(dlg) && $(dlg).classList.contains('show') && $(btn)) { $(btn).click(); e.preventDefault(); return; }
   if ($('keys_dlg').classList.contains('show')) { $('keys_dlg').classList.remove('show'); return; }
@@ -4386,7 +4622,7 @@ document.addEventListener('keydown', e => {  // Esc закрывает откр�
 // клик по пустому месту (затемнённому фону) закрывает боковую панель — как Esc
 (function () {
   let down = null;
-  const ids = ['fx_dlg', 'hero_dlg', 'sub_dlg', 'tr_dlg', 'stock_dlg', 'keys_dlg', 'set_dlg', 'queue_dlg', 'music_dlg'];
+  const ids = ['fx_dlg', 'hero_dlg', 'sub_dlg', 'tr_dlg', 'stock_dlg', 'keys_dlg', 'set_dlg', 'queue_dlg', 'music_dlg', 'color_dlg'];
   document.addEventListener('mousedown', e => { down = e.target; }, true);
   document.addEventListener('click', e => {
     const t = e.target;

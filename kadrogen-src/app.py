@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p109"
+VERSION = "1.7.1-p110"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2909,6 +2909,77 @@ class Api:
             return {"ok": False, "error": str(e)[:300]}
         finally:
             PREVIEW_LOCK.release()
+
+    # ===== цвет и свет =====
+    def color_lut_pick(self):
+        """Свой грейд: выбор .cube → копия в data/luts (проверяем, что это 3D-таблица)."""
+        try:
+            res = WINDOW.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False, file_types=("Грейд (*.cube)", "Все файлы (*.*)"))
+            if not res:
+                return {"ok": False, "cancel": True}
+            src = res[0] if isinstance(res, (list, tuple)) else str(res)
+            path, name = pipeline.lut_prepare(src)
+            return {"ok": True, "file": path, "name": name}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def color_preview(self, fx):
+        """Кадр вашего ролика до и после цвета и свечения — для окна «Цвет и свет»."""
+        import base64
+        if not PREVIEW_LOCK.acquire(blocking=False):
+            return {"ok": False, "busy": True}
+        try:
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            b, a = os.path.join(work, "color_before.jpg"), os.path.join(work, "color_after.jpg")
+            pipeline.color_preview(fx if isinstance(fx, dict) else {}, self._preview_images(1)[0], b, a)
+
+            def uri(p):
+                with open(p, "rb") as f:
+                    return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+            return {"ok": True, "before": uri(b), "after": uri(a)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+        finally:
+            PREVIEW_LOCK.release()
+
+    def color_thumbs(self):
+        """Миниатюры пресетов на кадре вашего ролика — для плиток в окне «Цвет и свет»."""
+        import base64
+        if not PREVIEW_LOCK.acquire(blocking=False):
+            return {"ok": False, "busy": True}
+        try:
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            img = self._preview_images(1)[0]
+            out = {}
+            for p in pipeline.GRADE_PRESETS:
+                path = os.path.join(work, f"color_t_{p}.jpg")
+                if not (os.path.exists(path) and os.path.getmtime(path) >= os.path.getmtime(img)):
+                    fx = {"grade": {"on": True, "preset": p, "pw": 80}} if p != "none" else {}
+                    pipeline.color_preview(fx, img, None, path, size=(240, 135))
+                with open(path, "rb") as f:
+                    out[p] = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+            return {"ok": True, "thumbs": out}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+        finally:
+            PREVIEW_LOCK.release()
+
+    def color_find_moments(self, text, seconds=0):
+        """Драматичные места по сценарию (для кино-полос): список фраз с положением в тексте."""
+        text = (text or "").strip()
+        if len(text.split()) < 40:
+            return {"ok": False, "error": "Для поиска нужен сценарий (хотя бы абзац). Если сценария нет — оставьте «По моментам»: места найдутся при запуске по озвучке."}
+        try:
+            cfg = load_cfg()
+            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            moments = pipeline.find_moments(llm, text, float(seconds or 0) or None)
+            return {"ok": True, "moments": moments}
+        except SystemExit as e:
+            return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
 
     def _preview_video(self, n=1, use_set=True):
         """Оживлённые клипы для предпросмотра: из набора preview, иначе из последних роликов. n>1 — список подряд идущих."""
