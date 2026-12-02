@@ -412,6 +412,8 @@ def write_json(path, data):
             time.sleep(0.15 * (attempt + 1))
 
 
+_TLS = threading.local()   # у потока, который делает клип: где нужны ключевые кадры (см. venc)
+FAST_TRANS = True    # переходы считаются только на стыках сцен, остальное копируется без перекодирования (False — xfade всего ролика, как раньше)
 HW_ON = False        # «Кодирование на видеокарте» из настроек
 HW_BAD = False       # видеокарта подвела — до конца работы кодируем процессором
 _HW_CACHE = {}
@@ -449,7 +451,11 @@ def venc(crf, hw=None):
         if e[0] == "h264_qsv":
             return ["-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", str(q)]
         return ["-c:v", "h264_amf", "-quality", "balanced", "-rc", "cqp", "-qp_i", str(q), "-qp_p", str(q + 2)]
-    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(int(crf))]
+    args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(int(crf))]
+    kf = getattr(_TLS, "kf", None)
+    if kf:  # клип будет разрезан по стыкам переходов: на этих кадрах нужны ключевые (IDR)
+        args += ["-force_key_frames", ",".join(f"{max(0.0, t - 0.004):.4f}" for t in kf), "-forced-idr", "1"]
+    return args
 
 
 def run_ffmpeg(args, check=True):
@@ -2324,9 +2330,10 @@ class Prerender:
     """Кадры с движением камеры рендерятся, пока ещё рисуются остальные картинки: этап «сборка» почти исчезает."""
 
     def __init__(self, scenes, img_dir, job_dir, mode, motion, video_first=0):
-        self.pool = cf.ThreadPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) // 2)))
+        self.pool = cf.ThreadPoolExecutor(max_workers=max(2, min(4, (os.cpu_count() or 2) // 2)))
         self.img_dir = img_dir
-        self.clips_dir = os.path.join(job_dir, clips_name(motion))
+        self.plan = clip_plan(scenes, motion)  # длины клипов (быстрые переходы или как раньше) — те же, что у сборки: клипы подойдут
+        self.clips_dir = os.path.join(job_dir, clips_name(motion, self.plan[0]))
         os.makedirs(self.clips_dir, exist_ok=True)
         self.extra = TRANSITION if motion else 0.0
         self.skip = set()  # сцены, которые будут оживляться видео — их клип делается позже
@@ -2338,7 +2345,8 @@ class Prerender:
             return
         img = os.path.join(self.img_dir, f"{s['index']:04d}.png")
         clip = os.path.join(self.clips_dir, f"{s['index']:04d}.mp4")
-        self.futs.append(self.pool.submit(render_scene_clip, img, s["index"], s["duration"] + self.extra, clip))
+        dur, kf = self.plan[3].get(s["index"], (s["duration"] + self.extra, []))
+        self.futs.append(self.pool.submit(render_clip_kf, img, s["index"], dur, clip, kf))
 
     def wait(self, progress=None):
         """Дождаться клипов сцен. Картинки уже готовы, а клипы (движение камеры + эффекты) ещё кодируются —
@@ -2946,8 +2954,8 @@ def render_scene_clip(img_path, i, duration, out_path, kb=None):
         os.replace(tmp, out_path)
         return out_path
     frames = max(2, int(round(duration * FPS)))
-    BW, BH = W * 2, H * 2
-    im = im.resize((BW, BH), Image.LANCZOS)
+    if im.size[0] > W * 2:  # очень большие картинки уменьшаем один раз, иначе каждый кадр считается долго
+        im = im.resize((W * 2, int(round(im.size[1] * W * 2 / im.size[0]))), Image.LANCZOS)
     fx_in, fx_fc = fx_filter(i, None, False)
     try:  # эффекты — в том же проходе: вдвое быстрее, чем перекодировать клип второй раз
         _kb_encode(im, path, frames, duration, tmp, i, (fx_in, fx_fc) if fx_fc else None)
@@ -2977,7 +2985,8 @@ def _kb_encode(im, path, frames, duration, tmp, i, fx):
             z, cx, cy = path(n / FPS)
             ww, wh = BW / z, BH / z
             x0, y0 = (BW - ww) * cx, (BH - wh) * cy
-            frame = im.transform((W, H), Image.AFFINE, (ww / W, 0, x0, 0, wh / H, y0), resample=Image.BILINEAR)
+            x0, y0 = max(0.0, min(x0, BW - ww)), max(0.0, min(y0, BH - wh))
+            frame = im.resize((W, H), Image.BICUBIC, box=(x0, y0, min(float(BW), x0 + ww), min(float(BH), y0 + wh)))
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         err = proc.stderr.read().decode(errors="replace")
@@ -4338,9 +4347,10 @@ def _bag(b, n):
     return tuple(order)
 
 
-def clips_name(motion):
-    """Папка клипов: своя для каждой длины перехода и вида движения, чтобы не взять клипы прошлой сборки с другой длиной."""
-    name = "clips" + ("_m" if motion else "")
+def clips_name(motion, fast=False):
+    """Папка клипов: своя для каждой длины перехода и вида движения, чтобы не взять клипы прошлой сборки с другой длиной.
+    fast — клипы для быстрых переходов (длина кратна кадру, ключевые кадры на стыках): отдельная папка."""
+    name = "clips" + ("_m" if motion else "") + ("_k" if fast else "")
     if motion and abs(TRANSITION - 0.5) > 1e-3:
         name += f"_{int(round(TRANSITION * 100))}"
     if KB_MODE != "classic":
@@ -4384,11 +4394,205 @@ def clip_dirs(job_dir):
         return []
 
 
+_FAST_PROBE = {}
+
+
+def fast_supported():
+    """Умеет ли этот ffmpeg принудительные IDR-кадры x264 (нужны для разрезания клипов без перекодирования). Проверяется один раз."""
+    if "v" not in _FAST_PROBE:
+        try:
+            r = subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=320x180:r=25:d=1", "-frames:v", "10", "-c:v", "libx264",
+                                "-force_key_frames", "0.2", "-forced-idr", "1", "-pix_fmt", "yuv420p", "-f", "null", "-"], capture_output=True, creationflags=NO_WINDOW, timeout=60)
+            _FAST_PROBE["v"] = r.returncode == 0
+        except Exception:
+            _FAST_PROBE["v"] = False
+    return _FAST_PROBE["v"]
+
+
+def fast_ok(motion, n):
+    return bool(motion and n > 1 and FAST_TRANS and not (HW_ON and not HW_BAD and hw_encoder()) and fast_supported())
+
+
+def clip_plan(scenes, motion):
+    """Длины клипов и места ключевых кадров → (быстрые_переходы, кадров_в_переходе, границы_сцен_в_кадрах, {индекс: (длина_с, [ключевые_кадры_с])}).
+    Быстрые переходы: сцена k занимает кадры [B[k], B[k+1]); клип k начинается на TF кадров раньше (идёт под переходом) и кончается на границе.
+    Границы считаются от общего времени и округляются к кадру — ошибка не копится. Слишком короткая сцена для перехода — прежний способ."""
+    n = len(scenes)
+    if fast_ok(motion, n):
+        TF = max(1, int(round(TRANSITION * FPS)))
+        B, t = [0], 0.0
+        for s in scenes:
+            t += float(s["duration"])
+            B.append(max(B[-1] + 1, int(round(t * FPS))))
+        if all(B[k + 1] - B[k] >= TF + 1 for k in range(n)):
+            T = TF / FPS
+            plan = {}
+            for k, s in enumerate(scenes):
+                dur = (B[k + 1] - B[k] + (TF if k > 0 else 0)) / FPS
+                plan[s["index"]] = (dur, ([T] if k > 0 else []) + ([dur - T] if k < n - 1 else []))
+            return True, TF, B, plan
+    extra = TRANSITION if motion else 0.0
+    return False, 0, None, {s["index"]: (float(s["duration"]) + extra, []) for s in scenes}
+
+
+def render_clip_kf(img, i, dur, clip, kf):
+    """render_scene_clip с ключевыми кадрами на стыках (для потоков пула)."""
+    _TLS.kf = kf or None
+    try:
+        return render_scene_clip(img, i, dur, clip)
+    finally:
+        _TLS.kf = None
+
+
+def clip_workers():
+    return max(2, min(8, os.cpu_count() or 2))
+
+
+def _nframes(path):
+    r = subprocess.run([ffmpeg_bin("ffprobe"), "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path],
+                       capture_output=True, text=True, creationflags=NO_WINDOW)
+    try:
+        return int((r.stdout or "0").strip().split()[0])
+    except (ValueError, IndexError):
+        return -1
+
+
+def _assemble_fast(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, fp):
+    """Сборка с переходами, где перекодируется только сам переход (0,5 с на стык), а остальное — копия клипов.
+    Раньше весь ролик дважды пропускался через xfade и кодировался заново: это были десятки минут на длинных роликах."""
+    _fast, TF, B, plan = fp
+    n = len(scenes)
+    T = TF / FPS
+    t0 = time.time()
+    clips_dir = os.path.join(job_dir, clips_name(True, True))
+    parts_dir = os.path.join(clips_dir, "parts")
+    shutil.rmtree(parts_dir, ignore_errors=True)
+    os.makedirs(parts_dir, exist_ok=True)
+    vids = set(videos)
+
+    def one(s):
+        check_cancel()
+        i = s["index"]
+        dur, kf = plan[i]
+        _TLS.kf = kf or None
+        try:
+            if i in videos:
+                clip = os.path.join(clips_dir, f"{i:04d}_v.mp4")
+                render_video_clip(videos[i], dur, clip)
+            else:
+                clip = os.path.join(clips_dir, f"{i:04d}.mp4")
+                render_scene_clip(os.path.join(img_dir, f"{i:04d}.png"), i, dur, clip)
+        finally:
+            _TLS.kf = None
+        return clip
+
+    done, clips = 0, [None] * n
+    pos = {s["index"]: k for k, s in enumerate(scenes)}
+    with cf.ThreadPoolExecutor(max_workers=clip_workers()) as ex:
+        futs = {ex.submit(one, s): s["index"] for s in scenes}
+        for f in cf.as_completed(futs):
+            clips[pos[futs[f]]] = f.result()
+            done += 1
+            progress("render", done, n, "собираю кадры")
+    t_clips = time.time() - t0
+    # разрезание клипов по стыкам: голова (идёт под переходом), тело (копируется как есть), хвост (под следующим переходом)
+    progress("render", n, n, "готовлю стыки переходов")
+    enc = [*venc(crf_clip()), "-pix_fmt", "yuv420p"]
+    head, body, tail = {}, {}, {}
+
+    def split(k):
+        check_cancel()
+        s = scenes[k]
+        dur, _kf = plan[s["index"]]
+        length = int(round(dur * FPS))
+        cuts = ([T] if k > 0 else []) + ([dur - T] if k < n - 1 else [])
+        want = ([TF] if k > 0 else []) + [length - (TF if k > 0 else 0) - (TF if k < n - 1 else 0)] + ([TF] if k < n - 1 else [])
+        base = os.path.join(parts_dir, f"{k:04d}")
+        names = [f"{base}.p{j}.mp4" for j in range(len(want))]
+        ok = False
+        try:
+            run_ffmpeg(["-i", clips[k], "-c", "copy", "-f", "segment", "-segment_times", ",".join(f"{c:.4f}" for c in cuts), "-reset_timestamps", "1", f"{base}.p%d.mp4"])
+            ok = all(os.path.exists(nm) and _nframes(nm) == w for nm, w in zip(names, want))
+        except RuntimeError:
+            ok = False
+        if not ok:  # у клипа нет ключевых кадров на стыках (клип с прошлой сборки или с хвостовым наездом) — режем с перекодированием только его
+            start = 0
+            for nm, w in zip(names, want):
+                try:
+                    os.remove(nm)
+                except OSError:
+                    pass
+                run_ffmpeg(["-i", clips[k], "-ss", f"{start / FPS:.4f}", "-frames:v", str(w), "-an", *enc, nm])
+                if _nframes(nm) != w:
+                    raise RuntimeError(f"часть клипа {k} вышла не той длины")
+                start += w
+        j = 0
+        if k > 0:
+            head[k] = names[j]
+            j += 1
+        body[k] = names[j]
+        j += 1
+        if k < n - 1:
+            tail[k] = names[j]
+
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(split, range(n)))
+    kinds = cut_kinds(n, vids)
+    trans = {}
+
+    def make_trans(k):  # переход на сцену k: хвост клипа k-1 растворяется в голове клипа k
+        check_cancel()
+        out = os.path.join(parts_dir, f"t{k:04d}.mp4")
+        run_ffmpeg(["-i", tail[k - 1], "-i", head[k], "-filter_complex", f"[0:v][1:v]xfade=transition={kinds[k]}:duration={T:.4f}:offset=0[v]",
+                    "-map", "[v]", "-an", *enc, out])
+        if _nframes(out) != TF:
+            raise RuntimeError(f"переход {k} вышел не той длины")
+        trans[k] = out
+
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(make_trans, range(1, n)))
+    t_split = time.time() - t0 - t_clips
+    lst = os.path.join(parts_dir, "concat.txt")
+    with open(lst, "w", encoding="utf-8") as f:
+        for k in range(n):
+            f.write("file '" + body[k].replace("\\", "/").replace("'", "'\\''") + "'\n")
+            if k < n - 1:
+                f.write("file '" + trans[k + 1].replace("\\", "/").replace("'", "'\\''") + "'\n")
+    progress("render", n, n, "склеиваю и добавляю звук")
+    tmp = out_mp4 + ".tmp.mp4"
+    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", lst, "-i", audio_path, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-shortest", "-movflags", "+faststart", tmp])
+    got = _nframes(tmp)
+    try:  # -shortest обрезает видео по концу озвучки: ждём не больше, чем в озвучке
+        want = min(B[-1], int(audio_duration(audio_path) * FPS))
+    except Exception:
+        want = B[-1]
+    if abs(got - want) > 2:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise RuntimeError(f"в ролике {got} кадров вместо {want}")
+    os.replace(tmp, out_mp4)
+    shutil.rmtree(parts_dir, ignore_errors=True)
+    log(f"быстрые переходы: клипы {_dur(t_clips)}, стыки {_dur(t_split)}, склейка {_dur(time.time() - t0 - t_clips - t_split)}; переходов {n - 1}, кадров {B[-1]}")
+    return out_mp4
+
+
 def assemble_video(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, motion=False):
+    fp = clip_plan(scenes, motion)
+    if fp[0]:
+        try:
+            return _assemble_fast(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, fp)
+        except Cancelled:
+            raise
+        except Exception as e:
+            log(f"быстрые переходы не вышли ({str(e)[:240]}) — собираю прежним способом")
+            shutil.rmtree(os.path.join(job_dir, clips_name(True, True), "parts"), ignore_errors=True)
     clips_dir = os.path.join(job_dir, clips_name(motion))
     os.makedirs(clips_dir, exist_ok=True)
     n = len(scenes)
-    workers = max(1, min(4, (os.cpu_count() or 2) // 2))
+    workers = clip_workers()
     extra = TRANSITION if motion else 0.0  # в моушн-режиме клипы длиннее на время перехода
 
     grouped = motion and n > XFADE_GROUP
@@ -5409,14 +5613,15 @@ ASSEMBLY_DEFERRED = False               # последний make_video отда
 def look_snapshot():
     """Настройки, от которых зависит монтаж: переходы, движение картинок, обрезка клипов Veo."""
     return {"transitions": list(TRANSITIONS), "transition": TRANSITION, "order": TRANS_ORDER, "video_set": list(TRANS_VIDEO),
-            "kb": KB_MODE, "zoom": VIDEO_ZOOM, "anchor": VIDEO_ANCHOR, "quality": VIDEO_QUALITY, "fx": FX, "edge": EDGE_CROP}
+            "kb": KB_MODE, "zoom": VIDEO_ZOOM, "anchor": VIDEO_ANCHOR, "quality": VIDEO_QUALITY, "fx": FX, "edge": EDGE_CROP, "fast": FAST_TRANS}
 
 
 def apply_look(lk):
     global TRANSITIONS, TRANSITION, TRANS_ORDER, TRANS_VIDEO, KB_MODE, VIDEO_ZOOM, VIDEO_ANCHOR, VIDEO_QUALITY
     lk = lk or {}
-    global EDGE_CROP
+    global EDGE_CROP, FAST_TRANS
     EDGE_CROP = float(lk.get("edge") or 0)
+    FAST_TRANS = lk.get("fast", True) is not False
     VIDEO_QUALITY = lk.get("quality") if lk.get("quality") in VIDEO_QUALITIES else "high"
     global FX
     FX = fx_settings({"fx": lk.get("fx") if isinstance(lk.get("fx"), dict) else {}})
@@ -5807,8 +6012,9 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
     VIDEO_ANCHOR = cfg.get("video_anchor") if cfg.get("video_anchor") in ("top", "center", "bottom") else "top"
     VIDEO_QUALITY = cfg.get("video_quality") if cfg.get("video_quality") in VIDEO_QUALITIES else "high"
     FX = fx_settings(cfg)
-    global HW_ON, HW_BAD
+    global HW_ON, HW_BAD, FAST_TRANS
     HW_ON = bool(cfg.get("hw_encode")); HW_BAD = False
+    FAST_TRANS = cfg.get("fast_transitions", True) is not False
     fg_img, fg_vid = apply_fg_models(cfg)
     providers = normalize_providers(provider or cfg.get("image_providers") or cfg.get("image_provider"))
     if mode not in MODES:
