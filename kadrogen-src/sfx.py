@@ -497,6 +497,14 @@ def _flat(text):
     return "".join(keys), idx
 
 
+def find_near(flat, idx, qk, off=0, start=0):
+    """Позиция фразы qk в «плоском» тексте: сначала в своём куске (от смещения off), потом с начала. Одинаковые фразы в разных частях сценария больше не склеиваются в первое место."""
+    import bisect
+    s0 = bisect.bisect_left(idx, off) if off else 0
+    at = flat.find(qk, max(s0, start))
+    return at if at >= 0 else flat.find(qk, start)
+
+
 def split_text(text, size=12000):
     """Длинный сценарий → куски до size символов по границам слов: нейросети нельзя отдавать весь текст за раз, а резать «первые N символов» нельзя — теряется всё остальное."""
     text = text or ""
@@ -521,9 +529,16 @@ def chunk_resps(llm, make_system, text, n_total, max_tokens):
     def ask(part):
         return llm.chat_json(make_system(per), "Текст озвучки:\n\n" + part, max_tokens=max_tokens)
     if len(parts) == 1:
-        return [ask(parts[0])]
-    with cf.ThreadPoolExecutor(max_workers=3) as ex:
-        return list(ex.map(ask, parts))
+        resps = [ask(parts[0])]
+    else:
+        with cf.ThreadPoolExecutor(max_workers=3) as ex:
+            resps = list(ex.map(ask, parts))
+    off = 0
+    for part, r in zip(parts, resps):  # смещение куска в полном тексте: фразу ищем в «своём» куске, а не с начала сценария
+        if isinstance(r, dict):
+            r["_off"] = off
+        off += len(part)
+    return resps
 
 
 def chunk_items(llm, make_system, text, n_total, key, max_tokens):
@@ -532,7 +547,13 @@ def chunk_items(llm, make_system, text, n_total, key, max_tokens):
     resps = chunk_resps(llm, make_system, text, n_total, max_tokens)
     for r in resps:
         got = r.get(key) if isinstance(r, dict) else r
-        items += [x for x in (got or []) if x]
+        off = r.get("_off", 0) if isinstance(r, dict) else 0
+        for x in (got or []):
+            if isinstance(x, dict):
+                x["_off"] = off
+                items.append(x)
+            elif x:
+                items.append(x)
     return items
 
 
@@ -564,7 +585,7 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
         qk, _ = _flat(q)
         if len(qk) < 10:
             continue
-        at = flat.find(qk)
+        at = find_near(flat, idx, qk, it.get("_off", 0))
         if at < 0:
             continue
         trig = " ".join(str(it.get("trigger") or "").split())
@@ -827,7 +848,7 @@ def find_atmos(llm, text, duration_s=None, limit=None):
             continue
         q = " ".join(str(it.get("from_text") or "").split())
         qk, _ = _flat(q)
-        at = flat.find(qk) if len(qk) >= 8 else -1
+        at = find_near(flat, idx, qk, it.get("_off", 0)) if len(qk) >= 8 else -1
         if at < 0:
             if k == 0:
                 at, q = 0, " ".join(text.split()[:8])  # первая часть — с начала
@@ -839,7 +860,7 @@ def find_atmos(llm, text, duration_s=None, limit=None):
         if not kind:
             g = guess_amb(it.get("ru"))
             kind = g if g in valid else ""
-        if out and abs(pos - out[-1]["pos"]) < 0.02:
+        if any(abs(pos - o["pos"]) < 0.006 for o in out) or (out and abs(pos - out[-1]["pos"]) < 0.02):
             continue
         out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
     out.sort(key=lambda o: o["pos"])

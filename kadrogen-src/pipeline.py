@@ -3698,7 +3698,7 @@ def find_moments(llm, text, duration=None, limit=None):
         qk = "".join(ch for ch in q.lower() if ch.isalnum())
         if len(qk) < 12:
             continue
-        at = flat.find(qk)
+        at = sfx.find_near(flat, idx, qk, (it or {}).get("_off", 0) if isinstance(it, dict) else 0)
         if at < 0:
             continue
         pos = idx[at] / max(1, len(text))
@@ -6122,7 +6122,7 @@ def find_mood_blocks(llm, text, duration_s=None, limit=None):
             continue
         q = " ".join(str(it.get("from_text") or "").split())
         qk, _ = sfx._flat(q)
-        at = flat.find(qk) if len(qk) >= 8 else -1
+        at = sfx.find_near(flat, idx, qk, it.get("_off", 0)) if len(qk) >= 8 else -1
         if at < 0:
             if k == 0:
                 at, q = 0, " ".join(text.split()[:8])
@@ -6169,7 +6169,7 @@ def find_music_fit(llm, text, duration_s=None, limit=None, edge_s=60.0):
                 continue
             q = " ".join(str(it.get("from_text") or "").split())
             qk, _ = sfx._flat(q)
-            at = flat.find(qk) if len(qk) >= 8 else -1
+            at = sfx.find_near(flat, idx, qk, it.get("_off", 0)) if len(qk) >= 8 else -1
             if at < 0:
                 continue
             pos = idx[at] / L

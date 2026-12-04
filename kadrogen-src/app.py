@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p144"
+VERSION = "1.7.1-p145"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2785,7 +2785,7 @@ class Api:
         try:
             cfg = load_cfg()
             scope = "all" if scope == "all" else "fit"   # fit — только где уместно (+ начало и финал), all — на весь ролик
-            fkey = _find_key("mood3" if scope == "all" else "musicfit1", text, seconds)
+            fkey = _find_key("mood4" if scope == "all" else "musicfit2", text, seconds)
             hit = None if fresh else _find_get(fkey)
             blocks = hit.get("blocks") if hit else None
             if not blocks:
@@ -3299,7 +3299,7 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
-            fkey = _find_key("cues", text, seconds)
+            fkey = _find_key("cues2", text, seconds)
             hit = None if fresh else _find_get(fkey)
             if hit and hit.get("cues"):
                 return {**hit, "ok": True, "made": 0, "errors": [], "cached": True, "voicer": bool(pipeline.voicer_key(cfg))}
@@ -3334,10 +3334,19 @@ class Api:
             sf = self._sfx()
             cfg = load_cfg()
             _clear_stale_stop()
-            fkey = _find_key("atm4", text, seconds)
+            fkey = _find_key("atm5", text, seconds)
             hit = None if fresh else _find_get(fkey)
             valid = set(sf.amb_index())
-            def fill(segs):  # пустые места получают фон по описанию места (и в запомненном результате тоже)
+            def fill(segs):  # пустые места получают фон по описанию места; дубли на одном месте убираем (и в запомненном результате тоже)
+                seen, keep = [], []
+                for sg in sorted(segs, key=lambda x: (x.get("pos") if x.get("pos") is not None else 9)):
+                    ps = sg.get("pos")
+                    if ps is not None and any(abs(ps - q) < 0.006 for q in seen):
+                        continue
+                    if ps is not None:
+                        seen.append(ps)
+                    keep.append(sg)
+                segs[:] = keep
                 for sg in segs:
                     if not sg.get("kind"):
                         g = sf.guess_amb(sg.get("ru"))
@@ -3446,7 +3455,7 @@ class Api:
         try:
             cfg = load_cfg()
             _clear_stale_stop()
-            fkey = _find_key("moments", text, seconds)
+            fkey = _find_key("moments2", text, seconds)
             hit = None if fresh else _find_get(fkey)
             if hit and hit.get("moments"):
                 return {"ok": True, "moments": hit["moments"], "cached": True}
