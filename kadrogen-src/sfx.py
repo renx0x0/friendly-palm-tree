@@ -169,6 +169,32 @@ def _event_end(env, t0, t_limit, drop=40.0, max_len=2.5):
     return lim / 100.0
 
 
+def _loudest_window(env, dur):
+    """Окно длиной dur, где звук насыщеннее всего (больше всего энергии): для крика, звона, сирены — само событие, а не пауза или фон до него."""
+    n = max(1, int(dur * 100))
+    if len(env) <= n:
+        return 0.0, len(env) / 100.0
+    lin = [10 ** (max(-80.0, v) / 10.0) for v in env]   # мощность
+    acc = [0.0]
+    for v in lin:
+        acc.append(acc[-1] + v)
+    best, bi = -1.0, 0
+    for i in range(0, len(env) - n + 1, 10):
+        e = acc[i + n] - acc[i]
+        if e > best:
+            best, bi = e, i
+    return bi / 100.0, bi / 100.0 + dur
+
+
+def _eventful(env):
+    """Есть ли в записи события (звон, крик): сильный перепад уровня между тихими и громкими местами. Ровный шум (дождь, ветер) — нет."""
+    if not env or len(env) < 200:
+        return False
+    srt = sorted(env)
+    lo, hi = srt[int(len(srt) * 0.2)], srt[int(len(srt) * 0.95)]
+    return hi - lo >= 12.0
+
+
 def _stable_window(env, dur):
     """Окно длиной dur с самым ровным уровнем (без вспышек и перепадов) — для дождя, ветра."""
     n = int(dur * 100)
@@ -232,14 +258,15 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
                 fi, fo = 0.01, 0.08
         else:
             d = max(1.0, min(float(dur) or 6.0, total - 0.5))
-            ons = onsets(env)
-            if env and (not ons or ons[0] > 0.3) and max(env[:8]) >= max(env) - 25:  # звук начинается сразу (звон): начало тоже событие
-                ons = [0.0] + list(ons)
-            if ons:  # один звук, который длится (крик, скрип, звон): берём от первого начала, а не самый ровный кусок (это пауза)
-                t0 = max(0.0, ons[0] - 0.05)
+            if _eventful(env):  # крик, звон, скрип: самый насыщенный кусок (само событие, а не улица или пауза до него), начало подтягиваем к началу звука
+                t0, _t1 = _loudest_window(env, d)
+                near = [o for o in onsets(env) if t0 - 0.6 <= o <= t0 + 0.6]
+                if near:
+                    t0 = max(0.0, min(near) - 0.05)
                 t1 = min(total, t0 + d)
+                t0 = max(0.0, t1 - d)
                 fi, fo = 0.02, 0.25
-            else:  # ровный шум (дождь, ветер): самый ровный кусок
+            else:  # ровный шум (дождь, ветер, толпа): самый ровный кусок
                 t0, t1 = _stable_window(env, d)
                 fi, fo = 0.3, 0.3
     ln = max(0.1, t1 - t0)
@@ -422,7 +449,7 @@ def settings(raw):
         except (TypeError, ValueError):
             vol = 55.0
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
-                     "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(20.0, float(c.get("dur") or 3.0))),
+                     "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(60.0, float(c.get("dur") or 3.0))),
                      "trim": _trim_of(c.get("trim")), "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
                      "on": c.get("on", True) is not False, "key": c.get("key", True) is not False})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}

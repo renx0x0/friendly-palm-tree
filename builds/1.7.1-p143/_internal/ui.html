@@ -5111,7 +5111,7 @@ function snMakeFill() {
   $('snm_sub').innerHTML = pt('Момент ', 'Moment ') + snTime(c) + ' · «' + snQuote(c) + '»';
   $('snm_pl').textContent = pt('Запрос для Voicer (программа пишет его сама, по-английски; можно поправить)', 'Voicer prompt (written by the program, in English; you can edit it)');
   $('snm_dl').textContent = pt('Длина', 'Length');
-  $('snm_chips').innerHTML = [1, 1.5, 3, 5].map(v => `<button type="button" class="ovchip${Math.abs((+c.dur || 0) - v) < .01 ? ' sel' : ''}" data-snmd="${v}">${String(v).replace('.', ',')} ${pt('с', 's')}</button>`).join('');
+  $('snm_chips').innerHTML = [1, 1.5, 3, 5, 8, 15, 30].map(v => `<button type="button" class="ovchip${Math.abs((+c.dur || 0) - v) < .01 ? ' sel' : ''}" data-snmd="${v}">${String(v).replace('.', ',')} ${pt('с', 's')}</button>`).join('');
   $('snm_chips').querySelectorAll('[data-snmd]').forEach(b => b.onclick = () => { c.dur = +b.dataset.snmd; snMakeFill(); });
   $('snm_kl').textContent = pt('Тип', 'Type'); const ko = $('snm_k').options; ko[0].textContent = pt('Авто (программа решит)', 'Auto'); ko[1].textContent = pt('Одиночный (удар, хлопок)', 'Single (hit, slam)'); ko[2].textContent = pt('Несколько подряд (шаги, стук)', 'Several in a row (steps, knocks)'); ko[3].textContent = pt('Протяжённый (крик, скрип, звон, дождь)', 'Sustained (crow, creak, bell, rain)');
   $('snm_kh').textContent = c.kind === 'auto' ? (SNKIND[c.id] ? pt('определено: ', 'detected: ') + SNKIND[c.id] : pt('тип определится по описанию', 'type is detected from the prompt')) : '';
@@ -5184,7 +5184,7 @@ async function snGenerate(n) {
     if ($('sn_make').classList.contains('show')) { try { snMakeFill(); } catch (e) {} }
   }
 }
-function snMakeRead() { const c = SNW.cues[SNEDIT]; c.prompt = $('snm_p').value.trim(); c.kind = $('snm_k').value; c.count = Math.max(1, Math.min(30, +$('snm_n').value || 1)); c.dur = Math.max(0.5, Math.min(20, +c.dur || 4)); return c; }
+function snMakeRead() { const c = SNW.cues[SNEDIT]; c.prompt = $('snm_p').value.trim(); c.kind = $('snm_k').value; c.count = Math.max(1, Math.min(30, +$('snm_n').value || 1)); c.dur = Math.max(0.5, Math.min(60, +c.dur || 4)); return c; }
 function snMakeCancel() { try { if (SNAUD) SNAUD.pause(); } catch (e) {} if (SNSNAP && SNW.cues[SNEDIT]) { SNW.cues[SNEDIT] = JSON.parse(SNSNAP); } $('sn_make').classList.remove('show'); snRenderCues(); }
 async function snMakeDone() {
   const c = snMakeRead(); if (!c.sound) return; try { if (SNAUD) SNAUD.pause(); } catch (e) {}
