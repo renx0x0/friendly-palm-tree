@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p120"
+VERSION = "1.7.1-p121"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2839,7 +2839,7 @@ class Api:
             _clear_stale_stop()
             path = pipeline.hero_make_portrait(cfg, h)
         except BaseException as e:
-            return {"ok": False, "error": str(e)[:300]}
+            return {"ok": False, "error": str(e)[:600]}
         with CFG_LOCK:  # портрет рисуется долго: настройки перечитываем заново, иначе затрём чужие изменения (и портреты соседних героев)
             cfg2 = load_cfg()
             h2 = next((x for x in (cfg2.get("heroes") or []) if x.get("name") == name), None)

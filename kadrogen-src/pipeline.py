@@ -1708,6 +1708,9 @@ def is_rate_limited(err_text):
 LAST_RESORT_CHAIN = [("gemini_nano_banana_2_image_generate", 1), ("nano_banana_2_image_generate", 1), ("openai_image_generate", 1)]
 
 
+LAST_IMG_ERR = {}  # последняя причина отказа сервиса картинок: сообщение при неудаче портрета
+
+
 def gen_fastgen_image(api, gate, scene, out_path, progress, refs, chain=None):
     """refs: список путей к референсам героев (может быть пустым). chain — принудительная цепочка моделей."""
     prompt = scene["prompt"]
@@ -1747,6 +1750,7 @@ def gen_fastgen_image(api, gate, scene, out_path, progress, refs, chain=None):
                     else:
                         err = f"{st.get('error_code')} {str(st.get('error'))}"
             log(f"сцена {scene['index']}: fast-gen {op} попытка {t + 1}/{tries} не удалась: {err[:200]}")
+            LAST_IMG_ERR["fastgen"] = f"{op}: {' '.join(str(err).split())[:200]}"
             if is_rate_limited(err):
                 gate.server_limit_hit(progress)
                 if time.time() - started < MAX_LIMIT_WAIT:
@@ -2138,6 +2142,7 @@ def hero_make_portrait(cfg, h):
     tmp = path + ".new.png"
     scene = {"index": "hero-" + h["name"], "prompt": hero_portrait_prompt(h)}
     errs = []
+    LAST_IMG_ERR.clear()
     for prov in ctx["providers"]:
         try:
             model = ctx["image_gen"][prov](scene, tmp, lambda *a: None, [])
@@ -2150,7 +2155,8 @@ def hero_make_portrait(cfg, h):
         if model and os.path.exists(tmp):
             os.replace(tmp, path)
             return path
-        errs.append(f"{prov}: сервис вернул пустой ответ")
+        why = LAST_IMG_ERR.get(str(prov).split("#")[0])
+        errs.append(f"{prov}: картинку не отдала ни одна модель" + (f" (последняя причина — {why})" if why else ""))
         log(f"герой {h['name']}: {prov} — пустой ответ (картинка не получена)")
     raise RuntimeError("Портрет не получился. " + ("; ".join(errs) if errs else "Нет ни одного выбранного сервиса картинок.") + " Проверьте ключ, кредиты и связь.")
 
