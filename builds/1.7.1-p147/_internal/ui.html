@@ -4984,7 +4984,7 @@ async function snFind() {
   let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), true, fr); } catch (e) { r = {ok: false, error: String(e)}; }
   SNFIND = false;
   if (r && r.ok) {
-    SNW.cues = r.cues.map(c => ({...c}));
+    SNW.cues = r.cues.map(c => ({...c})); Object.entries(r.alts || {}).forEach(([id, list]) => { SNGEN[id] = list; list.forEach(x => { SNWV[x.id] = x.wave || []; }); });  // варианты, сделанные сразу, ждут в карточке на выбор
     const miss = SNW.cues.filter(c => !c.sound).length; await snLoadLib();
     SNMSG = !r.cues.length ? pt('Моментов со звуками не нашлось. Свои можно добавить кнопкой «+ Свой момент».', 'No cues found.')
       : [r.made ? pt(`Сделано звуков в Voicer: ${r.made}.`, `Made in Voicer: ${r.made}.`) : '', r.errors && r.errors.length ? pt('Не вышло: ', 'Failed: ') + r.errors[0] : '',

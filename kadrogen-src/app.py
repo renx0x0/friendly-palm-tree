@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p146"
+VERSION = "1.7.1-p147"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3309,14 +3309,18 @@ class Api:
             info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
             if autogen and cues and info["voicer"]:  # недостающие звуки сразу делаем в Voicer (по одному варианту)
                 st = sf.settings({"cues": cues})
-                user, made, errs = pipeline.sfx_autogen(cfg, st, list(cfg.get("sound_lib") or []))
+                user, made, errs = pipeline.sfx_autogen(cfg, st, list(cfg.get("sound_lib") or []), variants=3)
+                alts = {}
                 if made:
                     by = {c["id"]: c["sound"] for c in st["cues"]}
                     for c in cues:
                         if not c.get("sound") and by.get(c["id"]):
                             c["sound"] = by[c["id"]]
                     self._register_sounds([u for u in user if u.get("gen")])
-                info.update(made=made, errors=errs)
+                    for c in st["cues"]:  # остальные варианты — в карточку на выбор
+                        if c.get("_alts"):
+                            alts[c["id"]] = [{"id": x["id"], "dur": x.get("dur"), "wave": self._wave_of(x.get("file"))} for x in c["_alts"]]
+                info.update(made=made, errors=errs, alts=alts)
             if cues:
                 _find_put(fkey, {"cues": cues})
             return {"ok": True, "cues": cues, **info}

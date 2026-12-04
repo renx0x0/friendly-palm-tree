@@ -4530,8 +4530,32 @@ def gen_ambience(cfg, kind):
     return out
 
 
-def sfx_autogen(cfg, st, user, only_missing=True):
-    """Моменты без звука, у которых есть описание: делаем звук в Voicer (по одному варианту). → (список «своих» с новыми, число сделанных, ошибки)."""
+def _variant_score(r, cue):
+    """Как хорош вариант звука для карточки (чем больше, тем лучше): для крика, звона, аплодисментов — «живость» (перепады уровня, настоящие события),
+    для ровного шума (дождь, ветер) — ровность; для одиночного — подходящая длина. Тихие и пустые записи отсекаются."""
+    try:
+        f = r["file"]
+        env = sfx.envelope(f)
+        srt = sorted(env)
+        live = srt[int(len(srt) * 0.95)] - srt[int(len(srt) * 0.2)]
+        lu = sfx.lufs(f)
+        quiet = (lu is None) or lu < -42
+        kind = sfx.effective_kind(cue.get("kind"), cue.get("prompt"), cue.get("ru"), cue.get("count"))[0]
+        base = -100.0 if quiet else 0.0
+        if kind == "loop":
+            txt = " ".join(str(x or "") for x in (cue.get("prompt"), cue.get("ru")))
+            steady = sfx.is_steady(txt) and not sfx._has_word(txt, ("crow", "bark", "creak", "bell", "scream", "siren", "applaud", "cheer", "кукаре", "лай", "скрип", "колокол", "звон", "крик", "аплодис"))
+            return base + (-live if steady else live)
+        if kind == "single":
+            return base + 10 - abs(float(r.get("dur") or 0) - 1.2)
+        return base + (5 if sfx.is_stitched(f) else 0)
+    except Exception:
+        return 0.0
+
+
+def sfx_autogen(cfg, st, user, only_missing=True, variants=1):
+    """Моменты без звука, у которых есть описание: делаем звук в Voicer. variants>1 — несколько вариантов сразу: лучший ставится на момент, остальные остаются
+    в c["_alts"] (окно покажет их на выбор). → (список «своих» с новыми, число сделанных, ошибки)."""
     if not voicer_key(cfg):
         return user, 0, []
     todo = [c for c in st["cues"] if c["on"] and not c["sound"] and (c.get("prompt") or c.get("ru"))]
@@ -4540,7 +4564,7 @@ def sfx_autogen(cfg, st, user, only_missing=True):
         return user, 0, errs
 
     def one(c):
-        return c, gen_sound(cfg, c, 1)
+        return c, gen_sound(cfg, c, max(1, int(variants)))
     with cf.ThreadPoolExecutor(max_workers=2) as ex:
         futs = [ex.submit(one, c) for c in todo]
         for fu in futs:
@@ -4552,8 +4576,10 @@ def sfx_autogen(cfg, st, user, only_missing=True):
                 errs.append(str(e)[:160])
                 continue
             if res:
-                c["sound"] = res[0]["id"]
-                user = list(user) + [res[0]]
+                best = max(res, key=lambda r: _variant_score(r, c)) if len(res) > 1 else res[0]
+                c["sound"] = best["id"]
+                c["_alts"] = list(res)
+                user = list(user) + list(res)
                 made += 1
     return user, made, errs
 
