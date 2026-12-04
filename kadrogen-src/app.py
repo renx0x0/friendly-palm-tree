@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p136"
+VERSION = "1.7.1-p137"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3119,11 +3119,11 @@ class Api:
         """Встроенные звуки (по видам) и «Мои звуки» — для окна библиотеки и подбора вариантов."""
         try:
             sf = self._sfx()
-            built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0), "wave": e.get("wave") or [], "group": self.SND_GROUP.get(e["kind"], "action")}
+            built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0), "wave": e.get("wave") or self._wave_of(sf.sound_file(i, [])), "group": self.SND_GROUP.get(e["kind"], "action")}
                      for i, e in sf.index().items()]
             cfg = load_cfg()
             user = [{**u, "ok": bool(sf.user_sound_path(u)), "wave": self._wave_of(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
-            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or [], "dur": e.get("dur", 0)} for k, e in sf.amb_index().items()]
+            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or (self._wave_of(sf.amb_any(k)) if sf.amb_any(k) else []), "dur": e.get("dur", 0)} for k, e in sf.amb_index().items()]
             return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
@@ -3327,12 +3327,20 @@ class Api:
             sf = self._sfx()
             cfg = load_cfg()
             _clear_stale_stop()
-            fkey = _find_key("atm3", text, seconds)
+            fkey = _find_key("atm4", text, seconds)
             hit = None if fresh else _find_get(fkey)
+            valid = set(sf.amb_index())
+            def fill(segs):  # пустые места получают фон по описанию места (и в запомненном результате тоже)
+                for sg in segs:
+                    if not sg.get("kind"):
+                        g = sf.guess_amb(sg.get("ru"))
+                        if g in valid:
+                            sg["kind"] = g
+                return segs
             if hit and hit.get("segs"):
-                return {"ok": True, "segs": hit["segs"], "cached": True}
+                return {"ok": True, "segs": fill(hit["segs"]), "cached": True}
             llm = pipeline.make_llm(cfg)
-            segs = sf.find_atmos(llm, text, float(seconds or 0) or None)
+            segs = fill(sf.find_atmos(llm, text, float(seconds or 0) or None))
             if segs:
                 _find_put(fkey, {"segs": segs})
             return {"ok": True, "segs": segs}

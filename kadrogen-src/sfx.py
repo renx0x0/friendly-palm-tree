@@ -607,13 +607,19 @@ def gfx_events(st, overlays, bars, types_by_file=None, cache_dir=None, log=print
 
 # ---------- атмосфера: тихий фон под картинку, участками по сценарию ----------
 
+_AMB_EXTRA = {'room_calm': {'ru': 'тихая комната, дом', 'theme': 'помещение, дом, комната, разговор, тишина', 'scene': 'Quiet indoor room tone inside a house: very faint low air hum, soft distant creaks of an old wooden house, a clock ticking very quietly far away, calm.', 'gain': -1.0, 'group': 'interior'}, 'house_night': {'ru': 'ночной дом: тишина и сверчки за окном', 'theme': 'ночь, дом, спальня, тишина', 'scene': 'A quiet house at night: deep silence with faint crickets chirping outside the window, slight wooden creaks, a very light distant breeze.', 'gain': -1.0, 'group': 'interior'}, 'hearth': {'ru': 'в доме потрескивает очаг', 'theme': 'очаг, камин, печь, тёплый дом, вечер', 'scene': 'A small wood fire crackling softly in a hearth inside a quiet room, soft wood pops, warm and calm, close.', 'gain': 0.0, 'group': 'interior'}, 'shop_crowd': {'ru': 'лавка, рынок: приглушённый гул людей', 'theme': 'лавка, магазин, рынок, люди вдали', 'scene': 'Inside a small village shop: soft muffled murmur of a few people talking in the background, no clear words, faint rustle of goods and footsteps.', 'gain': -1.0, 'group': 'interior', 'murmur': True}, 'church_hall': {'ru': 'церковь, гулкое каменное помещение', 'theme': 'церковь, храм, зал, каменные стены', 'scene': 'Inside a large stone church: very quiet reverberant room tone, faint distant echo, hushed air.', 'gain': -1.0, 'group': 'interior'}, 'courtyard': {'ru': 'двор: куры, ветер, далёкие птицы', 'theme': 'двор, ферма, ранчо, хозяйство', 'scene': 'A rural farmyard in daytime: light breeze, a few chickens clucking softly, distant birds, calm.', 'gain': 0.0, 'group': 'street'}, 'street_town': {'ru': 'улица городка: шаги и голоса вдали', 'theme': 'улица, площадь, городок, прохожие', 'scene': 'A quiet old town street in daytime: distant footsteps, a cart rolling far away, faint indistinct murmur of people far in the background, no clear words, light breeze.', 'gain': -1.0, 'group': 'street', 'murmur': True}, 'night_outdoor': {'ru': 'ночь на улице: сверчки, лёгкий ветер', 'theme': 'ночь, улица, двор, сверчки', 'scene': 'A calm night outdoors in a village: crickets chirping steadily, light wind in the trees, otherwise very quiet.', 'gain': -1.0, 'group': 'street'}}  # виды фона для помещений и улицы: заложены в программу, чтобы работали и со старой папкой sounds без этих записей
+
+
 def amb_index():
     d = lib_dir()
     try:
         with open(os.path.join(d, "index.json"), encoding="utf-8") as f:
-            return json.load(f).get("ambience") or {}
+            file_amb = json.load(f).get("ambience") or {}
     except (OSError, ValueError):
-        return {}
+        file_amb = {}
+    out = {k: dict(v) for k, v in _AMB_EXTRA.items()}  # новые виды — в начале списка
+    out.update(file_amb)
+    return out
 
 
 def amb_file(kind):
