@@ -4103,9 +4103,9 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None):
         frags.append(f"{cur}[{idx}:v]overlay=x={o['xe']}:y={o['ye']}:format=auto:eof_action=pass:enable='between(t,{o['t0']:.3f},{o['t0'] + o['dur']:.3f})'{nxt}")
         cur, idx = nxt, idx + 1
     layout = "mono" if _audio_channels(path) == 1 else "stereo"  # озвучку не «раздваиваем»: громкость голоса остаётся прежней
-    snd = []
+    snd, bed, bed_duck = [], [], 6.0
     for o in [{"sound": o["sound"], "t0": o["t0"], "sound_db": o.get("sound_db", -12)} for o in ovs if o.get("sound")] + [
-            {"sound": x["file"], "t0": x["t0"], "sound_db": x["db"], "loop": x.get("loop"), "dur": x.get("dur"), "fade": x.get("fade")} for x in extra_snd]:
+            {"sound": x["file"], "t0": x["t0"], "sound_db": x["db"], "loop": x.get("loop"), "dur": x.get("dur"), "fade": x.get("fade"), "duck": x.get("duck")} for x in extra_snd]:
         fade = ""
         if o.get("loop") and o.get("dur"):  # атмосфера: петля нужной длины с плавным входом и выходом
             inputs += ["-stream_loop", "-1", "-t", f"{float(o['dur']):.2f}", "-i", o["sound"]]
@@ -4115,13 +4115,25 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None):
             inputs += ["-i", o["sound"]]
         ms = int(round(o["t0"] * 1000))
         frags.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts={layout}{fade},adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
-        snd.append(f"[s{idx}]")
+        if o.get("loop") and (o.get("duck") or 0) > 0:  # фон: прижимается, пока говорит диктор (как музыка)
+            bed.append(f"[s{idx}]")
+            bed_duck = float(o["duck"])
+        else:
+            snd.append(f"[s{idx}]")
         idx += 1
     video_filtered = bool(bfr or ovs)
     maps = ["-map", cur] if video_filtered else ["-map", "0:v"]
     acodec = ["-c:a", "copy"]
-    if snd:
-        frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0];[a0]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first:dropout_transition=0[aout]")
+    if snd or bed:
+        if bed:  # все фоны — на общую шину, шина прижимается голосом (sidechain), потом смешивается с остальным
+            ratio = 1.0 / (1.0 - min(bed_duck, 10.5) / 12.0)
+            frags.append(f"{''.join(bed)}amix=inputs={len(bed)}:normalize=0:duration=longest:dropout_transition=0[bedraw]")
+            frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout},asplit=2[a0][vsc]")
+            frags.append(f"[bedraw][vsc]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bedd]")
+            snd.append("[bedd]")
+        else:
+            frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0]")
+        frags.append(f"[a0]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first:dropout_transition=0[aout]")
         maps += ["-map", "[aout]"]
         acodec = ["-c:a", "aac", "-b:a", "192k"]
     else:

@@ -304,6 +304,13 @@ def _trim_of(v):
         return None
 
 
+def _duck_of(v):
+    try:
+        return max(3.0, min(10.5, float(v if v is not None else 6.0)))
+    except (TypeError, ValueError):
+        return 6.0
+
+
 def settings(raw):
     """Настройки звуков: {"on", "cues": [...], "gfx": {"on","ovl","bars","vol"}}."""
     v = raw if isinstance(raw, dict) else {}
@@ -350,7 +357,7 @@ def settings(raw):
         av = 50.0
     return {"on": v.get("on", True) is not False, "cues": cues,
             "gfx": {"on": bool(g.get("on")), "ovl": g.get("ovl", True) is not False, "bars": g.get("bars", True) is not False, "vol": gv},
-            "atm": {"on": bool(a.get("on")), "vol": av, "segs": segs}}
+            "atm": {"on": bool(a.get("on")), "vol": av, "segs": segs, "duck": a.get("duck", True) is not False, "duck_db": _duck_of(a.get("duck_db"))}}
 
 
 # ---------- подбор звуков по сценарию ----------
@@ -661,6 +668,6 @@ def atmos_resolve(st, words, total, locate, gen=None, log=print):
         if not f:
             log(f"атмосфера: для «{sg['ru']}» нет файла — пропускаю")
             continue
-        out.append({"file": f, "t0": round(t0, 2), "dur": round(t1 - t0, 2), "db": round(atm_gain_db(a["vol"], sg["kind"]), 1), "loop": True, "fade": 2.0, "name": sg["kind"]})
+        out.append({"file": f, "t0": round(t0, 2), "dur": round(t1 - t0, 2), "db": round(atm_gain_db(a["vol"], sg["kind"]), 1), "loop": True, "fade": 2.0, "name": sg["kind"], "duck": (a["duck_db"] if a.get("duck", True) else 0.0)})
     log(f"атмосфера: {len(out)} участк(а)")
     return out

@@ -1558,6 +1558,7 @@
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
         <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="5" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
+        <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
     </div>
     <div class="sncard">
@@ -4812,7 +4813,7 @@ const snNorm = o => {
   o = o || {}; const g = o.gfx || {};
   return {on: o.on !== false, cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false})),
     gfx: {on: !!g.on, ovl: g.ovl !== false, bars: g.bars !== false, vol: g.vol != null ? +g.vol : 45},
-    atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : 50,
+    atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : 50, duck: !(o.atm && o.atm.duck === false), duck_db: o.atm && o.atm.duck_db != null ? +o.atm.duck_db : 6,
       segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false}))}};
 };
 const snClean = o => JSON.parse(JSON.stringify(o));
@@ -4967,6 +4968,7 @@ function snAtmRender() {
   $('sn_a_list').innerHTML = a.segs.length ? a.segs.map((x, i) => `<div class="sna${x.on ? '' : ' off'}"><input type="checkbox" data-snaon="${i}"${x.on ? ' checked' : ''} aria-label="${pt('ставить', 'use')}" style="width:18px;height:18px;margin:0;flex:none"><div class="snq"><b>${x.pos == null ? '—' : '≈' + (dur ? mxFmt(x.pos * dur) : Math.round(x.pos * 100) + '%')}</b> · ${esc(x.ru || '')}<div style="font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">«${esc(x.from_text || pt('с начала', 'from the start'))}»</div></div><select data-snak="${i}">${snAmbOpts(x.kind)}</select>${x.kind ? `<button type="button" class="snround" data-snap="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>` : ''}<a class="lk snx" data-snad="${i}" title="${pt('убрать', 'remove')}">×</a></div>`).join('')
     : `<div class="clempty">${pt('Участков пока нет. «Найти по сценарию» разделит текст на части и подберёт фон (или тишину) для каждой; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('вид «сделает Voicer» — при сборке, по ключу', 'Voicer makes it at build time');
+  $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
   $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + Math.round(20 - (a.vol - 50) * 0.2) + ' ' + pt('дБ', 'dB');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
@@ -4993,6 +4995,7 @@ function snAtmAdd() {
   $('sn_a_on').onclick = () => { SNW.atm.on = !SNW.atm.on; snAtmRender(); }; $('sn_a_find').onclick = snAtmFind;
   $('sn_a_addbtn').onclick = () => { $('sn_a_addrow').style.display = $('sn_a_addrow').style.display === 'none' ? '' : 'none'; $('sn_a_new').focus(); };
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
+  $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
   $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + Math.round(20 - (SNW.atm.vol - 50) * 0.2) + ' ' + pt('дБ', 'dB'); };
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
