@@ -613,6 +613,12 @@ def make_text_engine(cfg):
     return stt, stt_api, llm, llm_api
 
 
+def make_llm(cfg):
+    """Языковая модель для разовых запросов из окон программы (подбор моментов, звуков, атмосферы): та же обёртка LLM, что и при сборке ролика."""
+    _s, _sa, name, api = make_text_engine(cfg)
+    return LLM(name, api, cfg.get("openai_model") if name == "openai" else cfg.get("llm_model"))
+
+
 def short_base(name, keep=32):
     """Короткое безопасное имя для папки задания и выходного файла.
     Озвучка из Telegram-ботов приходит с именем в целое предложение; вместе с jobs/<имя>/clips_m/0123.mp4

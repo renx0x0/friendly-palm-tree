@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p114"
+VERSION = "1.7.1-p115"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3068,7 +3068,7 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
-            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            llm = pipeline.make_llm(cfg)
             cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
             info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
             if autogen and cues and info["voicer"]:  # недостающие звуки сразу делаем в Voicer (по одному варианту)
@@ -3095,7 +3095,7 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
-            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            llm = pipeline.make_llm(cfg)
             return {"ok": True, "segs": sf.find_atmos(llm, text, float(seconds or 0) or None)}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
@@ -3187,7 +3187,7 @@ class Api:
             return {"ok": False, "error": "Для поиска нужен сценарий (хотя бы абзац). Если сценария нет — оставьте «По моментам»: места найдутся при запуске по озвучке."}
         try:
             cfg = load_cfg()
-            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            llm = pipeline.make_llm(cfg)
             moments = pipeline.find_moments(llm, text, float(seconds or 0) or None)
             return {"ok": True, "moments": moments}
         except SystemExit as e:
