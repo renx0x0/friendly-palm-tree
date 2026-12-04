@@ -2137,6 +2137,7 @@ def hero_make_portrait(cfg, h):
     path = os.path.join(hero_dir(), h["name"] + ".png")
     tmp = path + ".new.png"
     scene = {"index": "hero-" + h["name"], "prompt": hero_portrait_prompt(h)}
+    errs = []
     for prov in ctx["providers"]:
         try:
             model = ctx["image_gen"][prov](scene, tmp, lambda *a: None, [])
@@ -2144,11 +2145,14 @@ def hero_make_portrait(cfg, h):
             raise
         except Exception as e:
             log(f"герой {h['name']}: {prov} — {str(e)[:160]}")
+            errs.append(f"{prov}: {' '.join(str(e).split())[:140]}")
             continue
         if model and os.path.exists(tmp):
             os.replace(tmp, path)
             return path
-    raise RuntimeError("Портрет не получился: ни один сервис картинок не ответил. Проверьте ключи и модель.")
+        errs.append(f"{prov}: сервис вернул пустой ответ")
+        log(f"герой {h['name']}: {prov} — пустой ответ (картинка не получена)")
+    raise RuntimeError("Портрет не получился. " + ("; ".join(errs) if errs else "Нет ни одного выбранного сервиса картинок.") + " Проверьте ключ, кредиты и связь.")
 
 
 def hero_apply(scenes, heroes):
