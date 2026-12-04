@@ -4263,15 +4263,19 @@ def _plain_music_prompt(prompt):
     return p[:1900]
 
 
-def _best_strike_take(cfg, prompt, need, out, tries=3):
-    """Несколько попыток «как сам Voicer» параллельно; оставляем ту, где есть не меньше нужного числа ровных ударов (колокол, стук). → путь к out или ''."""
-    outs = [f"{out}.try{k}.wav" for k in range(tries)]
+def _strike_takes(cfg, prompt, need, outs):
+    """Несколько попыток «как сам Voicer» параллельно (по одной на файл из outs). Все сохраняются; порядок по качеству: сначала те,
+    где есть нужное число ровных ударов. → число готовых файлов."""
+    tmp = [o + ".try.wav" for o in outs]
     def mk(o):
-        voicer_music_wav(cfg, _plain_music_prompt(prompt), o)
+        try:
+            voicer_music_wav(cfg, _plain_music_prompt(prompt), o)
+        except VoicerError:  # сервер иногда отвечает ошибкой на нормальный запрос: ещё одна попытка
+            voicer_music_wav(cfg, _plain_music_prompt(prompt), o)
         return o
-    best, bscore = "", -1.0
-    with cf.ThreadPoolExecutor(max_workers=tries) as ex:
-        futs = [ex.submit(mk, o) for o in outs]
+    got = []
+    with cf.ThreadPoolExecutor(max_workers=max(1, len(outs))) as ex:
+        futs = [ex.submit(mk, o) for o in tmp]
         for fu in futs:
             try:
                 o = fu.result()
@@ -4283,20 +4287,20 @@ def _best_strike_take(cfg, prompt, need, out, tries=3):
                 ons = sfx.onsets(sfx.envelope(o))
                 ons = ([0.0] + ons) if (ons and ons[0] > 0.3) else ons
                 gaps = [b - a for a, b in zip(ons, ons[1:])]
-                even = 1.0 / (1.0 + (max(gaps) - min(gaps) if gaps else 9.0))  # паузы ровные → ближе к 1
+                even = 1.0 / (1.0 + (max(gaps) - min(gaps) if gaps else 9.0))
                 score = min(len(ons), need) * 10 + even * 5 + (3 if len(ons) >= need else 0)
             except Exception:
                 score = 0.0
-            if score > bscore:
-                best, bscore = o, score
-    if best:
-        os.replace(best, out)
-    for o in outs:
+            got.append((score, o))
+    got.sort(key=lambda x: -x[0])
+    for k, (_s, o) in enumerate(got):
+        os.replace(o, outs[k])
+    for o in tmp:
         try:
             os.remove(o)
         except OSError:
             pass
-    return out if best else ""
+    return len(got)
 
 
 def _stitch_hits(hit, count, gap, out):
@@ -4340,8 +4344,9 @@ def gen_sound(cfg, cue, n=1, nonce=""):
         # удары, стуки, шаги, звон: просим у генератора эффектов ОДИН удар и повторяем его нужное число раз (счёт точный);
         # при нескольких вариантах один делаем ещё и «как сам Voicer» (/v2/music, запрос как есть): иногда выходит живее, программа вырежет нужное число ударов
         import base64
+        m_takes = min(3, int(n)) if int(n) >= 2 else 0   # «ещё 3 варианта»: три попытки Voicer на выбор + один «удар × N»
         music_ex = cf.ThreadPoolExecutor(max_workers=1)
-        music_fut = music_ex.submit(_best_strike_take, cfg, prompt, cnt, os.path.join(d, f"g_{key}_9.wav")) if int(n) >= 2 else None
+        music_fut = music_ex.submit(_strike_takes, cfg, prompt, cnt, [os.path.join(d, f"g_{key}_{k}.wav") for k in range(m_takes)]) if m_takes else None
         one = f"One single isolated hit only, not several, then silence. {prompt}"[:480]
         try:
             j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
@@ -4353,7 +4358,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                 j = voicer_post(cfg, "/v2/sound-effects", {"text": f"A single {prompt}"[:480], "loop": False}, 300)
         total = float(cue.get("dur") or 0)
         gap = min(3.0, max(0.45, total / cnt)) if total >= cnt * 0.6 else 0.9
-        for k, it in enumerate((j.get("items") or [])[:(max(1, int(n) - 1) if music_fut else max(1, int(n)))]):
+        for k, it in enumerate((j.get("items") or [])[:(1 if music_fut else max(1, int(n)))]):
             raw = base64.b64decode(it.get("audio_base64") or "")
             if not raw:
                 continue
@@ -4370,7 +4375,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                 else:
                     sfx._run(["-i", hit_all, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_duration=0.15:stop_threshold=-40dB",
                               "-t", "3.0", "-ar", "44100", "-ac", "2", hit])
-                _stitch_hits(hit, cnt, gap, os.path.join(d, f"g_{key}_{k}s.wav"))
+                _stitch_hits(hit, cnt, gap, os.path.join(d, f"g_{key}_{m_takes + k}s.wav"))
             finally:
                 for x in (tmp, os.path.join(d, f"g_{key}_{k}.hit.wav"), os.path.join(d, f"g_{key}_{k}.hit1.wav")):
                     try:
@@ -4423,7 +4428,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
         files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
     if not files:
         raise VoicerError("Voicer не вернул ни одного варианта.")
-    return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n))])]
+    return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n)) + (1 if (kind == "repeat" and int(n) >= 2) else 0)])]
 
 
 def gen_ambience(cfg, kind):
