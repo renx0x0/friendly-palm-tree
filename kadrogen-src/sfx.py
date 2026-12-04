@@ -348,6 +348,17 @@ def event_kind(prompt, ru, count=0):
     return ("single", 1)
 
 
+def effective_kind(kind, prompt, ru, count=0):
+    """Тип звука, как его режем и делаем: «авто» (и «протяжённый» для не-шума) определяется по описанию: ровный шум → loop; отдельные события → repeat (с числом) или single.
+    → (kind, count)."""
+    if kind not in ("auto", "loop"):
+        return kind, count
+    ek = event_kind(prompt, ru, count)
+    if ek:
+        return ek
+    return "loop", 1
+
+
 def _trim_of(v):
     try:
         a, b = float(v[0]), float(v[1])
@@ -374,7 +385,7 @@ def settings(raw):
         trig = " ".join(str(c.get("trigger") or "").split())[:120]
         if not (text or trig):
             continue
-        kind = c.get("kind") if c.get("kind") in ("single", "repeat", "loop") else "single"
+        kind = c.get("kind") if c.get("kind") in ("single", "repeat", "loop", "auto") else "single"
         try:
             pos = max(0.0, min(1.0, float(c.get("pos")))) if c.get("pos") is not None else None
         except (TypeError, ValueError):
@@ -513,11 +524,12 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
         if sid not in valid:
             m = [i for i in index() if i.startswith(sid.rstrip("…")) and sid][:1]  # «paper_11…» → paper_11
             sid = m[0] if m else ""
-        kind = it.get("kind") if it.get("kind") in ("single", "repeat", "loop") else "single"
+        hint = it.get("kind")
+        kind = "auto"  # тип определяет программа по описанию звука; подсказку нейросети (single/repeat/loop) используем только для числа ударов
         try:
-            cnt = max(1, min(30, int(it.get("count") or (3 if kind == "repeat" else 1))))
+            cnt = max(1, min(30, int(it.get("count") or (3 if hint == "repeat" else 1))))
         except (TypeError, ValueError):
-            cnt = 3 if kind == "repeat" else 1
+            cnt = 3 if hint == "repeat" else 1
         try:
             dur = max(1.0, min(10.0, float(it.get("dur") or 4.0)))
         except (TypeError, ValueError):
@@ -584,11 +596,7 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
             elif entry or is_stitched(src):  # звуки библиотеки и собранные нами удары уже короткие и чистые
                 f = prepared(src, "whole", 1, 0, cache_dir)
             else:
-                k2, n2 = c["kind"], c["count"]
-                if k2 == "loop":
-                    ek = event_kind(c.get("prompt"), c.get("ru"), n2)  # крик, звон, стук — не ровный шум: режем как события
-                    if ek:
-                        k2, n2 = ek
+                k2, n2 = effective_kind(c["kind"], c.get("prompt"), c.get("ru"), c["count"])  # «авто»: по описанию; крик, звон, стук — события, а не ровный шум
                 f = prepared(src, k2, n2, c["dur"], cache_dir, trim=c.get("trim"))
         except Exception as e:
             miss += 1

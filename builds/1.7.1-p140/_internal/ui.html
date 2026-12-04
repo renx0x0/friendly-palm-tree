@@ -1605,7 +1605,7 @@
     <div class="swL">
       <div><div class="swlab" id="snm_pl"></div><textarea id="snm_p" class="swprompt" spellcheck="false"></textarea></div>
       <div class="swrow"><span class="swlab2" id="snm_dl"></span><span id="snm_chips" class="swrow" style="gap:8px"></span></div>
-      <div class="swrow" style="gap:8px"><span class="swlab2" id="snm_kl"></span><select id="snm_k" class="swsel"><option value="single"></option><option value="repeat"></option><option value="loop"></option></select>
+      <div class="swrow" style="gap:8px"><span class="swlab2" id="snm_kl"></span><select id="snm_k" class="swsel"><option value="auto"></option><option value="single"></option><option value="repeat"></option><option value="loop"></option></select><span class="swlab2" id="snm_kh" style="font-size:12.5px"></span>
         <span id="snm_nw" class="swrow" style="gap:6px"><input type="number" id="snm_n" min="1" max="30" class="swnum"><span class="swlab2" id="snm_nl"></span></span></div>
       <div class="swrow"><button type="button" class="swb swp swbig" id="snm_more"></button><span class="swkey" id="snm_key"></span></div>
     </div>
@@ -4836,7 +4836,7 @@ function ovViewClose() { $('ov_view').classList.remove('show'); try { $('ovv_v')
 let SND = {on: true, cues: [], gfx: {on: false, ovl: true, bars: true, vol: 45}, atm: {on: false, vol: 50, segs: []}}, SNW = null, SLIB = {builtin: [], user: [], amb: [], voicer: false}, SNGEN = {}, SNGENBUSY = false, SNAMSG = '', SNAFIND = false, SNAUD = null, SNBACK = null, SNFIND = false, SNMSG = '', SNPICK = null, SNEDIT = null, SNPLAYING = '';
 const snNorm = o => {
   o = o || {}; const g = o.gfx || {};
-  return {on: o.on !== false, cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false})),
+  return {on: o.on !== false, cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop', 'auto'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false})),
     gfx: {on: !!g.on, ovl: g.ovl !== false, bars: g.bars !== false, vol: g.vol != null ? +g.vol : 45},
     atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : 50, duck: !(o.atm && o.atm.duck === false), duck_db: o.atm && o.atm.duck_db != null ? +o.atm.duck_db : 6,
       segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false}))}};
@@ -4992,7 +4992,7 @@ async function snFind() {
 function snAddCue() {
   const t = $('sn_new').value.trim(); if (!t) return;
   const ru = $('sn_newru').value.trim() || pt('Свой звук', 'Own sound'), words = clScript(), idx = words ? clPosOf(t) : null;
-  SNW.cues.push({id: 'c' + Date.now() % 100000, text: t, trigger: t, ru, kind: 'single', count: 1, dur: 4, sound: '', prompt: '', vol: 55, pos: idx, on: true});
+  SNW.cues.push({id: 'c' + Date.now() % 100000, text: t, trigger: t, ru, kind: 'auto', count: 1, dur: 4, sound: '', prompt: '', vol: 55, pos: idx, on: true});
   $('sn_new').value = ''; $('sn_newru').value = ''; $('sn_addrow').style.display = 'none'; snRenderCues();
 }
 
@@ -5048,7 +5048,7 @@ function snAtmAdd() {
   $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + Math.round(20 - (SNW.atm.vol - 50) * 0.2) + ' ' + pt('дБ', 'dB'); };
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
-let SNLTAB = 'built', SNLCAT = 'all', SNLQ = '', SNWV = {}, SNORIG = '', SNSNAP = '', SNTR = null;
+let SNKIND = {}, SNLTAB = 'built', SNLCAT = 'all', SNLQ = '', SNWV = {}, SNORIG = '', SNSNAP = '', SNTR = null;
 const SW_COL = {gfx: '#6ea8ff', nature: '#6fd0a0', action: '#f0c674', signal: '#b794f4', amb: '#6fd0a0', mine: '#b794f4', video: '#f0c674'};
 const swDur = d => (Math.round((+d || 0) * 10) / 10).toString().replace('.', ',') + ' ' + pt('с', 's');
 const swBars = (bars, h, col) => `<span class="swv" style="height:${h}px">${(bars && bars.length ? bars : [20, 30, 24, 40, 26, 34, 22, 30]).map(b => `<i style="height:${Math.max(3, Math.round(b / 100 * h))}px;background:${col}"></i>`).join('')}</span>`;
@@ -5113,8 +5113,9 @@ function snMakeFill() {
   $('snm_dl').textContent = pt('Длина', 'Length');
   $('snm_chips').innerHTML = [1, 1.5, 3, 5].map(v => `<button type="button" class="ovchip${Math.abs((+c.dur || 0) - v) < .01 ? ' sel' : ''}" data-snmd="${v}">${String(v).replace('.', ',')} ${pt('с', 's')}</button>`).join('');
   $('snm_chips').querySelectorAll('[data-snmd]').forEach(b => b.onclick = () => { c.dur = +b.dataset.snmd; snMakeFill(); });
-  $('snm_kl').textContent = pt('Тип', 'Type'); const ko = $('snm_k').options; ko[0].textContent = pt('Один звук', 'One sound'); ko[1].textContent = pt('Несколько подряд', 'Several in a row'); ko[2].textContent = pt('Протяжённый', 'Continuous');
-  $('snm_k').value = c.kind; $('snm_nl').textContent = pt('раз', 'times'); $('snm_n').value = c.count; $('snm_nw').style.display = c.kind === 'repeat' ? 'flex' : 'none';
+  $('snm_kl').textContent = pt('Тип', 'Type'); const ko = $('snm_k').options; ko[0].textContent = pt('Авто (программа решит)', 'Auto'); ko[1].textContent = pt('Один звук', 'One sound'); ko[2].textContent = pt('Несколько подряд', 'Several in a row'); ko[3].textContent = pt('Протяжённый', 'Continuous');
+  $('snm_kh').textContent = c.kind === 'auto' ? (SNKIND[c.id] ? pt('определено: ', 'detected: ') + SNKIND[c.id] : pt('тип определится по описанию', 'type is detected from the prompt')) : '';
+  $('snm_k').value = c.kind; $('snm_nl').textContent = pt('раз', 'times'); $('snm_n').value = c.count; $('snm_nw').style.display = (c.kind === 'repeat' || c.kind === 'auto') ? 'flex' : 'none';
   const vs = SNGEN[c.id] || [], has = !!(SNORIG || c.sound || vs.length);
   $('snm_more').textContent = SNGENBUSY ? pt('Делаю…', 'Making…') : SLIB.voicer ? '↻ ' + (has ? pt('Сделать ещё 3 варианта', 'Make 3 more variants') : pt('Сделать 3 варианта', 'Make 3 variants')) : pt('Нужен ключ Voicer', 'Voicer key needed'); $('snm_more').disabled = SNGENBUSY || !SLIB.voicer;
   $('snm_key').className = 'swkey' + (SLIB.voicer ? '' : ' no'); $('snm_key').innerHTML = '<i></i>' + (SLIB.voicer ? pt('ключ подключён · безлимит', 'key connected') : pt('ключа нет — впишите его в настройках', 'no key — add it in Settings'));
@@ -5169,7 +5170,8 @@ async function snGenerate(n) {
     try { snMakeFill(); } catch (e) {}
     let r = null; try { r = await pywebview.api.sounds_generate(c, n, n > 1 ? String(Date.now()) : ''); } catch (e) { r = {ok: false, error: String(e)}; }
     if (r && r.ok && (r.sounds || []).length) {
-      SLIB.user = r.user || SLIB.user; if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(r.cue.kind === 'repeat' ? pt('Это отдельные события (звон, стук, крик) — тип изменён на «Несколько подряд».', 'Separate events — type changed to “several in a row”.') : pt('Это не ровный шум — тип изменён на «Один звук».', 'Not a steady noise — type changed to “one sound”.'), 4500); }
+      SLIB.user = r.user || SLIB.user; if (r.cue && r.cue.auto) { SNKIND[c.id] = ({single: pt('один звук', 'one sound'), repeat: pt('несколько подряд ×' + r.cue.count, 'several ×' + r.cue.count), loop: pt('протяжённый', 'continuous')})[r.cue.kind] || ''; if (r.cue.kind === 'repeat' && c.count < 2) c.count = r.cue.count; }
+      else if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(r.cue.kind === 'repeat' ? pt('Это отдельные события (звон, стук, крик) — тип изменён на «Несколько подряд».', 'Separate events — type changed to “several in a row”.') : pt('Это не ровный шум — тип изменён на «Один звук».', 'Not a steady noise — type changed to “one sound”.'), 4500); }
       (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds;
       if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); }
       if (SNW.cues[SNEDIT] === c) snRenderCues();

@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p139"
+VERSION = "1.7.1-p140"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3222,7 +3222,7 @@ class Api:
             if not src:
                 return {"ok": False, "error": "Файл звука не найден."}
             total = sf.duration(src)
-            kind = "whole" if (sid in sf.index() or sf.is_stitched(src)) else (cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single")
+            kind = "whole" if (sid in sf.index() or sf.is_stitched(src)) else sf.effective_kind(cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single", cue.get("prompt"), cue.get("ru"), int(cue.get("count") or 1))[0]
             tmp = os.path.join(data_dir(), "jobs", "_trans_preview", "sound_info.wav")
             os.makedirs(os.path.dirname(tmp), exist_ok=True)
             auto = sf.prepare(src, tmp, kind, int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
@@ -3245,7 +3245,8 @@ class Api:
             elif sid in sf.index() or sf.is_stitched(src):
                 f = sf.prepared(src, "whole", 1, 0)
             else:
-                f = sf.prepared(src, cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single", int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
+                k0, n0 = sf.effective_kind(cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single", cue.get("prompt"), cue.get("ru"), int(cue.get("count") or 1))
+                f = sf.prepared(src, k0, n0, float(cue.get("dur") or 4.0))
             with open(f, "rb") as fh:
                 return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "dur": round(sf.duration(f), 2)}
         except Exception as e:
@@ -3271,10 +3272,9 @@ class Api:
             res = pipeline.gen_sound(cfg, cue, max(1, min(4, int(n or 1))), str(nonce or ""))
             new_cue = None
             sf0 = self._sfx()
-            if cue.get("kind") == "loop":
-                ek = sf0.event_kind(cue.get("prompt"), cue.get("ru"), cue.get("count"))  # окно покажет, что это «несколько подряд» или «один звук»
-                if ek:
-                    new_cue = {"kind": ek[0], "count": ek[1]}
+            if cue.get("kind") in ("auto", "loop"):  # окно покажет, что определила программа (для «авто» тип остаётся «авто»)
+                ek = sf0.effective_kind(cue.get("kind"), cue.get("prompt"), cue.get("ru"), cue.get("count"))
+                new_cue = {"kind": ek[0], "count": ek[1], "auto": cue.get("kind") == "auto"}
             lib = self._register_sounds(res)
             for r in res:
                 r["wave"] = self._wave_of(r.get("file"))

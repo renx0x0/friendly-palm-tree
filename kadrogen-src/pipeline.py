@@ -4327,13 +4327,12 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     prompt = " ".join(str(cue.get("prompt") or cue.get("ru") or "").split())[:480]
     if not prompt:
         raise VoicerError("Нет описания звука для запроса.")
-    kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single"
-    if kind == "loop":
-        ek = sfx.event_kind(prompt, cue.get("ru"), cue.get("count"))
-        if ek:  # колокол, стук, крик петуха, помеченные как «протяжённый»: отдельные события, а не ровный шум
-            kind = ek[0]
-            cue = dict(cue, kind=kind, count=ek[1])
-            log(f"звук «{cue.get('ru') or prompt[:40]}»: это не ровный шум — делаю как «{'несколько подряд ×' + str(ek[1]) if kind == 'repeat' else 'один звук'}»")
+    kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single"
+    if kind in ("auto", "loop"):  # «авто»: тип по описанию (ровный шум → протяжённый; звон, стук, крик → события)
+        k0 = kind
+        kind, cnt_e = sfx.effective_kind(kind, prompt, cue.get("ru"), cue.get("count"))
+        cue = dict(cue, kind=kind, count=cnt_e)
+        log(f"звук «{cue.get('ru') or prompt[:40]}»: {'авто' if k0 == 'auto' else 'протяжённый'} → «{ {'single': 'один звук', 'repeat': 'несколько подряд ×' + str(cnt_e), 'loop': 'протяжённый'}[kind] }»")
     key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}|{cue.get('count') or 0}|{cue.get('dur') or 0}".encode("utf-8")).hexdigest()[:10]
     d = _gen_dir()
     ru = str(cue.get("ru") or prompt)[:60]
