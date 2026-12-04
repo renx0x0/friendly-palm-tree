@@ -4224,6 +4224,22 @@ def voicer_music_wav(cfg, prompt, out_wav):
             pass
 
 
+def _stitch_hits(hit, count, gap, out):
+    """Один удар (wav) × count с равными промежутками (gap — от начала до начала) → out (wav). Число ударов задаём мы, а не нейросеть."""
+    ln = max(0.05, sfx.duration(hit))
+    sil = max(0.12, float(gap) - ln)
+    parts, ins = [], []
+    for k in range(count):
+        parts.append(f"[h{k}]")
+        if k + 1 < count:
+            parts.append(f"[g{k}]")
+    fc = (f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,asplit={count}" + "".join(f"[h{k}]" for k in range(count)) + ";"
+          + "".join(f"anullsrc=r=44100:cl=stereo,atrim=0:{sil:.3f},asetpts=PTS-STARTPTS[g{k}];" for k in range(count - 1))
+          + "".join(parts) + f"concat=n={len(parts)}:v=0:a=1[o]")
+    sfx._run(["-i", hit, "-filter_complex", fc, "-map", "[o]", "-ar", "44100", "-ac", "2", out])
+    return out
+
+
 def gen_sound(cfg, cue, n=1, nonce=""):
     """Звук для момента сценария в Voicer → [{"id","name","file","dur","ru"}]. Один звук (книга, дверь) — /v2/sound-effects (до n вариантов);
     несколько подряд и протяжённые (шаги, дождь) — /v2/music, один файл на 30 с, дальше его режет автообрезка по числу шагов или длине."""
@@ -4233,10 +4249,40 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     if not prompt:
         raise VoicerError("Нет описания звука для запроса.")
     kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single"
-    key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}".encode("utf-8")).hexdigest()[:10]
+    key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}|{cue.get('count') or 0}|{cue.get('dur') or 0}".encode("utf-8")).hexdigest()[:10]
     d = _gen_dir()
     ru = str(cue.get("ru") or prompt)[:60]
     files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
+    cnt = int(cue.get("count") or 0) if kind == "repeat" else 0
+    if kind == "repeat" and cnt < 2:
+        cnt = sfx.infer_count(cue.get("prompt"), cue.get("ru")) or 0
+    if not files and kind == "repeat" and 2 <= cnt <= 12:
+        # удары, стуки, шаги, звон: просим у генератора эффектов ОДИН удар и повторяем его нужное число раз (музыкальный генератор давал кашу и не тот счёт)
+        import base64
+        one = f"One single isolated hit only, not several, then silence. {prompt}"[:480]
+        j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
+        total = float(cue.get("dur") or 0)
+        gap = min(3.0, max(0.45, total / cnt)) if total >= cnt * 0.6 else 0.9
+        for k, it in enumerate((j.get("items") or [])[:max(1, int(n))]):
+            raw = base64.b64decode(it.get("audio_base64") or "")
+            if not raw:
+                continue
+            tmp = os.path.join(d, f"g_{key}_{k}.opus")
+            with open(tmp, "wb") as f:
+                f.write(raw)
+            try:
+                hit_all, hit = os.path.join(d, f"g_{key}_{k}.hit.wav"), os.path.join(d, f"g_{key}_{k}.hit1.wav")
+                _audio_to_wav(tmp, hit_all)
+                # тишина до удара и после него обрезается (остаётся первый удар), затем он повторяется cnt раз
+                sfx._run(["-i", hit_all, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_duration=0.15:stop_threshold=-40dB", "-t", "3.0", "-ar", "44100", "-ac", "2", hit])
+                _stitch_hits(hit, cnt, gap, os.path.join(d, f"g_{key}_{k}s.wav"))
+            finally:
+                for x in (tmp, os.path.join(d, f"g_{key}_{k}.hit.wav"), os.path.join(d, f"g_{key}_{k}.hit1.wav")):
+                    try:
+                        os.remove(x)
+                    except OSError:
+                        pass
+        files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
     if not files:
         if kind == "single":
             j = voicer_post(cfg, "/v2/sound-effects", {"text": prompt, "loop": False}, 300)
@@ -4273,8 +4319,9 @@ def gen_ambience(cfg, kind):
     out = os.path.join(_gen_dir(), f"amb_{kind}.wav")
     if sfx.amb_gen_file(kind):
         return out
-    tmpl = ("Nature field recording, not music. {scene} Only natural sounds. No instruments, no melody, no chords, no drums, no synth pads, "
-            "no singing, no voices, no people. Constant from start to end, no intro, no ending.")
+    voices = "Only a faint indistinct murmur far in the background, no clear words, no singing." if e.get("murmur") else "No singing, no voices, no people."
+    tmpl = ("Ambient field recording, not music. {scene} Only natural everyday sounds. No instruments, no melody, no chords, no drums, no synth pads, "
+            + voices + " Constant from start to end, no intro, no ending.")
     raw = out + ".raw.wav"
     voicer_music_wav(cfg, tmpl.format(scene=e.get("scene") or e.get("ru") or kind), raw)
     try:

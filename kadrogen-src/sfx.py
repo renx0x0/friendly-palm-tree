@@ -230,6 +230,11 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0):
     return {"start": round(t0, 2), "end": round(t1, 2), "len": round(ln, 2)}
 
 
+def is_stitched(src):
+    """Звук, который мы сами собрали из одного удара × N (имя вида g_…_0s.wav): число ударов уже точное, обрезка по ударам не нужна."""
+    return bool(re.search(r"_\d+s\.wav$", str(src or "")))
+
+
 def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None):
     """prepare() с кэшем: тот же файл с теми же настройками второй раз не режется."""
     d = cache_dir or os.path.join(DATA, "sfx_cache")
@@ -256,6 +261,21 @@ def vol_to_db(vol):
     return -90.0 if v <= 0 else -36.0 + v * 0.36
 
 
+_NUMW = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twice": 2, "thrice": 3,
+         "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "дважды": 2, "трижды": 3}
+
+
+def infer_count(*texts):
+    """Сколько раз звучит звук, если в описании сказано словом или цифрой («three slow knocks», «три удара», «5 шагов»); иначе 0."""
+    for t in texts:
+        for w in re.findall(r"[a-zа-яё]+|\d+", str(t or "").lower()):
+            if w.isdigit() and 2 <= int(w) <= 12:
+                return int(w)
+            if w in _NUMW:
+                return _NUMW[w]
+    return 0
+
+
 def settings(raw):
     """Настройки звуков: {"on", "cues": [...], "gfx": {"on","ovl","bars","vol"}}."""
     v = raw if isinstance(raw, dict) else {}
@@ -277,7 +297,7 @@ def settings(raw):
         except (TypeError, ValueError):
             vol = 55.0
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
-                     "kind": kind, "count": max(1, min(30, int(c.get("count") or 1))), "dur": max(0.5, min(20.0, float(c.get("dur") or 3.0))),
+                     "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(20.0, float(c.get("dur") or 3.0))),
                      "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
                      "on": c.get("on", True) is not False})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
@@ -398,7 +418,7 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
             continue
         entry = index().get(c["sound"])
         try:
-            if entry:  # звуки библиотеки уже короткие и чистые
+            if entry or is_stitched(src):  # звуки библиотеки и собранные нами удары уже короткие и чистые
                 f = prepared(src, "whole", 1, 0, cache_dir)
             else:
                 f = prepared(src, c["kind"], c["count"], c["dur"], cache_dir)
@@ -500,8 +520,9 @@ def amb_catalog():
     return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items()]
 
 
-ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на 2–%d последовательных частей по месту действия и обстановке и для каждой выбери тихую фоновую атмосферу из каталога — или пустую строку, если подходящей нет (тишина лучше неподходящего звука). Не ставь атмосферу там, где в тексте разговор в помещении без звуков окружения.
-Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","prompt":"если подходящего вида нет: описание фона по-английски (что звучит), иначе пустая строка"}]}
+ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на %d–%d последовательных частей по месту действия и обстановке (новое место, время суток или смена помещения/улицы — новая часть) и для каждой части выбери тихую фоновую атмосферу из каталога, чтобы зритель «слышал» место: в доме — звуки дома, на улице — улицы, во дворе — двора, ночью — ночи.
+Правила: 1) действие в помещении (дом, комната, лавка, церковь, спальня) — берёшь вид «в помещении» (тихая комната, ночной дом, очаг, лавка…), разговор в доме — это тоже дом, а не тишина; 2) на улице, во дворе, в деревне, в городе — вид улицы или природы; 3) место не названо — бери атмосферу соседней части; 4) пустая строка — только если фон точно помешает (чистый закадровый комментарий без места, воспоминание-перебивка); 5) если в каталоге нет подходящего вида, kind пустой, а в prompt опиши фон по-английски (что звучит, без музыки и голосов).
+Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","prompt":"описание фона по-английски, если подходящего вида нет, иначе пустая строка"}]}
 Текст может быть на любом языке: from_text — дословно из текста, ru пиши сам. Части идут по порядку текста, первая начинается с самого начала. Соседние части не должны иметь один и тот же вид.
 Каталог (id — что звучит; темы): %s"""
 
@@ -512,9 +533,9 @@ def find_atmos(llm, text, duration_s=None, limit=None):
     words = len(text.split())
     if words < 60:
         return []
-    n = limit or max(2, min(6, int(round((duration_s / 240.0) if duration_s else words / 600.0))))
+    n = limit or max(3, min(10, int(round((duration_s / 100.0) if duration_s else words / 250.0))))
     cat = "; ".join(f"{k} — {ru} ({th})" for k, ru, th in amb_catalog())
-    resp = llm.chat_json(ATM_SYSTEM % (n, cat), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
+    resp = llm.chat_json(ATM_SYSTEM % (max(2, n // 2), n, cat), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
     items = resp.get("segments") if isinstance(resp, dict) else resp
     flat, idx = _flat(text)
     valid = set(amb_index())

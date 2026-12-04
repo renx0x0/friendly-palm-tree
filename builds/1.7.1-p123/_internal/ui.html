@@ -4551,11 +4551,16 @@ function clRenderBars() {
   if ($('cl_find')) $('cl_find').onclick = clFind;
   if ($('cl_add')) { const add = () => { const v = $('cl_new').value.trim(); if (!v) return; CLW.bars.moments.push({text: v, on: true, pos: clPosOf(v), why: ''}); CLMSG = ''; clRenderBars(); }; $('cl_add').onclick = add; $('cl_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
 }
+function findFresh(has, what) {  // список уже есть: повторный поиск заменит его и может дать другой набор — спросим; нет — берётся прежний результат по этому сценарию
+  if (!has) return false;
+  return confirm(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`)) ? true : null;
+}
 async function clFind() {
   const text = clScript();
   if (text.trim().split(/\s+/).length < 40) { CLMSG = pt('Нужен сценарий хотя бы в абзац. Если его нет — оставьте список пустым: места найдутся при запуске по озвучке.', 'A script is needed.'); clRenderBars(); return; }
+  const fr = findFresh((CLW.bars.moments || []).length, pt('Моменты', 'Moments')); if (fr === null) return;
   CLFINDING = true; CLMSG = ''; clRenderBars();
-  let r = null; try { r = await pywebview.api.color_find_moments(text, clDur()); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.color_find_moments(text, clDur(), fr); } catch (e) { r = {ok: false, error: String(e)}; }
   CLFINDING = false;
   if (r && r.ok) { CLW.bars.moments = r.moments.map(m => ({text: m.text, on: true, pos: m.pos, why: m.why || ''})); CLMSG = r.moments.length ? '' : pt('Сильных мест не нашлось — полосы здесь не нужны.', 'Nothing strong enough.'); }
   else CLMSG = (r && r.error) || pt('Не получилось', 'Failed');
@@ -4883,8 +4888,8 @@ async function snSaveClick() {
   SND = snNorm(SNW); SND.on = true; snClose(); await snSave(); toast(pt('Звуки сохранены: ', 'Saved: ') + esc(snSummary(SND)), 4000);
 }
 async function snFind() {
-  const text = clScript(); SNFIND = true; SNMSG = ''; snRenderAll();
-  let r = null; try { r = await pywebview.api.sounds_find(text, clDur()); } catch (e) { r = {ok: false, error: String(e)}; }
+  const text = clScript(); const fr = findFresh(SNW.cues.length, pt('Звуки', 'Sounds')); if (fr === null) return; SNFIND = true; SNMSG = ''; snRenderAll();
+  let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), true, fr); } catch (e) { r = {ok: false, error: String(e)}; }
   SNFIND = false;
   if (r && r.ok) {
     SNW.cues = r.cues.map(c => ({...c}));
@@ -4905,7 +4910,11 @@ function snAddCue() {
 // --- атмосфера: тихий фон под картинку, участками по сценарию ---
 const SN_AMB_COL = ['#2c5aa8', '#2c8a5a', '#a8742c', '#8a2c6e', '#2c8a8a', '#7a5a2c', '#5a4aa8', '#a84a4a'];
 const snAmb = k => SLIB.amb.find(a => a.id === k);
-function snAmbOpts(sel) { return `<option value="">${pt('— тишина —', '— silence —')}</option>` + SLIB.amb.map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.ru || a.id)}${a.have ? '' : ' · ' + pt('сделает Voicer', 'Voicer')}</option>`).join(''); }
+function snAmbOpts(sel) {  // фоны по группам: в помещении / на улице / природа и места
+  const one = a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.ru || a.id)}${a.have ? '' : ' · ' + pt('сделает Voicer', 'Voicer')}</option>`;
+  const G = [['interior', pt('В помещении', 'Indoors')], ['street', pt('На улице, во дворе', 'Outdoors')], ['nature', pt('Природа и места', 'Nature')]];
+  return `<option value="">${pt('— тишина —', '— silence —')}</option>` + G.map(([g, nm]) => { const l = SLIB.amb.filter(a => (a.group || 'nature') === g); return l.length ? `<optgroup label="${esc(nm)}">${l.map(one).join('')}</optgroup>` : ''; }).join('');
+}
 function snAtmRender() {
   const a = SNW.atm;
   $('sn_t3').textContent = pt('Атмосфера', 'Ambience'); $('sn_d3').textContent = pt('дождь, ветер, река, улица — тихий фон под картинку, участками по сценарию', 'quiet background per part');
@@ -4915,7 +4924,7 @@ function snAtmRender() {
   const dur = clDur(), segs = a.segs.map((x, i) => ({x, i}));
   const sorted = segs.filter(o => o.x.pos != null).sort((p, q) => p.x.pos - q.x.pos);
   $('sn_a_trk').classList.add('snatrk');
-  $('sn_a_trk').innerHTML = sorted.map((o, k) => { const from = o.x.pos * 100, to = (k + 1 < sorted.length ? sorted[k + 1].x.pos : 1) * 100, am = snAmb(o.x.kind); return `<div style="left:${from.toFixed(2)}%;width:${Math.max(1, to - from).toFixed(2)}%;background:${o.x.kind && o.x.on ? SN_AMB_COL[Math.max(0, SLIB.amb.findIndex(z => z.id === o.x.kind)) % SN_AMB_COL.length] : 'var(--line)'}" title="${esc(o.x.ru)}">${esc(o.x.kind ? (am ? am.ru : o.x.kind) : pt('тишина', 'silence'))}</div>`; }).join('');
+  $('sn_a_trk').innerHTML = sorted.map((o, k) => { const from = o.x.pos * 100, to = (k + 1 < sorted.length ? sorted[k + 1].x.pos : 1) * 100, am = snAmb(o.x.kind); return `<div style="left:${from.toFixed(2)}%;width:${Math.max(1, to - from).toFixed(2)}%;background:${o.x.kind && o.x.on ? SN_AMB_COL[Math.max(0, SLIB.amb.findIndex(z => z.id === o.x.kind)) % SN_AMB_COL.length] : 'repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px)'}" title="${esc(o.x.ru)}${o.x.kind ? '' : ' — ' + pt('без фона', 'no background')}">${o.x.kind ? esc(am ? am.ru : o.x.kind) : ''}</div>`; }).join('');
   $('sn_a_list').innerHTML = a.segs.length ? a.segs.map((x, i) => `<div class="sna${x.on ? '' : ' off'}"><input type="checkbox" data-snaon="${i}"${x.on ? ' checked' : ''} aria-label="${pt('ставить', 'use')}" style="width:18px;height:18px;margin:0;flex:none"><div class="snq"><b>${x.pos == null ? '—' : '≈' + (dur ? mxFmt(x.pos * dur) : Math.round(x.pos * 100) + '%')}</b> · ${esc(x.ru || '')}<div style="font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">«${esc(x.from_text || pt('с начала', 'from the start'))}»</div></div><select data-snak="${i}">${snAmbOpts(x.kind)}</select>${x.kind ? `<button type="button" class="snround" data-snap="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>` : ''}<a class="lk snx" data-snad="${i}" title="${pt('убрать', 'remove')}">×</a></div>`).join('')
     : `<div class="clempty">${pt('Участков пока нет. «Найти по сценарию» разделит текст на части и подберёт фон (или тишину) для каждой; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('вид «сделает Voicer» — при сборке, по ключу', 'Voicer makes it at build time');
@@ -4928,8 +4937,9 @@ function snAtmRender() {
   L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { const k = a.segs[+b.dataset.snap].kind; b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNAUD = new Audio(r.uri); SNAUD.volume = .8; SNAUD.play().catch(() => {}); } else toast(esc((r && r.error) || ''), 6000); });
 }
 async function snAtmFind() {
+  const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return;
   SNAFIND = true; SNAMSG = ''; snAtmRender();
-  let r = null; try { r = await pywebview.api.atmos_find(clScript(), clDur()); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.atmos_find(clScript(), clDur(), fr); } catch (e) { r = {ok: false, error: String(e)}; }
   SNAFIND = false;
   if (r && r.ok) { SNW.atm.segs = r.segs.map(x => ({...x})); SNAMSG = r.segs.length ? '' : pt('Подходящих участков не нашлось. Свои можно добавить кнопкой «+ Участок».', 'Nothing found.'); }
   else SNAMSG = (r && r.error) || pt('Не получилось', 'Failed');

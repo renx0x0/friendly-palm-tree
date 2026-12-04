@@ -1093,13 +1093,72 @@
   }
  },
  "ambience": {
+  "room_calm": {
+   "ru": "тихая комната, дом",
+   "theme": "помещение, дом, комната, разговор, тишина",
+   "scene": "Quiet indoor room tone inside a house: very faint low air hum, soft distant creaks of an old wooden house, a clock ticking very quietly far away, calm.",
+   "gain": -1.0,
+   "group": "interior"
+  },
+  "house_night": {
+   "ru": "ночной дом: тишина и сверчки за окном",
+   "theme": "ночь, дом, спальня, тишина",
+   "scene": "A quiet house at night: deep silence with faint crickets chirping outside the window, slight wooden creaks, a very light distant breeze.",
+   "gain": -1.0,
+   "group": "interior"
+  },
+  "hearth": {
+   "ru": "в доме потрескивает очаг",
+   "theme": "очаг, камин, печь, тёплый дом, вечер",
+   "scene": "A small wood fire crackling softly in a hearth inside a quiet room, soft wood pops, warm and calm, close.",
+   "gain": 0.0,
+   "group": "interior"
+  },
+  "shop_crowd": {
+   "ru": "лавка, рынок: приглушённый гул людей",
+   "theme": "лавка, магазин, рынок, люди вдали",
+   "scene": "Inside a small village shop: soft muffled murmur of a few people talking in the background, no clear words, faint rustle of goods and footsteps.",
+   "gain": -1.0,
+   "group": "interior",
+   "murmur": true
+  },
+  "church_hall": {
+   "ru": "церковь, гулкое каменное помещение",
+   "theme": "церковь, храм, зал, каменные стены",
+   "scene": "Inside a large stone church: very quiet reverberant room tone, faint distant echo, hushed air.",
+   "gain": -1.0,
+   "group": "interior"
+  },
+  "courtyard": {
+   "ru": "двор: куры, ветер, далёкие птицы",
+   "theme": "двор, ферма, ранчо, хозяйство",
+   "scene": "A rural farmyard in daytime: light breeze, a few chickens clucking softly, distant birds, calm.",
+   "gain": 0.0,
+   "group": "street"
+  },
+  "street_town": {
+   "ru": "улица городка: шаги и голоса вдали",
+   "theme": "улица, площадь, городок, прохожие",
+   "scene": "A quiet old town street in daytime: distant footsteps, a cart rolling far away, faint indistinct murmur of people far in the background, no clear words, light breeze.",
+   "gain": -1.0,
+   "group": "street",
+   "murmur": true
+  },
+  "night_outdoor": {
+   "ru": "ночь на улице: сверчки, лёгкий ветер",
+   "theme": "ночь, улица, двор, сверчки",
+   "scene": "A calm night outdoors in a village: crickets chirping steadily, light wind in the trees, otherwise very quiet.",
+   "gain": -1.0,
+   "group": "street"
+  },
   "wind_high": {
    "ru": "ветер высокогорья, парамо, открытое плато",
    "theme": "горы, плато, высота, сильный ветер",
    "scene": "Steady cold wind blowing over an open high mountain plateau, grass rustling, soft gusts, no whistling.",
    "gain": 0.0,
    "file": "amb/wind_high.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "wind_soft": {
    "ru": "тихий ветерок на открытом месте",
@@ -1107,7 +1166,8 @@
    "scene": "A gentle soft breeze in open countryside, light airy wind, faint rustle of dry grass, calm and quiet.",
    "gain": -2.0,
    "file": "amb/wind_soft.m4a",
-   "dur": 25.6
+   "dur": 25.6,
+   "group": "nature"
   },
   "cloudforest": {
    "ru": "горный тропический лес в облаках",
@@ -1115,7 +1175,8 @@
    "scene": "Misty tropical mountain cloud forest: water dripping from wet leaves, soft mist, a few bird calls far away in the distance.",
    "gain": 0.0,
    "file": "amb/cloudforest.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "rainforest_day": {
    "ru": "Амазония днём",
@@ -1123,7 +1184,8 @@
    "scene": "Amazon rainforest in the daytime: dense steady layer of insects buzzing, many tropical birds calling far away, humid jungle.",
    "gain": 0.0,
    "file": "amb/rainforest_day.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "rainforest_night": {
    "ru": "тропический лес ночью",
@@ -1131,7 +1193,8 @@
    "scene": "Tropical rainforest at night: steady chorus of tree frogs and crickets, insects trilling, warm humid night, no birds.",
    "gain": 0.0,
    "file": "amb/rainforest_night.m4a",
-   "dur": 25.1
+   "dur": 25.1,
+   "group": "nature"
   },
   "forest_temperate": {
    "ru": "прохладный лес умеренного пояса (Тасмания, эвкалипты, буки)",
@@ -1139,7 +1202,8 @@
    "scene": "Cool temperate forest: wind moving through tall eucalyptus trees, leaves rustling high above, a branch creaking softly, a few distant birds, no insects.",
    "gain": 0.0,
    "file": "amb/forest_temperate.m4a",
-   "dur": 25.0
+   "dur": 25.0,
+   "group": "nature"
   },
   "river": {
    "ru": "горная река по камням",
@@ -1147,7 +1211,8 @@
    "scene": "A mountain river rushing over rocks close by, steady flowing white water, constant.",
    "gain": 0.0,
    "file": "amb/river.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "stream": {
    "ru": "ручей в лесу",
@@ -1155,7 +1220,8 @@
    "scene": "A small forest stream, gentle babbling brook trickling over stones, close and calm.",
    "gain": 0.0,
    "file": "amb/stream.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "waterfall": {
    "ru": "далёкий водопад",
@@ -1163,73 +1229,85 @@
    "scene": "A large waterfall heard from far away, constant soft roar of falling water, steady.",
    "gain": 0.0,
    "file": "amb/waterfall.m4a",
-   "dur": 27.1
+   "dur": 27.1,
+   "group": "nature"
   },
   "rain": {
    "ru": "мягкий дождь по листьям",
    "theme": "дождь, ливень, капли",
    "scene": "Soft steady rain falling on leaves in a forest, gentle pattering drops, no thunder.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "ocean_waves": {
    "ru": "прибой у скалистого берега",
    "theme": "море у берега, прибой, скалы",
    "scene": "Ocean waves breaking on a rocky shore, surf washing in and pulling back over pebbles, steady rhythm of the sea.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "ocean_open": {
    "ru": "открытое море",
    "theme": "открытое море, корабль, ветер над водой",
    "scene": "Open sea far from land, recorded from a boat deck: wind over the water, low swells, water slapping softly against the hull.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "beach_calm": {
    "ru": "тихий пляж, маленькие волны по песку",
    "theme": "пляж, тихая вода",
    "scene": "A calm beach: small gentle waves lapping on sand, soft fizz of foam, light sea breeze.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "lake": {
    "ru": "тихое озеро, лёгкий ветер в камышах",
    "theme": "озеро, камыш",
    "scene": "A quiet lake shore: tiny ripples lapping against stones, light breeze in the reeds, very calm.",
-   "gain": -2.0
+   "gain": -2.0,
+   "group": "nature"
   },
   "city_distant": {
    "ru": "далёкий город без речи",
    "theme": "далёкий город, шум улицы без речи",
    "scene": "A distant city heard from a hill far away: low steady hum of faraway traffic, no horns, no sirens, no speech.",
-   "gain": -2.0
+   "gain": -2.0,
+   "group": "street"
   },
   "village": {
    "ru": "деревня",
    "theme": "деревня, далёкие животные",
    "scene": "A quiet rural village outdoors: light wind, a few farm animals very far away, soft and distant, no people talking.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "street"
   },
   "volcano_rumble": {
    "ru": "далёкий низкий гул вулкана",
    "theme": "вулкан, далёкий низкий гул",
    "scene": "A deep low rumble of a volcano far away, steady low-frequency roar, warm wind, no explosions.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "glacier": {
    "ru": "холодный ветер над ледником, редкий треск льда",
    "theme": "лёд, снег, холодный ветер",
    "scene": "Cold wind over a glacier, icy air, very rare faint creaks of ice far away.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "birds_morning": {
    "ru": "утренний хор птиц",
    "theme": "утро, птицы",
    "scene": "Early morning dawn chorus in a forest: many small songbirds singing softly at a distance, calm air.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   },
   "fire": {
    "ru": "лесной пожар",
    "theme": "пожар, костёр, треск огня",
    "scene": "A bushfire burning: steady crackling of flames and low roar of fire, wood popping softly, heard from a short distance, no explosions.",
-   "gain": 0.0
+   "gain": 0.0,
+   "group": "nature"
   }
  }
 }

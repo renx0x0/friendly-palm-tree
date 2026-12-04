@@ -1,3 +1,4 @@
+import hashlib
 """VideoGen: обычное окно Windows (pywebview).
 Экраны: 1) чем делать картинки, 2) режим и стиль, 3) ключи + озвучка, 4) расчёт и подтверждение, 5) прогресс.
 
@@ -43,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p122"
+VERSION = "1.7.1-p123"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -939,6 +940,41 @@ ASSEMBLY = {}    # текущий фоновый монтаж: proc, job_dir, ti
 ASM_JOBS = {}    # папка задания (normcase) → {"state": running|done|error|stopped, "result", "error", "item", "title"}
 ASM_DONE = []    # недавно закончившиеся — окно показывает уведомление
 QRUN_ALL = False  # очередь запущена «Начать» (берёт все задания), а не дозапуском во время работы
+
+
+FIND_LOCK = threading.Lock()
+
+
+def _find_key(kind, text, seconds):
+    return hashlib.sha1(f"{kind}|{round(float(seconds or 0) / 10)}|{' '.join((text or '').split())}".encode("utf-8")).hexdigest()[:20]
+
+
+def _find_get(key):
+    """Результат прошлого поиска по тому же сценарию: повторное «Найти по сценарию» даёт тот же набор, а не новый."""
+    try:
+        with FIND_LOCK, open(os.path.join(data_dir(), "find_cache.json"), encoding="utf-8") as f:
+            return (json.load(f) or {}).get(key)
+    except (OSError, ValueError):
+        return None
+
+
+def _find_put(key, val):
+    try:
+        with FIND_LOCK:
+            path = os.path.join(data_dir(), "find_cache.json")
+            try:
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f) or {}
+            except (OSError, ValueError):
+                d = {}
+            d.pop(key, None)
+            d[key] = val
+            for k in list(d)[:-30]:
+                d.pop(k, None)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False)
+    except OSError:
+        pass
 
 
 def _clear_stale_stop():
@@ -2999,7 +3035,7 @@ class Api:
             built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0)} for i, e in sf.index().items()]
             cfg = load_cfg()
             user = [{**u, "ok": bool(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
-            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "have": bool(sf.amb_any(k))} for k, e in sf.amb_index().items()]
+            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k))} for k, e in sf.amb_index().items()]
             return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
@@ -3057,7 +3093,7 @@ class Api:
             src = sf.sound_file(sid, load_cfg().get("sound_lib") or [])
             if not src:
                 return {"ok": False, "error": "Файл звука не найден."}
-            if sid in sf.index():
+            if sid in sf.index() or sf.is_stitched(src):
                 f = sf.prepared(src, "whole", 1, 0)
             else:
                 f = sf.prepared(src, cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single", int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
@@ -3090,7 +3126,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def sounds_find(self, text, seconds=0, autogen=True):
+    def sounds_find(self, text, seconds=0, autogen=True, fresh=False):
         """Места со звуками по сценарию (на любом языке): русское описание, фраза, звук из библиотеки или «нужен звук»."""
         text = (text or "").strip()
         if len(text.split()) < 40:
@@ -3098,6 +3134,10 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
+            fkey = _find_key("cues", text, seconds)
+            hit = None if fresh else _find_get(fkey)
+            if hit and hit.get("cues"):
+                return {**hit, "ok": True, "made": 0, "errors": [], "cached": True, "voicer": bool(pipeline.voicer_key(cfg))}
             _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
             cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
@@ -3112,13 +3152,15 @@ class Api:
                             c["sound"] = by[c["id"]]
                     self._register_sounds([u for u in user if u.get("gen")])
                 info.update(made=made, errors=errs)
+            if cues:
+                _find_put(fkey, {"cues": cues})
             return {"ok": True, "cues": cues, **info}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def atmos_find(self, text, seconds=0):
+    def atmos_find(self, text, seconds=0, fresh=False):
         """Участки атмосферы по сценарию: нейросеть делит текст на части и выбирает вид фона (или тишину) для каждой."""
         text = (text or "").strip()
         if len(text.split()) < 60:
@@ -3127,8 +3169,15 @@ class Api:
             sf = self._sfx()
             cfg = load_cfg()
             _clear_stale_stop()
+            fkey = _find_key("atm2", text, seconds)
+            hit = None if fresh else _find_get(fkey)
+            if hit and hit.get("segs"):
+                return {"ok": True, "segs": hit["segs"], "cached": True}
             llm = pipeline.make_llm(cfg)
-            return {"ok": True, "segs": sf.find_atmos(llm, text, float(seconds or 0) or None)}
+            segs = sf.find_atmos(llm, text, float(seconds or 0) or None)
+            if segs:
+                _find_put(fkey, {"segs": segs})
+            return {"ok": True, "segs": segs}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
         except Exception as e:
@@ -3212,7 +3261,7 @@ class Api:
         finally:
             PREVIEW_LOCK.release()
 
-    def color_find_moments(self, text, seconds=0):
+    def color_find_moments(self, text, seconds=0, fresh=False):
         """Драматичные места по сценарию (для кино-полос): список фраз с положением в тексте."""
         text = (text or "").strip()
         if len(text.split()) < 40:
@@ -3220,8 +3269,14 @@ class Api:
         try:
             cfg = load_cfg()
             _clear_stale_stop()
+            fkey = _find_key("moments", text, seconds)
+            hit = None if fresh else _find_get(fkey)
+            if hit and hit.get("moments"):
+                return {"ok": True, "moments": hit["moments"], "cached": True}
             llm = pipeline.make_llm(cfg)
             moments = pipeline.find_moments(llm, text, float(seconds or 0) or None)
+            if moments:
+                _find_put(fkey, {"moments": moments})
             return {"ok": True, "moments": moments}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
