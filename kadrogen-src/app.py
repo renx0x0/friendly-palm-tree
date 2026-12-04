@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p149"
+VERSION = "1.7.1-p150"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3289,6 +3289,85 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
+    # ===== предпросмотр «в сцене»: кусок озвучки вокруг места + звук или фон, как будет в ролике =====
+    def _scene_voice(self, audio, pos, before, length):
+        """Кусок озвучки → (wav-путь, начало окна, момент места внутри окна). Место — по доле текста (примерное, до распознавания слов)."""
+        audio = str(audio or "").strip().strip('"')
+        if not audio or not os.path.isfile(audio):
+            raise ValueError("Для предпросмотра «в сцене» нужна озвучка (mp3): выберите её на шаге «Озвучка и файлы».")
+        total = pipeline.audio_duration(audio)
+        t = max(0.0, min(total, float(pos if pos is not None else 0.5) * total))
+        ws = max(0.0, min(t - before, max(0.0, total - length)))
+        out = os.path.join(data_dir(), "jobs", "_trans_preview", "scene_voice.wav")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        pipeline.run_ffmpeg(["-ss", f"{ws:.2f}", "-t", f"{length:.2f}", "-i", audio, "-ac", "2", "-ar", "44100", out])
+        return out, ws, t - ws, min(length, total - ws)
+
+    def sound_scene_preview(self, cue, audio):
+        """Звук карточки вместе с озвучкой вокруг этого места: громкость, обрезка и тип — как при сборке."""
+        import base64
+        try:
+            sf = self._sfx()
+            cue = cue if isinstance(cue, dict) else {}
+            src = sf.sound_file(cue.get("sound") or "", load_cfg().get("sound_lib") or [])
+            if not src:
+                return {"ok": False, "error": "У этого момента ещё нет звука."}
+            voice, ws, at, ln = self._scene_voice(audio, cue.get("pos"), 5.0, 15.0)
+            trim = sf._trim_of(cue.get("trim"))
+            if trim:
+                f = sf.prepared(src, "whole", 1, 0, trim=trim)
+            elif cue.get("sound") in sf.index() or sf.is_stitched(src):
+                f = sf.prepared(src, "whole", 1, 0)
+            else:
+                k0, n0 = sf.effective_kind(cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single", cue.get("prompt"), cue.get("ru"), int(cue.get("count") or 1))
+                f = sf.prepared(src, k0, n0, float(cue.get("dur") or 4.0))
+            ms = int(round(max(0.0, at - 0.05) * 1000))
+            db = sf.vol_to_db(cue.get("vol", 55))
+            out = os.path.join(data_dir(), "jobs", "_trans_preview", "scene_sound.wav")
+            pipeline.run_ffmpeg(["-i", voice, "-i", f, "-filter_complex",
+                                 f"[1:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume={db:.1f}dB[s];[0:a][s]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]",
+                                 "-map", "[o]", "-ar", "44100", out])
+            with open(out, "rb") as fh:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "start": round(ws, 1), "at": round(at, 1)}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_scene_preview(self, seg, atm, audio):
+        """Фон участка вместе с озвучкой: громкость и приглушение под диктора — как при сборке (место по тексту примерное)."""
+        import base64
+        try:
+            sf = self._sfx()
+            seg = seg if isinstance(seg, dict) else {}
+            atm = atm if isinstance(atm, dict) else {}
+            kind = seg.get("kind") or ""
+            if not kind:
+                return {"ok": False, "error": "У этого участка нет фона."}
+            bed = sf.amb_any(kind)
+            if not bed:
+                cfg = load_cfg()
+                if not pipeline.voicer_key(cfg):
+                    return {"ok": False, "error": "Этого фона нет в библиотеке: его делает Voicer (нужен ключ в настройках)."}
+                _clear_stale_stop()
+                bed = pipeline.gen_ambience(cfg, kind)
+            voice, ws, at, ln = self._scene_voice(audio, seg.get("pos"), 2.0, 15.0)
+            db = sf.atm_gain_db(float(atm.get("vol", 50)), kind)
+            duck = atm.get("duck", True) is not False
+            dk = max(3.0, min(10.5, float(atm.get("duck_db") or 6.0)))
+            ratio = 1.0 / (1.0 - dk / 12.0)
+            fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln + 0.5:.2f},afade=t=in:d=1.0,volume={db:.1f}dB[b];"
+                  + (f"[0:a]asplit=2[v][sc];[b][sc]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[v][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
+                     if duck else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
+            out = os.path.join(data_dir(), "jobs", "_trans_preview", "scene_atm.wav")
+            pipeline.run_ffmpeg(["-i", voice, "-stream_loop", "-1", "-i", bed, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])
+            with open(out, "rb") as fh:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "start": round(ws, 1)}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
     def _register_sounds(self, entries):
         cfg = load_cfg()
         lib = list(cfg.get("sound_lib") or [])
@@ -3315,13 +3394,14 @@ class Api:
             lib = self._register_sounds(res)
             for r in res:
                 r["wave"] = self._wave_of(r.get("file"))
-            return {"ok": True, "sounds": res, "user": lib, "cue": new_cue}
+            best = max(res, key=lambda r: pipeline._variant_score(r, cue))["id"] if len(res) > 1 else (res[0]["id"] if res else "")
+            return {"ok": True, "sounds": res, "user": lib, "cue": new_cue, "best": best}
         except pipeline.VoicerError as e:
             return {"ok": False, "error": str(e)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def sounds_find(self, text, seconds=0, autogen=True, fresh=False):
+    def sounds_find(self, text, seconds=0, autogen=True, fresh=False, density=3):
         """Места со звуками по сценарию (на любом языке): русское описание, фраза, звук из библиотеки или «нужен звук»."""
         text = (text or "").strip()
         if len(text.split()) < 40:
@@ -3329,13 +3409,13 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
-            fkey = _find_key("cues2", text, seconds)
+            fkey = _find_key(f"cues2d{int(density or 3)}", text, seconds)
             hit = None if fresh else _find_get(fkey)
             if hit and hit.get("cues"):
                 return {**hit, "ok": True, "made": 0, "errors": [], "cached": True, "voicer": bool(pipeline.voicer_key(cfg))}
             _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
-            cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
+            cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [], density=int(density or 3))
             info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
             if autogen and cues and info["voicer"]:  # недостающие звуки сразу делаем в Voicer (по одному варианту)
                 st = sf.settings({"cues": cues})

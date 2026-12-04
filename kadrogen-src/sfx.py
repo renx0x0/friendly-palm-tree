@@ -450,7 +450,7 @@ def settings(raw):
             vol = 55.0
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
                      "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(60.0, float(c.get("dur") or 3.0))),
-                     "trim": _trim_of(c.get("trim")), "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
+                     "trim": _trim_of(c.get("trim")), "etype": effective_kind(kind, c.get("prompt"), c.get("ru"), c.get("count") or 1)[0] if kind in ("auto", "loop") else kind, "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
                      "on": c.get("on", True) is not False, "key": c.get("key", True) is not False})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
     try:
@@ -472,7 +472,11 @@ def settings(raw):
         av = max(0.0, min(100.0, float(a.get("vol", 50))))
     except (TypeError, ValueError):
         av = 50.0
-    return {"on": v.get("on", True) is not False, "cues": cues,
+    try:
+        dens = max(1, min(5, int(v.get("density") or 3)))
+    except (TypeError, ValueError):
+        dens = 3
+    return {"on": v.get("on", True) is not False, "density": dens, "cues": cues,
             "gfx": {"on": bool(g.get("on")), "ovl": g.get("ovl", True) is not False, "bars": g.get("bars", True) is not False, "vol": gv},
             "atm": {"on": bool(a.get("on")), "vol": av, "segs": segs, "duck": a.get("duck", True) is not False, "duck_db": _duck_of(a.get("duck_db"))}}
 
@@ -564,13 +568,16 @@ def _imp_of(v):
         return 2
 
 
-def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
+def find_cues(llm, text, duration_s=None, user_lib=None, limit=None, density=3):
     """Места со звуками по тексту озвучки → [{"text","trigger","ru","kind","count","dur","sound","prompt","pos"}]. Работает на любом языке сценария."""
     text = (text or "").strip()
     words = len(text.split())
     if words < 40:
         return []
     n = limit or max(3, min(max(12, int((duration_s or 0) / 300)), int(round((duration_s / 90.0) if duration_s else words / 220.0))))
+    mult = {1: 0.4, 2: 0.7, 3: 1.0, 4: 1.5, 5: 2.2}.get(int(density or 3), 1.0)  # «Сколько звуков»: минимум … максимум
+    if not limit:
+        n = max(2, int(round(n * mult)))
     cat = [f"{ids[0]}… ({ru}; варианты: {', '.join(ids)})" for _k, ru, ids in story_catalog()]
     for u in (user_lib or [])[:40]:
         cat.append(f"{u['id']} — {u.get('ru') or u.get('name') or 'свой звук'} (мой звук)")
@@ -626,13 +633,15 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
         for i, o in enumerate(out):
             o["id"] = f"c{i + 1}"
     # главные: значимость 3, но не больше одного на ~10 минут (и не меньше 3); если нейросеть тройки не расставила — равномерно четверть списка
-    cap = max(3, int((duration_s or 0) / 600) + 2) if duration_s else max(3, len(out) // 3)
+    cap = max(2, int(round((max(3, int((duration_s or 0) / 600) + 2) if duration_s else max(3, len(out) // 3)) * mult)))
     keys = [i for i, o in enumerate(out) if o["imp"] >= 3]
     if not keys and out:
         keys = [int(i * len(out) / max(1, len(out) // 4 or 1)) for i in range(max(1, len(out) // 4 or 1))]
     if len(keys) > cap:
         keys = [keys[int(i * len(keys) / cap)] for i in range(cap)]
-    need = min(len(out), max(3, int((duration_s or 0) / 900) + 1))  # главных не меньше трёх (и по одному на ~15 минут)
+    need = min(len(out), max(2 if mult < 1 else 3, int(((duration_s or 0) / 900 + 1) * mult)))  # главных не меньше двух-трёх (и по одному на ~15 минут)
+    if int(density or 3) >= 5:  # «Максимум»: все найденные считаются главными
+        keys = list(range(len(out)))
     if len(keys) < need:
         free = [i for i in range(len(out)) if i not in set(keys)]
         step = max(1, len(free) // max(1, need - len(keys)))
