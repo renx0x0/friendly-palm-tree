@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p125"
+VERSION = "1.7.1-p126"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3032,10 +3032,11 @@ class Api:
         """Встроенные звуки (по видам) и «Мои звуки» — для окна библиотеки и подбора вариантов."""
         try:
             sf = self._sfx()
-            built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0)} for i, e in sf.index().items()]
+            built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0), "wave": e.get("wave") or [], "group": self.SND_GROUP.get(e["kind"], "action")}
+                     for i, e in sf.index().items()]
             cfg = load_cfg()
-            user = [{**u, "ok": bool(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
-            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k))} for k, e in sf.amb_index().items()]
+            user = [{**u, "ok": bool(sf.user_sound_path(u)), "wave": self._wave_of(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
+            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or [], "dur": e.get("dur", 0)} for k, e in sf.amb_index().items()]
             return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
@@ -3059,6 +3060,17 @@ class Api:
             return {"ok": True, "sound": u, "user": lib}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
+
+    def sound_keep(self, sid):
+        """Звук, сделанный для ролика, → «Мои звуки» (для других роликов)."""
+        cfg = load_cfg()
+        lib = list(cfg.get("sound_lib") or [])
+        for u in lib:
+            if u.get("id") == sid:
+                u["gen"] = False
+        cfg["sound_lib"] = lib
+        save_cfg(cfg)
+        return {"ok": True, "user": lib}
 
     def sound_remove(self, sid):
         cfg = load_cfg()
@@ -3084,6 +3096,53 @@ class Api:
         save_cfg(cfg)
         return {"ok": True, "user": cfg.get("sound_lib") or []}
 
+    # категории библиотеки звуков (окно «Библиотека звуков»)
+    SND_GROUP = {"draw": "gfx", "mapdot": "gfx", "pop": "gfx", "scan": "gfx", "swoosh": "gfx", "tick": "gfx", "whoosh": "gfx",
+                 "wind": "nature", "drip": "nature", "splash": "nature", "flap": "nature", "fire": "nature", "crack": "nature", "rumble": "nature",
+                 "paper": "action", "tape": "action", "type": "action", "hit": "action", "swell": "action", "ding": "signal"}
+
+    def _wave_of(self, path, n=44):
+        """Волна для рисования (столбики 0…100); считается один раз на файл и кэшируется."""
+        if not path or not os.path.isfile(path):
+            return []
+        try:
+            st = os.stat(path)
+            key = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{n}"
+            cp = os.path.join(data_dir(), "sounds_wave.json")
+            try:
+                with open(cp, encoding="utf-8") as f:
+                    cache = json.load(f) or {}
+            except (OSError, ValueError):
+                cache = {}
+            if key in cache:
+                return cache[key]
+            w = self._sfx().wave(path, n)
+            cache[key] = w
+            if len(cache) > 400:
+                cache = dict(list(cache.items())[-300:])
+            with open(cp, "w", encoding="utf-8") as f:
+                json.dump(cache, f)
+            return w
+        except Exception:
+            return []
+
+    def sound_info(self, sid, cue=None):
+        """Окно «Звук для момента»: полная волна файла, длина и границы обрезки (автоматические или заданные вручную)."""
+        try:
+            sf = self._sfx()
+            cue = cue if isinstance(cue, dict) else {}
+            src = sf.sound_file(sid, load_cfg().get("sound_lib") or [])
+            if not src:
+                return {"ok": False, "error": "Файл звука не найден."}
+            total = sf.duration(src)
+            kind = "whole" if (sid in sf.index() or sf.is_stitched(src)) else (cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single")
+            tmp = os.path.join(data_dir(), "jobs", "_trans_preview", "sound_info.wav")
+            os.makedirs(os.path.dirname(tmp), exist_ok=True)
+            auto = sf.prepare(src, tmp, kind, int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
+            return {"ok": True, "dur": round(total, 3), "wave": self._wave_of(src, 110), "start": auto["start"], "end": auto["end"], "auto": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
     def sound_preview(self, sid, cue=None):
         """Звук так, как он прозвучит в ролике (после обрезки), — для кнопки ▶. Отдаётся wav в base64."""
         import base64
@@ -3093,7 +3152,10 @@ class Api:
             src = sf.sound_file(sid, load_cfg().get("sound_lib") or [])
             if not src:
                 return {"ok": False, "error": "Файл звука не найден."}
-            if sid in sf.index() or sf.is_stitched(src):
+            trim = sf._trim_of(cue.get("trim"))
+            if trim:
+                f = sf.prepared(src, "whole", 1, 0, trim=trim)
+            elif sid in sf.index() or sf.is_stitched(src):
                 f = sf.prepared(src, "whole", 1, 0)
             else:
                 f = sf.prepared(src, cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single", int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
@@ -3120,6 +3182,8 @@ class Api:
             cfg = load_cfg()
             res = pipeline.gen_sound(cfg, cue if isinstance(cue, dict) else {}, max(1, min(4, int(n or 1))), str(nonce or ""))
             lib = self._register_sounds(res)
+            for r in res:
+                r["wave"] = self._wave_of(r.get("file"))
             return {"ok": True, "sounds": res, "user": lib}
         except pipeline.VoicerError as e:
             return {"ok": False, "error": str(e)}

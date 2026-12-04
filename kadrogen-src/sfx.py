@@ -188,12 +188,32 @@ def _peak_db(path):
     return float(m.group(1)) if m else -3.0
 
 
-def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0):
+def wave(path, n=44):
+    """Форма звука для рисования волны: n столбиков 0…100 (громкость по участкам, самый громкий = 100)."""
+    env = envelope(path)
+    if not env:
+        return []
+    lin = [10 ** (max(-70.0, e) / 20.0) for e in env]
+    n = max(8, int(n))
+    step = len(lin) / float(n)
+    bars = [max(lin[int(i * step):max(int(i * step) + 1, int((i + 1) * step))]) for i in range(n)]
+    top = max(bars) or 1.0
+    return [max(6, int(round(100 * (b / top) ** 0.6))) for b in bars]
+
+
+def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
     """Звук → готовый кусок для сведения: тишина и хвост обрезаны, затухание на стыках, пик выровнен.
     kind: single — первое событие (книга, дверь); repeat — count событий подряд (шаги); loop — ровный кусок dur секунд (дождь, ветер);
     whole — как есть (короткие звуки библиотеки). Возвращает {"start","end","len"} в секундах исходного файла."""
     total = duration(src)
-    if kind == "whole" or total <= 0:
+    try:
+        tr = (float(trim[0]), float(trim[1])) if trim and len(trim) == 2 else None
+    except (TypeError, ValueError):
+        tr = None
+    if tr and total > 0 and 0 <= tr[0] < tr[1] <= total + 0.05:  # границы подвинул сам пользователь
+        t0, t1 = tr[0], min(tr[1], total)
+        fi, fo = 0.01, min(0.12, max(0.02, (t1 - t0) * 0.1))
+    elif kind == "whole" or total <= 0:
         t0, t1, fi, fo = 0.0, total, 0.005, min(0.12, max(0.02, total * 0.1))
     else:
         env = envelope(src)
@@ -206,7 +226,7 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0):
                 k = min(max(1, int(count)), len(ons)) if kind == "repeat" else 1
                 t0 = max(0.0, ons[0] - 0.02)
                 nxt = ons[k] - 0.03 if k < len(ons) else total
-                t1 = _event_end(env, ons[k - 1], nxt)
+                t1 = _event_end(env, ons[k - 1], nxt, max_len=max(0.6, min(6.0, float(dur) if dur else 2.5)))
                 fi, fo = 0.01, 0.08
         else:
             d = max(1.0, min(float(dur) or 6.0, total - 0.5))
@@ -235,15 +255,15 @@ def is_stitched(src):
     return bool(re.search(r"_\d+s\.wav$", str(src or "")))
 
 
-def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None):
+def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None, trim=None):
     """prepare() с кэшем: тот же файл с теми же настройками второй раз не режется."""
     d = cache_dir or os.path.join(DATA, "sfx_cache")
     os.makedirs(d, exist_ok=True)
     st = os.stat(src)
-    key = hashlib.sha1(f"{os.path.abspath(src)}|{st.st_size}|{int(st.st_mtime)}|{kind}|{int(count)}|{round(float(dur), 1)}|v1".encode()).hexdigest()[:14]
+    key = hashlib.sha1(f"{os.path.abspath(src)}|{st.st_size}|{int(st.st_mtime)}|{kind}|{int(count)}|{round(float(dur), 1)}|{list(trim) if trim else ''}|v1".encode()).hexdigest()[:14]
     out = os.path.join(d, key + ".wav")
     if not (os.path.isfile(out) and os.path.getsize(out) > 200):
-        prepare(src, out, kind, count, dur)
+        prepare(src, out, kind, count, dur, trim=trim)
         try:  # кэш не растёт бесконечно: оставляем 200 последних
             old = sorted((os.path.join(d, x) for x in os.listdir(d) if x.endswith(".wav")), key=os.path.getmtime)
             for x in old[:-200]:
@@ -276,6 +296,14 @@ def infer_count(*texts):
     return 0
 
 
+def _trim_of(v):
+    try:
+        a, b = float(v[0]), float(v[1])
+        return [round(a, 3), round(b, 3)] if 0 <= a < b <= 600 else None
+    except (TypeError, ValueError, IndexError, KeyError):
+        return None
+
+
 def settings(raw):
     """Настройки звуков: {"on", "cues": [...], "gfx": {"on","ovl","bars","vol"}}."""
     v = raw if isinstance(raw, dict) else {}
@@ -298,7 +326,7 @@ def settings(raw):
             vol = 55.0
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
                      "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(20.0, float(c.get("dur") or 3.0))),
-                     "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
+                     "trim": _trim_of(c.get("trim")), "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
                      "on": c.get("on", True) is not False})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
     try:
@@ -418,10 +446,12 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
             continue
         entry = index().get(c["sound"])
         try:
-            if entry or is_stitched(src):  # звуки библиотеки и собранные нами удары уже короткие и чистые
+            if c.get("trim"):  # границы выставлены вручную
+                f = prepared(src, "whole", 1, 0, cache_dir, trim=c["trim"])
+            elif entry or is_stitched(src):  # звуки библиотеки и собранные нами удары уже короткие и чистые
                 f = prepared(src, "whole", 1, 0, cache_dir)
             else:
-                f = prepared(src, c["kind"], c["count"], c["dur"], cache_dir)
+                f = prepared(src, c["kind"], c["count"], c["dur"], cache_dir, trim=c.get("trim"))
         except Exception as e:
             miss += 1
             log(f"звуки: «{c['ru']}» не подготовился ({str(e)[:120]}) — пропускаю")
