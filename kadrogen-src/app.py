@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p143"
+VERSION = "1.7.1-p144"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3226,7 +3226,14 @@ class Api:
             tmp = os.path.join(data_dir(), "jobs", "_trans_preview", "sound_info.wav")
             os.makedirs(os.path.dirname(tmp), exist_ok=True)
             auto = sf.prepare(src, tmp, kind, int(cue.get("count") or 1), float(cue.get("dur") or 4.0))
-            return {"ok": True, "dur": round(total, 3), "wave": self._wave_of(src, 110), "start": auto["start"], "end": auto["end"], "auto": True}
+            # весь звук целиком (до 45 с) для прослушивания с любого места: моно, 22 кГц, громкость выровнена
+            import base64
+            lis = os.path.join(data_dir(), "jobs", "_trans_preview", "sound_listen.wav")
+            gain = max(-10.0, min(30.0, -3.0 - sf._peak_db(src)))
+            pipeline.run_ffmpeg(["-i", src, "-t", "45", "-ac", "1", "-ar", "22050", "-af", f"volume={gain:.1f}dB", lis])
+            with open(lis, "rb") as f:
+                uri = "data:audio/wav;base64," + base64.b64encode(f.read()).decode()
+            return {"ok": True, "dur": round(total, 3), "wave": self._wave_of(src, 110), "start": auto["start"], "end": auto["end"], "auto": True, "uri": uri}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 

@@ -1619,7 +1619,7 @@
   </div>
   <div class="swrow" style="align-items:baseline;gap:10px"><b style="font-size:14px" id="snm_vt"></b><span class="swlab2" id="snm_vs"></span></div>
   <div class="swvars" id="snm_vars"></div>
-  <div class="swtrim"><div class="swtrh"><b id="snm_tt"></b><span id="snm_ti"></span></div><div class="swtrk" id="snm_trk"></div><div class="swlab2" id="snm_th"></div></div>
+  <div class="swtrim"><div class="swtrh"><button type="button" class="snround" id="snm_tplay" aria-label="Прослушать выбранный кусок">▶</button><b id="snm_tt"></b><span id="snm_ti"></span></div><div class="swtrk" id="snm_trk"></div><div class="swlab2" id="snm_th"></div></div>
   <div class="swrow" style="gap:12px;align-items:center"><label class="swck"><input type="checkbox" id="snm_keep" checked><span id="snm_kt"></span></label><a class="lk" id="snm_rm" style="font-size:12.5px"></a><span style="flex:1"></span><button type="button" class="swb swbig" id="snm_cancel"></button><button type="button" class="swb swp swbig" id="snm_done"></button></div>
 </div></div>
 <div id="hero_dlg"><div class="box"><h3 id="hd_t"></h3><div class="note" id="hd_n"></div><div class="note" id="hd_cnt"></div>
@@ -4891,6 +4891,7 @@ function snCopy(text) {
 // единый плеер для кнопок ▶: пока звук играет, кнопка показывает «пауза» и повторное нажатие останавливает
 let AUDEL = null, AUDBTN = null;
 function audStop() {
+  try { if (typeof snSrcStop === 'function') snSrcStop(); } catch (e) {}
   try { if (AUDEL) AUDEL.pause(); } catch (e) {}
   if (AUDBTN) { AUDBTN.textContent = AUDBTN.dataset.ico || '▶'; AUDBTN.classList.remove('playing'); AUDBTN.setAttribute('aria-label', AUDBTN.dataset.lab || ''); }
   AUDEL = null; AUDBTN = null;
@@ -5140,7 +5141,28 @@ async function snTrimLoad(force) {
   if (!force && SNTR && SNTR.id === c.sound) return;
   const id = c.sound, r = await pywebview.api.sound_info(id, c);
   if (!r || !r.ok || SNW.cues[SNEDIT] !== c || c.sound !== id) return;
-  SNTR = {id, dur: r.dur, wave: r.wave, start: c.trim ? c.trim[0] : r.start, end: c.trim ? c.trim[1] : r.end, auto: !c.trim, a0: r.start, a1: r.end}; snTrimRender();
+  snSrcStop(); SNTR = {id, dur: r.dur, wave: r.wave, uri: r.uri, start: c.trim ? c.trim[0] : r.start, end: c.trim ? c.trim[1] : r.end, auto: !c.trim, a0: r.start, a1: r.end}; snTrimRender();
+}
+// прослушивание исходного звука с любого места: полоска движется, клик по волне — играть отсюда
+let SNSRC = null;
+function snSrcStop() {
+  if (SNSRC) { try { SNSRC.au.pause(); } catch (e) {} cancelAnimationFrame(SNSRC.raf); SNSRC = null; }
+  const ph = $('snm_ph'); if (ph) ph.style.display = 'none';
+  const b = $('snm_tplay'); if (b) { b.textContent = '▶'; b.classList.remove('playing'); }
+}
+function snSrcPlay(from, to) {
+  if (!SNTR || !SNTR.uri) return; audStop(); snSrcStop();
+  const au = new Audio(SNTR.uri), T = SNTR; au.volume = 0.9; SNSRC = {au, raf: 0, to: to || T.dur};
+  const b = $('snm_tplay'); if (b) { b.textContent = '❚❚'; b.classList.add('playing'); }
+  const tick = () => {
+    if (!SNSRC || SNSRC.au !== au) return;
+    const ph = $('snm_ph'), t = au.currentTime; if (ph) { ph.style.display = ''; ph.style.left = (t / T.dur * 100) + '%'; }
+    if (au.ended || t >= SNSRC.to - 0.02) { snSrcStop(); return; }
+    SNSRC.raf = requestAnimationFrame(tick);
+  };
+  au.onended = () => snSrcStop(); au.onerror = () => snSrcStop();
+  au.addEventListener('loadedmetadata', () => { try { au.currentTime = Math.max(0, Math.min(from || 0, T.dur - 0.05)); } catch (e) {} });
+  au.play().then(() => { try { if (Math.abs(au.currentTime - (from || 0)) > 0.3) au.currentTime = from || 0; } catch (e) {} SNSRC.raf = requestAnimationFrame(tick); }).catch(() => snSrcStop());
 }
 function snTrimRender() {
   const box = $('snm_trk').parentNode, c = SNW.cues[SNEDIT];
@@ -5149,7 +5171,9 @@ function snTrimRender() {
   if (!SNTR) { $('snm_ti').textContent = ''; $('snm_trk').innerHTML = ''; $('snm_th').textContent = pt('Выберите звук — здесь покажется его форма и обрезка.', 'Pick a sound to see its waveform.'); return; }
   const T = SNTR, f = x => (Math.round(x * 100) / 100).toString().replace('.', ','), s = T.start / T.dur * 100, e = T.end / T.dur * 100;
   $('snm_ti').textContent = pt(`от ${f(T.start)} с до ${f(T.end)} с · затухание 0,1 с · ${T.auto ? 'автоматически' : 'вручную'}`, `${f(T.start)}–${f(T.end)} s · fade 0.1 s · ${T.auto ? 'auto' : 'manual'}`);
-  $('snm_trk').innerHTML = swBars(T.wave, 34, '#b794f4') + `<span class="shade" style="left:0;width:${s}%"></span><span class="shade" style="left:${e}%;right:0"></span><span class="hnd" data-h="s" style="left:${s}%"></span><span class="hnd" data-h="e" style="left:${e}%"></span>`;
+  $('snm_trk').innerHTML = swBars(T.wave, 34, '#b794f4') + `<span class="shade" style="left:0;width:${s}%"></span><span class="shade" style="left:${e}%;right:0"></span><span class="hnd" data-h="s" style="left:${s}%"></span><span class="hnd" data-h="e" style="left:${e}%"></span><span class="ph" id="snm_ph" style="display:none"></span>`;
+  $('snm_tplay').onclick = () => { if (SNSRC) snSrcStop(); else snSrcPlay(T.start, T.end); };
+  $('snm_trk').onclick = ev => { if (ev.target.classList && ev.target.classList.contains('hnd')) return; const r = $('snm_trk').getBoundingClientRect(); snSrcPlay(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * T.dur, null); };
   $('snm_th').innerHTML = pt('Тишину и хвост программа обрезает сама; границы можно подвинуть.', 'Silence and tail are trimmed automatically; drag the edges.') + (T.auto ? '' : ` <a class="lk" id="snm_tauto">${pt('вернуть автоматически', 'back to auto')}</a>`);
   const au = $('snm_tauto'); if (au) au.onclick = () => { c.trim = null; SNTR.start = SNTR.a0; SNTR.end = SNTR.a1; SNTR.auto = true; snTrimRender(); };
   $('snm_trk').querySelectorAll('.hnd').forEach(h => h.onpointerdown = ev => {
@@ -5185,9 +5209,9 @@ async function snGenerate(n) {
   }
 }
 function snMakeRead() { const c = SNW.cues[SNEDIT]; c.prompt = $('snm_p').value.trim(); c.kind = $('snm_k').value; c.count = Math.max(1, Math.min(30, +$('snm_n').value || 1)); c.dur = Math.max(0.5, Math.min(60, +c.dur || 4)); return c; }
-function snMakeCancel() { try { if (SNAUD) SNAUD.pause(); } catch (e) {} if (SNSNAP && SNW.cues[SNEDIT]) { SNW.cues[SNEDIT] = JSON.parse(SNSNAP); } $('sn_make').classList.remove('show'); snRenderCues(); }
+function snMakeCancel() { snSrcStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} if (SNSNAP && SNW.cues[SNEDIT]) { SNW.cues[SNEDIT] = JSON.parse(SNSNAP); } $('sn_make').classList.remove('show'); snRenderCues(); }
 async function snMakeDone() {
-  const c = snMakeRead(); if (!c.sound) return; try { if (SNAUD) SNAUD.pause(); } catch (e) {}
+  const c = snMakeRead(); if (!c.sound) return; snSrcStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {}
   const vs = SNGEN[c.id] || [];
   try {
     if ($('snm_keep').checked) { if (vs.some(v => v.id === c.sound)) { const r = await pywebview.api.sound_keep(c.sound); if (r && r.ok && r.user) SLIB.user = r.user; } }
