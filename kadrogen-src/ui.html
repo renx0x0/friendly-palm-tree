@@ -5276,7 +5276,9 @@ function snMakeFill() {
   $('snm_vars').innerHTML = cards.length ? cards.map(x => { const b = SLIB.builtin.find(z => z.id === x.id), u = SLIB.user.find(z => z.id === x.id); const d = x.dur || (b && b.dur) || (u && u.dur) || 0; const col = SW_COL.video;
       return `<div class="swvar${c.sound === x.id ? ' sel' : ''}" data-snvc="${esc(x.id)}"><div class="hd"><button type="button" class="snround" data-snvp="${esc(x.id)}" aria-label="${pt('Прослушать', 'Play')}">▶</button><b>${esc(x.name)}</b><span style="flex:1"></span>${c.sound === x.id ? `<span class="ck">✓ ${pt('выбран', 'chosen')}</span>` : `<span class="du">${d ? swDur(d) : ''}</span>`}</div>${swBars(x.wave && x.wave.length ? x.wave : snWaveOf(x.id), 34, col)}</div>`; }).join('')
     : `<div class="swvar empty">${pt('Звука пока нет — «Сделать 3 варианта», перетащите файл или выберите из библиотеки', 'No sound yet')}</div>`;
-  $('snm_vars').querySelectorAll('[data-snvp]').forEach(b => b.onclick = e => { e.stopPropagation(); snPlay(b.dataset.snvp, c, b); });
+  $('snm_vars').querySelectorAll('[data-snvp]').forEach(b => b.onclick = e => { e.stopPropagation();
+    if (SNTR && SNTR.uri && SNTR.id === b.dataset.snvp) { if (SNSRC && SNSRC.btn === b) snSrcStop(); else snSrcPlay(SNTR.start, SNTR.end, b); return; }  // выбранный звук: на дорожке «Обрезка» бежит полоска
+    snSrcStop(); snPlay(b.dataset.snvp, c, b); });
   $('snm_vars').querySelectorAll('[data-snvc]').forEach(el => el.onclick = () => { if (c.sound !== el.dataset.snvc) { c.sound = el.dataset.snvc; c.trim = null; snRenderCues(); snMakeFill(); snTrimLoad(true); } });
   $('snm_kt').textContent = pt('Сохранить в «Мои звуки», чтобы использовать в других роликах', 'Save to “My sounds” to reuse in other videos'); $('snm_rm').textContent = pt('Убрать момент', 'Remove moment');
   $('snm_cancel').textContent = pt('Отмена', 'Cancel'); $('snm_done').textContent = pt('Использовать этот звук', 'Use this sound'); $('snm_done').disabled = !c.sound;
@@ -5292,13 +5294,14 @@ async function snTrimLoad(force) {
 // прослушивание исходного звука с любого места: полоска движется, клик по волне — играть отсюда
 let SNSRC = null;
 function snSrcStop() {
-  if (SNSRC) { try { SNSRC.au.pause(); } catch (e) {} cancelAnimationFrame(SNSRC.raf); SNSRC = null; }
+  if (SNSRC) { try { SNSRC.au.pause(); } catch (e) {} cancelAnimationFrame(SNSRC.raf); const cb = SNSRC.btn; SNSRC = null; if (cb) { cb.textContent = '▶'; cb.classList.remove('playing'); cb.setAttribute('aria-label', 'Прослушать'); } }
   const ph = $('snm_ph'); if (ph) ph.style.display = 'none';
   const b = $('snm_tplay'); if (b) { b.textContent = '▶'; b.classList.remove('playing'); }
 }
-function snSrcPlay(from, to) {
+function snSrcPlay(from, to, btn) {
   if (!SNTR || !SNTR.uri) return; audStop(); snSrcStop();
-  const au = new Audio(SNTR.uri), T = SNTR; au.volume = 0.9; SNSRC = {au, raf: 0, to: to || T.dur};
+  const au = new Audio(SNTR.uri), T = SNTR; au.volume = 0.9; SNSRC = {au, raf: 0, to: to || T.dur, btn: btn || null};
+  if (btn) { btn.textContent = '❚❚'; btn.classList.add('playing'); btn.setAttribute('aria-label', 'Пауза'); }
   const b = $('snm_tplay'); if (b) { b.textContent = '❚❚'; b.classList.add('playing'); }
   const tick = () => {
     if (!SNSRC || SNSRC.au !== au) return;
