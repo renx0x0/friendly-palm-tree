@@ -1401,8 +1401,8 @@
   .swkey { font-size:12.5px; color:#7fd6a8; display:flex; align-items:center; gap:6px; } .swkey i { width:8px; height:8px; border-radius:50%; background:currentColor; display:block; } .swkey.no { color:#f0c674; }
   .swol { margin:0; padding-left:18px; color:var(--ink2); font-size:13px; line-height:1.6; }
   .swR .sndz { height:84px; cursor:pointer; }
-  .swvars { display:flex; gap:10px; flex-wrap:wrap; } .swvar { flex:1 1 22%; min-width:190px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); display:flex; flex-direction:column; gap:8px; cursor:pointer; } .swvar.sel { border:2px solid var(--acc); padding:11px; background:var(--bg3); }
-  .swvar .hd { display:flex; align-items:center; gap:10px; } .swvar .hd b { font-size:13px; } .swvar .hd .du { font-size:12px; color:var(--ink2); } .swvar .swv { height:34px; } .swvar.empty { align-items:center; justify-content:center; color:var(--ink2); font-size:13px; min-height:84px; cursor:default; border-style:dashed; }
+  .swvars { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; } .swvar { min-width:0; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); display:flex; flex-direction:column; gap:8px; cursor:pointer; } .swvar.sel { border:2px solid var(--acc); padding:11px; background:var(--bg3); }
+  .swvar .hd { display:flex; align-items:center; gap:10px; } .swvar .hd b { font-size:13px; white-space:nowrap; } .swvar .hd .du { font-size:12px; color:var(--ink2); } .swvar .hd .ck { font-size:11.5px; font-weight:700; color:var(--acc); white-space:nowrap; } .swvar .swv { height:34px; } .swvar.empty { align-items:center; justify-content:center; color:var(--ink2); font-size:13px; min-height:84px; cursor:default; border-style:dashed; }
   .swtrim { padding:12px 14px; border-radius:12px; background:var(--bg2); border:1px solid var(--line); display:flex; flex-direction:column; gap:8px; } .swtrh { display:flex; justify-content:space-between; gap:12px; font-size:13px; } .swtrh b { font-weight:600; } .swtrh span { color:var(--ink2); text-align:right; }
   .swtrk { position:relative; height:44px; border-radius:8px; background:var(--bg3); overflow:hidden; display:flex; align-items:center; padding:0 6px; touch-action:none; user-select:none; } .swtrk .swv { width:100%; height:34px; justify-content:space-between; } .swtrk .shade { position:absolute; top:0; bottom:0; background:rgba(0,0,0,.55); pointer-events:none; } .swtrk .hnd { position:absolute; top:0; bottom:0; width:11px; margin-left:-5px; cursor:ew-resize; } .swtrk .hnd::after { content:""; position:absolute; left:4px; top:0; bottom:0; width:3px; background:#fff; border-radius:1px; }
   .swtrh { justify-content:flex-start !important; align-items:center; gap:10px !important; } .swtrh b { margin:0 !important; } .swtrh > span { margin-left:auto; }
@@ -4968,7 +4968,7 @@ async function snPlayAll() {
   SNPLAYING = ''; snRenderCues();
 }
 const ST_T = {single: ['Один звук', 'Single', '#e0a050', '#2e2314', '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'], repeat: ['Несколько подряд', 'Several', '#5b8def', '#16233a', '<path d="M4 12h3M10 12h3M16 12h3"/>'], loop: ['Протяжённый', 'Long', '#5fcf9a', '#14291f', '<path d="M3 12c3-6 5-6 6 0s3 6 6 0 3-6 6 0"/>']};
-let SNOPT = false, SNMAKING = null;
+let SNOPT = false, SNMAKING = null, SNQUICK = '';
 const snEt = c => (c.kind && c.kind !== 'auto' ? c.kind : c.etype) || 'single';
 function snCardHtml(c, i) {
   const src = snSrc(c), need = src === 'need', et = snEt(c), T = ST_T[et] || ST_T.single;
@@ -4982,7 +4982,7 @@ function snCardHtml(c, i) {
     + `<button type="button" class="jdx" style="width:28px;height:28px" aria-label="${pt('Настроить', 'Edit')}" data-snset="${i}">⚙</button></div>`
     + `<div class="tr">${need ? '' : `<button type="button" class="snround" data-snpl="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>`}`
     + `<div class="nm"><b${need ? ' style="color:#f0c674"' : ''}>${need ? pt('Звука пока нет', 'No sound yet') : esc(snName(c))}</b><span>${badge}</span></div>`
-    + (need ? `<span style="flex:1"></span><button type="button" class="primary snbtn" data-snmk="${i}">${pt('Сделать звук…', 'Make a sound…')}</button>`
+    + (need ? `<span style="flex:1"></span><button type="button" class="primary snbtn" data-snmk="${i}"${SNQUICK ? ' disabled' : ''}>${SNQUICK === c.id ? pt('Делаю…', 'Making…') : SLIB.voicer ? pt('Сделать звук', 'Make a sound') : pt('Сделать звук…', 'Make a sound…')}</button>`
       : `<span class="wv">${swBars(wv, 20, T[2])}</span><input type="range" min="0" max="100" step="5" value="${c.vol}" data-snvol="${i}" title="${pt('громкость', 'volume')}"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}"${audioPath ? '' : ' disabled title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>▶ ${pt('в сцене', 'in scene')}</button>`)
     + `</div></div></div>`;
 }
@@ -5016,7 +5016,8 @@ function snRenderCues() {
     host.querySelectorAll('[data-snvol]').forEach(x => x.oninput = () => { SNW.cues[+x.dataset.snvol].vol = +x.value; });
     host.querySelectorAll('[data-snpl]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snpl]; snPlay(c.sound, c, x); });
     host.querySelectorAll('[data-snre]').forEach(x => x.onclick = () => snAnother(+x.dataset.snre));
-    host.querySelectorAll('[data-snmk],[data-snset]').forEach(x => x.onclick = () => openSnMake(+(x.dataset.snmk ?? x.dataset.snset)));
+    host.querySelectorAll('[data-snset]').forEach(x => x.onclick = () => openSnMake(+x.dataset.snset));
+    host.querySelectorAll('[data-snmk]').forEach(x => x.onclick = () => snQuickMake(+x.dataset.snmk));
     host.querySelectorAll('[data-snsc]').forEach(x => x.onclick = async () => {
       if (AUDBTN === x) { audStop(); return; } audStop(); const c = SNW.cues[+x.dataset.snsc]; x.classList.add('busy');
       let r = null; try { r = await pywebview.api.sound_scene_preview(c, audioPath); } catch (e) { r = {ok: false, error: String(e)}; }
@@ -5024,11 +5025,26 @@ function snRenderCues() {
     });
   }
 }
+async function snQuickMake(i) {  // «Сделать звук»: с ключом Voicer — сразу 3 варианта и лучший ставится; без ключа или при ошибке — окно
+  const c = SNW.cues[i]; if (!c) return;
+  if (!SLIB.voicer) { openSnMake(i); return; }
+  if (SNQUICK || SNMAKING) { toast(pt('Звук ещё делается — подождите.', 'Still making — wait.'), 3000); return; }
+  SNQUICK = c.id; snRenderCues();
+  if (!c.prompt && c.ru) c.prompt = c.ru + '. No music, no voices, no background noise.';
+  let r = null; try { r = await pywebview.api.sounds_generate(c, 3, String(Date.now())); } catch (e) { r = {ok: false, error: String(e)}; }
+  SNQUICK = '';
+  if (r && r.ok && r.sounds && r.sounds.length) {
+    if (r.user) SLIB.user = r.user; r.sounds.forEach(x => { SNWV[x.id] = x.wave || []; });
+    SNGEN[c.id] = (SNGEN[c.id] || []).concat(r.sounds); c.sound = r.best || r.sounds[0].id; c.trim = null;
+    if (r.cue && r.cue.auto) { c.etype = r.cue.kind; if (r.cue.kind === 'repeat') c.count = r.cue.count; }
+    snRenderCues();
+  } else { snRenderCues(); toast(esc((r && r.error) || pt('Voicer не вернул звук.', 'Voicer returned no sound.')), 6000); openSnMake(i); }
+}
 async function snMakeMissing() {
   if (SNMAKING) return; const list = SNW.cues.filter(c => c.on && !c.sound); if (!list.length) return;
   SNMAKING = {i: 0, n: list.length}; SNMSG = '';
   for (const c of list) {
-    SNMAKING.i++; snRenderCues(); let r = null;
+    SNMAKING.i++; snRenderCues(); let r = null; if (!c.prompt && c.ru) c.prompt = c.ru + '. No music, no voices, no background noise.';
     try { r = await pywebview.api.sounds_generate(c, 3, String(Date.now())); } catch (e) { r = {ok: false, error: String(e)}; }
     if (r && r.ok && r.sounds && r.sounds.length) { SNGEN[c.id] = (SNGEN[c.id] || []).concat(r.sounds); r.sounds.forEach(x => { SNWV[x.id] = x.wave || []; }); c.sound = r.best || r.sounds[0].id; }
     else { SNMSG = (r && r.error) || pt('Не получилось сделать звук', 'Could not make a sound'); }
@@ -5257,8 +5273,8 @@ function snMakeFill() {
   $('snm_vt').textContent = SNORIG ? pt('Сейчас в ролике', 'Currently in the video') : pt('Варианты звука', 'Sound variants'); $('snm_vs').textContent = pt('и новые варианты — выберите, какой оставить', 'and new variants — pick the one to keep');
   const cards = []; if (SNORIG) cards.push({id: SNORIG, name: pt('Сейчас', 'Current')}); vs.forEach((v, k) => { if (v.id !== SNORIG) cards.push({id: v.id, name: pt('Новый ', 'New ') + (k + 1), dur: v.dur, wave: v.wave}); });
   if (c.sound && !cards.some(x => x.id === c.sound)) cards.unshift({id: c.sound, name: pt('Выбран', 'Chosen')});
-  $('snm_vars').innerHTML = cards.length ? cards.map(x => { const b = SLIB.builtin.find(z => z.id === x.id), u = SLIB.user.find(z => z.id === x.id); const d = x.dur || (b && b.dur) || (u && u.dur) || 0; const col = SW_COL[x.name === pt('Сейчас', 'Current') ? 'mine' : 'video'];
-      return `<div class="swvar${c.sound === x.id ? ' sel' : ''}" data-snvc="${esc(x.id)}"><div class="hd"><button type="button" class="snround" data-snvp="${esc(x.id)}" aria-label="${pt('Прослушать', 'Play')}">▶</button><b>${esc(x.name)}</b><span style="flex:1"></span><span class="du">${d ? swDur(d) : ''}</span></div>${swBars(x.wave && x.wave.length ? x.wave : snWaveOf(x.id), 34, c.sound === x.id ? '#b794f4' : col)}</div>`; }).join('')
+  $('snm_vars').innerHTML = cards.length ? cards.map(x => { const b = SLIB.builtin.find(z => z.id === x.id), u = SLIB.user.find(z => z.id === x.id); const d = x.dur || (b && b.dur) || (u && u.dur) || 0; const col = SW_COL.video;
+      return `<div class="swvar${c.sound === x.id ? ' sel' : ''}" data-snvc="${esc(x.id)}"><div class="hd"><button type="button" class="snround" data-snvp="${esc(x.id)}" aria-label="${pt('Прослушать', 'Play')}">▶</button><b>${esc(x.name)}</b><span style="flex:1"></span>${c.sound === x.id ? `<span class="ck">✓ ${pt('выбран', 'chosen')}</span>` : `<span class="du">${d ? swDur(d) : ''}</span>`}</div>${swBars(x.wave && x.wave.length ? x.wave : snWaveOf(x.id), 34, col)}</div>`; }).join('')
     : `<div class="swvar empty">${pt('Звука пока нет — «Сделать 3 варианта», перетащите файл или выберите из библиотеки', 'No sound yet')}</div>`;
   $('snm_vars').querySelectorAll('[data-snvp]').forEach(b => b.onclick = e => { e.stopPropagation(); snPlay(b.dataset.snvp, c, b); });
   $('snm_vars').querySelectorAll('[data-snvc]').forEach(el => el.onclick = () => { if (c.sound !== el.dataset.snvc) { c.sound = el.dataset.snvc; c.trim = null; snRenderCues(); snMakeFill(); snTrimLoad(true); } });
