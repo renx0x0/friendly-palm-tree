@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p118"
+VERSION = "1.7.1-p119"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -594,6 +594,7 @@ def make_thumb(path, size=480):
         return None
 LOCK = threading.Lock()
 PREVIEW_LOCK = threading.Lock()
+COLOR_PV_LOCK = threading.Lock()  # предпросмотр «Цвета и света» не ждёт плитки пресетов
 WINDOW = None
 
 
@@ -2949,7 +2950,7 @@ class Api:
     def color_preview(self, fx):
         """Кадр вашего ролика до и после цвета и свечения — для окна «Цвет и свет»."""
         import base64
-        if not PREVIEW_LOCK.acquire(blocking=False):
+        if not COLOR_PV_LOCK.acquire(blocking=False):
             return {"ok": False, "busy": True}
         try:
             work = os.path.join(data_dir(), "jobs", "_trans_preview")
@@ -2964,7 +2965,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
         finally:
-            PREVIEW_LOCK.release()
+            COLOR_PV_LOCK.release()
 
     # ===== звуки: библиотека, «мои звуки», подбор по сценарию =====
     def _sfx(self):

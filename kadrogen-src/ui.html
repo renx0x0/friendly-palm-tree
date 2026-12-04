@@ -4447,8 +4447,9 @@ async function clPreview() {
   try {
     const r = await pywebview.api.color_preview(clFxOnly());
     if (r && r.ok) { $('cl_before').src = r.before; $('cl_after').src = r.after; $('cl_note').textContent = ''; }
-    else if (r && !r.busy) $('cl_note').textContent = r.error || '';
-  } catch (e) {} finally { CLBUSY = false; $('cl_pv').classList.remove('loading'); if (CLAGAIN) { CLAGAIN = false; clPreview(); } }
+    else if (r && r.busy) CLAGAIN = true;  // занято — повторим, а не оставим старую картинку
+    else if (r) $('cl_note').textContent = r.error || '';
+  } catch (e) {} finally { CLBUSY = false; $('cl_pv').classList.remove('loading'); if (CLAGAIN) { CLAGAIN = false; setTimeout(() => { if ($('color_dlg').classList.contains('show')) clPreview(); }, 500); } }
 }
 async function clThumbs() {
   if (Object.keys(CLTHUMBS).length) return;
