@@ -4968,7 +4968,7 @@ async function snPlayAll() {
   SNPLAYING = ''; snRenderCues();
 }
 const ST_T = {single: ['Один звук', 'Single', '#e0a050', '#2e2314', '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'], repeat: ['Несколько подряд', 'Several', '#5b8def', '#16233a', '<path d="M4 12h3M10 12h3M16 12h3"/>'], loop: ['Протяжённый', 'Long', '#5fcf9a', '#14291f', '<path d="M3 12c3-6 5-6 6 0s3 6 6 0 3-6 6 0"/>']};
-let SNOPT = true, SNMAKING = null;
+let SNOPT = false, SNMAKING = null;
 const snEt = c => (c.kind && c.kind !== 'auto' ? c.kind : c.etype) || 'single';
 function snCardHtml(c, i) {
   const src = snSrc(c), need = src === 'need', et = snEt(c), T = ST_T[et] || ST_T.single;
