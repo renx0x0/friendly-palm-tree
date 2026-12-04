@@ -503,6 +503,29 @@ def amb_any(kind):
     return amb_file(kind) or amb_gen_file(kind)
 
 
+def lufs(path):
+    """Интегральная громкость файла (LUFS) или None."""
+    try:
+        r = subprocess.run([FFMPEG, "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, timeout=120,
+                           **({"creationflags": 0x08000000} if sys.platform == "win32" else {}))
+        m = re.findall(r"I:\s+(-?\d+(?:\.\d+)?)\s+LUFS", r.stderr or "")
+        return float(m[-1]) if m else None
+    except Exception:
+        return None
+
+
+def normalize_lufs(path, target=-30.0):
+    """Выровнять громкость файла на месте до target LUFS (как у встроенных петель), с ограничителем пиков."""
+    cur = lufs(path)
+    if cur is None or cur < -70:
+        return path
+    gain = max(-20.0, min(32.0, target - cur))
+    tmp = path + ".norm.wav"
+    _run(["-i", path, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89", "-ar", "44100", "-ac", "2", tmp])
+    os.replace(tmp, path)
+    return path
+
+
 def make_seamless(src, out, xf=2.0):
     """Склеить конец с началом плавно (равная мощность), чтобы кусок можно было крутить по кругу без шва."""
     T = duration(src)

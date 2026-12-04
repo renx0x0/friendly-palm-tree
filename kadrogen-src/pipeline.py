@@ -2136,8 +2136,12 @@ def hero_portrait_prompt(h):
 
 def hero_make_portrait(cfg, h):
     """Рисует портрет героя первым же сервисом картинок, который ответит. Возвращает путь к файлу."""
+    global FASTGEN_QUALITY
     providers = normalize_providers(cfg.get("image_providers") or cfg.get("image_provider"))
     ctx = make_context(cfg, providers)
+    apply_fg_models(cfg)  # выбранная модель картинок и режим качества — как у ролика (раньше портрет шёл по цепочке «скорости»: одна Flower без запасных)
+    q = cfg.get("quality") or cfg.get("fastgen_quality") or "speed"
+    FASTGEN_QUALITY = q if q in IMAGE_CHAINS else "speed"
     path = os.path.join(hero_dir(), h["name"] + ".png")
     tmp = path + ".new.png"
     scene = {"index": "hero-" + h["name"], "prompt": hero_portrait_prompt(h)}
@@ -2152,6 +2156,15 @@ def hero_make_portrait(cfg, h):
             log(f"герой {h['name']}: {prov} — {str(e)[:160]}")
             errs.append(f"{prov}: {' '.join(str(e).split())[:140]}")
             continue
+        if not (model and os.path.exists(tmp)) and str(prov) == "fastgen" and ctx.get("api") and ctx["gates"].get(prov):
+            # у fast-gen на «скорости» одна модель; если у неё нет аккаунтов — пробуем остальные модели картинок (Nano Banana и др.)
+            try:
+                have = [c for c in IMAGE_CHAINS["quality"]]
+                model = gen_fastgen_image(ctx["api"], ctx["gates"][prov], scene, tmp, lambda *a: None, [], chain=have)
+            except Cancelled:
+                raise
+            except Exception as e:
+                log(f"герой {h['name']}: {prov} (запасные модели) — {str(e)[:160]}")
         if model and os.path.exists(tmp):
             os.replace(tmp, path)
             return path
@@ -4233,7 +4246,8 @@ def _stitch_hits(hit, count, gap, out):
         parts.append(f"[h{k}]")
         if k + 1 < count:
             parts.append(f"[g{k}]")
-    fc = (f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,asplit={count}" + "".join(f"[h{k}]" for k in range(count)) + ";"
+    fo = min(0.12, ln / 2)
+    fc = (f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,afade=t=out:st={max(0.0, ln - fo):.3f}:d={fo:.3f},asplit={count}" + "".join(f"[h{k}]" for k in range(count)) + ";"
           + "".join(f"anullsrc=r=44100:cl=stereo,atrim=0:{sil:.3f},asetpts=PTS-STARTPTS[g{k}];" for k in range(count - 1))
           + "".join(parts) + f"concat=n={len(parts)}:v=0:a=1[o]")
     sfx._run(["-i", hit, "-filter_complex", fc, "-map", "[o]", "-ar", "44100", "-ac", "2", out])
@@ -4260,7 +4274,14 @@ def gen_sound(cfg, cue, n=1, nonce=""):
         # удары, стуки, шаги, звон: просим у генератора эффектов ОДИН удар и повторяем его нужное число раз (музыкальный генератор давал кашу и не тот счёт)
         import base64
         one = f"One single isolated hit only, not several, then silence. {prompt}"[:480]
-        j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
+        try:
+            j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
+        except VoicerError as e:  # сервер иногда отвечает 502 «попробуйте другой запрос» на нормальные запросы: ещё раз, потом проще
+            log(f"звук «{cue.get('ru') or prompt[:40]}»: {str(e)[:100]} — пробую ещё раз")
+            try:
+                j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
+            except VoicerError:
+                j = voicer_post(cfg, "/v2/sound-effects", {"text": f"A single {prompt}"[:480], "loop": False}, 300)
         total = float(cue.get("dur") or 0)
         gap = min(3.0, max(0.45, total / cnt)) if total >= cnt * 0.6 else 0.9
         for k, it in enumerate((j.get("items") or [])[:max(1, int(n))]):
@@ -4273,8 +4294,13 @@ def gen_sound(cfg, cue, n=1, nonce=""):
             try:
                 hit_all, hit = os.path.join(d, f"g_{key}_{k}.hit.wav"), os.path.join(d, f"g_{key}_{k}.hit1.wav")
                 _audio_to_wav(tmp, hit_all)
-                # тишина до удара и после него обрезается (остаётся первый удар), затем он повторяется cnt раз
-                sfx._run(["-i", hit_all, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_duration=0.15:stop_threshold=-40dB", "-t", "3.0", "-ar", "44100", "-ac", "2", hit])
+                # генератор нередко отдаёт серию ударов вместо одного: берём только ПЕРВЫЙ (до следующего удара); звон без серии — без тишины по краям
+                ons = sfx.onsets(sfx.envelope(hit_all))
+                if len(ons) >= 2:
+                    sfx.prepare(hit_all, hit, "single")
+                else:
+                    sfx._run(["-i", hit_all, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_duration=0.15:stop_threshold=-40dB",
+                              "-t", "3.0", "-ar", "44100", "-ac", "2", hit])
                 _stitch_hits(hit, cnt, gap, os.path.join(d, f"g_{key}_{k}s.wav"))
             finally:
                 for x in (tmp, os.path.join(d, f"g_{key}_{k}.hit.wav"), os.path.join(d, f"g_{key}_{k}.hit1.wav")):
@@ -4318,6 +4344,12 @@ def gen_ambience(cfg, kind):
         raise VoicerError(f"неизвестный вид атмосферы «{kind}»")
     out = os.path.join(_gen_dir(), f"amb_{kind}.wav")
     if sfx.amb_gen_file(kind):
+        try:  # фоны, сделанные прежними сборками, были тихими: выравниваем один раз
+            cur = sfx.lufs(out)
+            if cur is not None and cur < -34:
+                sfx.normalize_lufs(out, -30.0)
+        except Exception:
+            pass
         return out
     voices = "Only a faint indistinct murmur far in the background, no clear words, no singing." if e.get("murmur") else "No singing, no voices, no people."
     tmpl = ("Ambient field recording, not music. {scene} Only natural everyday sounds. No instruments, no melody, no chords, no drums, no synth pads, "
@@ -4326,6 +4358,7 @@ def gen_ambience(cfg, kind):
     voicer_music_wav(cfg, tmpl.format(scene=e.get("scene") or e.get("ru") or kind), raw)
     try:
         sfx.make_seamless(raw, out)
+        sfx.normalize_lufs(out, -30.0)  # как у встроенных петель: иначе фон от Voicer выходит на 10–20 дБ тише и его не слышно
     finally:
         try:
             os.remove(raw)
