@@ -4072,10 +4072,17 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None):
         cur, idx = nxt, idx + 1
     layout = "mono" if _audio_channels(path) == 1 else "stereo"  # озвучку не «раздваиваем»: громкость голоса остаётся прежней
     snd = []
-    for o in [{"sound": o["sound"], "t0": o["t0"], "sound_db": o.get("sound_db", -12)} for o in ovs if o.get("sound")] + [{"sound": x["file"], "t0": x["t0"], "sound_db": x["db"]} for x in extra_snd]:
-        inputs += ["-i", o["sound"]]
+    for o in [{"sound": o["sound"], "t0": o["t0"], "sound_db": o.get("sound_db", -12)} for o in ovs if o.get("sound")] + [
+            {"sound": x["file"], "t0": x["t0"], "sound_db": x["db"], "loop": x.get("loop"), "dur": x.get("dur"), "fade": x.get("fade")} for x in extra_snd]:
+        fade = ""
+        if o.get("loop") and o.get("dur"):  # атмосфера: петля нужной длины с плавным входом и выходом
+            inputs += ["-stream_loop", "-1", "-t", f"{float(o['dur']):.2f}", "-i", o["sound"]]
+            fd = max(0.2, min(float(o.get("fade") or 2.0), float(o["dur"]) / 3.0))
+            fade = f",afade=t=in:d={fd:.2f},afade=t=out:st={max(0.0, float(o['dur']) - fd):.2f}:d={fd:.2f}"
+        else:
+            inputs += ["-i", o["sound"]]
         ms = int(round(o["t0"] * 1000))
-        frags.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts={layout},adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
+        frags.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts={layout}{fade},adelay={ms}|{ms},volume={o.get('sound_db', -12):.1f}dB[s{idx}]")
         snd.append(f"[s{idx}]")
         idx += 1
     video_filtered = bool(bfr or ovs)
@@ -4122,14 +4129,194 @@ def sfx_setup():
         _SFX_READY.append(1)
 
 
+VOICER_BASE = "https://voicer.mat3u.com"
+
+
+class VoicerError(RuntimeError):
+    pass
+
+
+def voicer_key(cfg):
+    return str((cfg or {}).get("voicer_api_key") or "").strip()
+
+
+def voicer_post(cfg, route, body, timeout=300):
+    """POST в API Voicer (токен — в настройках программы). 429 — пауза и повтор; 401/402 — понятное сообщение."""
+    key = voicer_key(cfg)
+    if not key:
+        raise VoicerError("Нет ключа Voicer: впишите его в настройках программы.")
+    base = str(cfg.get("voicer_base_url") or VOICER_BASE).rstrip("/")
+    net_retry = 0
+    for attempt in range(6):
+        check_cancel()
+        try:
+            r = requests.post(base + route, json=body, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"}, timeout=timeout)
+        except requests.RequestException as e:
+            if net_retry < 1:  # звук и музыка ничего не списывают: один повтор безопасен
+                net_retry += 1
+                time.sleep(3)
+                continue
+            raise VoicerError(f"Voicer не ответил: {str(e)[:140]}")
+        if r.status_code == 429 and attempt < 5:
+            time.sleep(20)
+            continue
+        if r.status_code == 401:
+            raise VoicerError("Ключ Voicer не принят (401). Проверьте его в настройках.")
+        if r.status_code == 402:
+            raise VoicerError("У Voicer нет активной подписки (402): звуки и музыка идут по подписке.")
+        try:
+            j = r.json()
+        except ValueError:
+            j = {}
+        if not r.ok:
+            d = j.get("detail") if isinstance(j, dict) else None
+            msg = (d.get("message") if isinstance(d, dict) else d) or r.text[:200]
+            raise VoicerError(f"Voicer {r.status_code}: {str(msg)[:200]}")
+        return j
+    raise VoicerError("Voicer занят (429): попробуйте позже.")
+
+
+def _gen_dir():
+    d = os.path.join(data_dir(), "sounds_gen")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _audio_to_wav(src, out):
+    run_ffmpeg(["-i", src, "-ar", "44100", "-ac", "2", out])
+    return out
+
+
+def voicer_music_wav(cfg, prompt, out_wav):
+    """Длинный звук (30 с): через /v2/music с описанием «не музыка» — так сделана и библиотека атмосфер. Скачивается по download_url."""
+    j = voicer_post(cfg, "/v2/music", {"prompt": prompt[:2000]}, 600)
+    url = j.get("download_url")
+    if not url:
+        raise VoicerError(f"Voicer не отдал файл: {j.get('status') or ''} {j.get('failure_reason') or ''}".strip())
+    r = requests.get(url, timeout=300)
+    if not r.ok:
+        raise VoicerError(f"файл Voicer не скачался ({r.status_code})")
+    tmp = out_wav + ".src"
+    with open(tmp, "wb") as f:
+        f.write(r.content)
+    try:
+        return _audio_to_wav(tmp, out_wav)
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def gen_sound(cfg, cue, n=1, nonce=""):
+    """Звук для момента сценария в Voicer → [{"id","name","file","dur","ru"}]. Один звук (книга, дверь) — /v2/sound-effects (до n вариантов);
+    несколько подряд и протяжённые (шаги, дождь) — /v2/music, один файл на 30 с, дальше его режет автообрезка по числу шагов или длине."""
+    import base64
+    sfx_setup()
+    prompt = " ".join(str(cue.get("prompt") or cue.get("ru") or "").split())[:480]
+    if not prompt:
+        raise VoicerError("Нет описания звука для запроса.")
+    kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single"
+    key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}".encode("utf-8")).hexdigest()[:10]
+    d = _gen_dir()
+    ru = str(cue.get("ru") or prompt)[:60]
+    files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
+    if not files:
+        if kind == "single":
+            j = voicer_post(cfg, "/v2/sound-effects", {"text": prompt, "loop": False}, 300)
+            for k, it in enumerate((j.get("items") or [])[:max(1, int(n))]):
+                raw = base64.b64decode(it.get("audio_base64") or "")
+                if not raw:
+                    continue
+                tmp = os.path.join(d, f"g_{key}_{k}.opus")
+                with open(tmp, "wb") as f:
+                    f.write(raw)
+                try:
+                    _audio_to_wav(tmp, os.path.join(d, f"g_{key}_{k}.wav"))
+                finally:
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
+        else:
+            what = "regular repeated sounds, steady rhythm" if kind == "repeat" else "one continuous steady sound"
+            voicer_music_wav(cfg, f"Sound effects field recording, not music. {prompt} {what}. Only these natural sounds. No instruments, no melody, no chords, no drums, no singing, no voices.",
+                             os.path.join(d, f"g_{key}_0.wav"))
+        files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
+    if not files:
+        raise VoicerError("Voicer не вернул ни одного варианта.")
+    return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n))])]
+
+
+def gen_ambience(cfg, kind):
+    """Петля вида атмосферы, которого нет в библиотеке: Voicer /v2/music («не музыка») → бесшовная петля, кэш в data/sounds_gen."""
+    sfx_setup()
+    e = sfx.amb_index().get(kind)
+    if not e:
+        raise VoicerError(f"неизвестный вид атмосферы «{kind}»")
+    out = os.path.join(_gen_dir(), f"amb_{kind}.wav")
+    if sfx.amb_gen_file(kind):
+        return out
+    tmpl = ("Nature field recording, not music. {scene} Only natural sounds. No instruments, no melody, no chords, no drums, no synth pads, "
+            "no singing, no voices, no people. Constant from start to end, no intro, no ending.")
+    raw = out + ".raw.wav"
+    voicer_music_wav(cfg, tmpl.format(scene=e.get("scene") or e.get("ru") or kind), raw)
+    try:
+        sfx.make_seamless(raw, out)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+    return out
+
+
+def sfx_autogen(cfg, st, user, only_missing=True):
+    """Моменты без звука, у которых есть описание: делаем звук в Voicer (по одному варианту). → (список «своих» с новыми, число сделанных, ошибки)."""
+    if not voicer_key(cfg):
+        return user, 0, []
+    todo = [c for c in st["cues"] if c["on"] and not c["sound"] and (c.get("prompt") or c.get("ru"))]
+    made, errs = 0, []
+    if not todo:
+        return user, 0, errs
+
+    def one(c):
+        return c, gen_sound(cfg, c, 1)
+    with cf.ThreadPoolExecutor(max_workers=2) as ex:
+        futs = [ex.submit(one, c) for c in todo]
+        for fu in futs:
+            try:
+                c, res = fu.result()
+            except Cancelled:
+                raise
+            except Exception as e:
+                errs.append(str(e)[:160])
+                continue
+            if res:
+                c["sound"] = res[0]["id"]
+                user = list(user) + [res[0]]
+                made += 1
+    return user, made, errs
+
+
 def sfx_resolve(raw, cfg, words, total, overlays, bars):
-    """Звуки ролика → [{"file", "t0", "db"}]: сюжетные по фразам + звуки графики (вставки пакета и кино-полосы)."""
+    """Звуки ролика → [{"file", "t0", "db"}]: сюжетные по фразам (недостающие делаются в Voicer), атмосфера по участкам, звуки графики (вставки пакета и кино-полосы)."""
     st = sfx.settings(raw)
-    if not st["on"] or not (st["cues"] or st["gfx"]["on"]):
+    if not st["on"] or not (st["cues"] or st["gfx"]["on"] or st["atm"]["on"]):
         return []
     sfx_setup()
-    user = (cfg or {}).get("sound_lib") or []
+    user = list((cfg or {}).get("sound_lib") or [])
+    if st["cues"]:
+        try:
+            user, made, errs = sfx_autogen(cfg, st, user)
+            if made or errs:
+                log(f"звуки: сделано в Voicer {made}" + (f", не вышло {len(errs)}: {errs[0]}" if errs else ""))
+        except (Cancelled, SystemExit):
+            raise
+        except Exception as e:
+            log(f"звуки: генерация в Voicer не вышла ({str(e)[:140]})")
     out = sfx.cues_resolve(st, words, total, locate_phrase, user, log=log)
+    out += sfx.atmos_resolve(st, words, total, locate_phrase, (lambda k: gen_ambience(cfg, k)) if voicer_key(cfg) else None, log=log)
     types = {o["file"]: o.get("type") for o in (overlays or [])}
     out += sfx.gfx_events(st, overlays, bars, types, log=log)
     out.sort(key=lambda x: x["t0"])

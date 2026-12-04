@@ -285,8 +285,24 @@ def settings(raw):
         gv = max(0.0, min(100.0, float(g.get("vol", 45))))
     except (TypeError, ValueError):
         gv = 45.0
+    a = v.get("atm") if isinstance(v.get("atm"), dict) else {}
+    segs = []
+    for i, sg in enumerate((a.get("segs") or [])[:30]):
+        if not isinstance(sg, dict):
+            continue
+        try:
+            pos = max(0.0, min(1.0, float(sg.get("pos")))) if sg.get("pos") is not None else None
+        except (TypeError, ValueError):
+            pos = None
+        segs.append({"id": str(sg.get("id") or f"a{i + 1}")[:30], "from_text": " ".join(str(sg.get("from_text") or "").split())[:200], "kind": str(sg.get("kind") or "")[:40],
+                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False})
+    try:
+        av = max(0.0, min(100.0, float(a.get("vol", 50))))
+    except (TypeError, ValueError):
+        av = 50.0
     return {"on": v.get("on", True) is not False, "cues": cues,
-            "gfx": {"on": bool(g.get("on")), "ovl": g.get("ovl", True) is not False, "bars": g.get("bars", True) is not False, "vol": gv}}
+            "gfx": {"on": bool(g.get("on")), "ovl": g.get("ovl", True) is not False, "bars": g.get("bars", True) is not False, "vol": gv},
+            "atm": {"on": bool(a.get("on")), "vol": av, "segs": segs}}
 
 
 # ---------- подбор звуков по сценарию ----------
@@ -434,4 +450,143 @@ def gfx_events(st, overlays, bars, types_by_file=None, cache_dir=None, log=print
             except Exception as e:
                 log(f"звуки графики: {sid} — {str(e)[:100]}")
     log(f"звуки графики: {len(out)}")
+    return out
+
+
+# ---------- атмосфера: тихий фон под картинку, участками по сценарию ----------
+
+def amb_index():
+    d = lib_dir()
+    try:
+        with open(os.path.join(d, "index.json"), encoding="utf-8") as f:
+            return json.load(f).get("ambience") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def amb_file(kind):
+    """Петля встроенного вида атмосферы (путь) или пустая строка, если её надо сделать (Voicer)."""
+    e = amb_index().get(kind)
+    if e and e.get("file"):
+        p = os.path.join(lib_dir(), *e["file"].split("/"))
+        return p if os.path.isfile(p) else ""
+    return ""
+
+
+def amb_gen_file(kind):
+    """Уже сделанная для этого компьютера петля вида (кэш data/sounds_gen)."""
+    p = os.path.join(DATA, "sounds_gen", f"amb_{kind}.wav")
+    return p if os.path.isfile(p) and os.path.getsize(p) > 1000 else ""
+
+
+def amb_any(kind):
+    return amb_file(kind) or amb_gen_file(kind)
+
+
+def make_seamless(src, out, xf=2.0):
+    """Склеить конец с началом плавно (равная мощность), чтобы кусок можно было крутить по кругу без шва."""
+    T = duration(src)
+    xf = max(0.5, min(float(xf), T / 4.0))
+    fc = (f"[0:a]atrim=start={T - xf:.3f}:end={T:.3f},asetpts=PTS-STARTPTS[tl];"
+          f"[0:a]atrim=start=0:end={xf:.3f},asetpts=PTS-STARTPTS[hd];"
+          f"[tl][hd]acrossfade=d={xf:.3f}:c1=qsin:c2=qsin[x];"
+          f"[0:a]atrim=start={xf:.3f}:end={T - xf:.3f},asetpts=PTS-STARTPTS[mid];"
+          f"[x][mid]concat=n=2:v=0:a=1[o]")
+    _run(["-i", src, "-filter_complex", fc, "-map", "[o]", "-ar", "44100", "-ac", "2", out])
+    return out
+
+
+def amb_catalog():
+    return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items()]
+
+
+ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на 2–%d последовательных частей по месту действия и обстановке и для каждой выбери тихую фоновую атмосферу из каталога — или пустую строку, если подходящей нет (тишина лучше неподходящего звука). Не ставь атмосферу там, где в тексте разговор в помещении без звуков окружения.
+Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","prompt":"если подходящего вида нет: описание фона по-английски (что звучит), иначе пустая строка"}]}
+Текст может быть на любом языке: from_text — дословно из текста, ru пиши сам. Части идут по порядку текста, первая начинается с самого начала. Соседние части не должны иметь один и тот же вид.
+Каталог (id — что звучит; темы): %s"""
+
+
+def find_atmos(llm, text, duration_s=None, limit=None):
+    """Участки атмосферы по тексту озвучки → [{"id","from_text","kind","ru","prompt","pos"}], pos — доля текста, где участок начинается."""
+    text = (text or "").strip()
+    words = len(text.split())
+    if words < 60:
+        return []
+    n = limit or max(2, min(6, int(round((duration_s / 240.0) if duration_s else words / 600.0))))
+    cat = "; ".join(f"{k} — {ru} ({th})" for k, ru, th in amb_catalog())
+    resp = llm.chat_json(ATM_SYSTEM % (n, cat), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
+    items = resp.get("segments") if isinstance(resp, dict) else resp
+    flat, idx = _flat(text)
+    valid = set(amb_index())
+    out = []
+    for k, it in enumerate(items or []):
+        if not isinstance(it, dict):
+            continue
+        q = " ".join(str(it.get("from_text") or "").split())
+        qk, _ = _flat(q)
+        at = flat.find(qk) if len(qk) >= 8 else -1
+        if at < 0:
+            if k == 0:
+                at, q = 0, " ".join(text.split()[:8])  # первая часть — с начала
+            else:
+                continue
+        pos = idx[at] / max(1, len(text)) if at > 0 else 0.0
+        kind = str(it.get("kind") or "").strip()
+        kind = kind if kind in valid else ""
+        if out and abs(pos - out[-1]["pos"]) < 0.02:
+            continue
+        out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
+    out.sort(key=lambda o: o["pos"])
+    return out[:n]
+
+
+def atm_gain_db(vol, kind):
+    """Громкость атмосферы: петли лежат на −30 LUFS, голос около −16; при 50 → −6 дБ (≈ −36 LUFS, голос на 20 дБ громче)."""
+    v = max(0.0, min(100.0, float(vol)))
+    if v <= 0:
+        return -90.0
+    return -6.0 + (v - 50.0) * 0.2 + float((amb_index().get(kind) or {}).get("gain", 0))
+
+
+def atmos_resolve(st, words, total, locate, gen=None, log=print):
+    """Участки атмосферы + слова озвучки → [{"file","t0","dur","db","loop","fade","name"}]. gen(kind) → путь к петле или "" (Voicer), если вида нет в библиотеке."""
+    a = settings(st)["atm"]
+    if not settings(st)["on"] or not a["on"]:
+        return []
+    segs = [sg for sg in a["segs"] if sg["on"] and sg["kind"]]
+    all_segs = [sg for sg in a["segs"] if sg["on"]]
+    if not segs or not total:
+        return []
+    starts = []
+    for sg in all_segs:
+        t = None
+        loc = locate(words, sg["from_text"]) if sg["from_text"] else None
+        if loc:
+            t = loc[0]
+        elif sg.get("pos") is not None:
+            t = sg["pos"] * total
+        starts.append(0.0 if (t is None and not starts) else t)
+    out = []
+    for i, sg in enumerate(all_segs):
+        if not sg["kind"]:
+            continue
+        t0 = starts[i]
+        if t0 is None:
+            log(f"атмосфера: начало участка «{sg['ru']}» не найдено — пропускаю")
+            continue
+        nxt = next((x for x in starts[i + 1:] if x is not None), total)
+        t1 = min(total, nxt)
+        if t1 - t0 < 3.0:
+            continue
+        f = amb_any(sg["kind"])
+        if not f and gen:
+            try:
+                f = gen(sg["kind"]) or ""
+            except Exception as e:
+                log(f"атмосфера: «{sg['ru']}» не сделалась ({str(e)[:140]})")
+        if not f:
+            log(f"атмосфера: для «{sg['ru']}» нет файла — пропускаю")
+            continue
+        out.append({"file": f, "t0": round(t0, 2), "dur": round(t1 - t0, 2), "db": round(atm_gain_db(a["vol"], sg["kind"]), 1), "loop": True, "fade": 2.0, "name": sg["kind"]})
+    log(f"атмосфера: {len(out)} участк(а)")
     return out

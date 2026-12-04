@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p113"
+VERSION = "1.7.1-p114"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2967,8 +2967,10 @@ class Api:
         try:
             sf = self._sfx()
             built = [{"id": i, "kind": e["kind"], "ru": e["ru"], "cat": e.get("cat", []), "dur": e.get("dur", 0)} for i, e in sf.index().items()]
-            user = [{**u, "ok": bool(sf.user_sound_path(u))} for u in (load_cfg().get("sound_lib") or [])]
-            return {"ok": True, "builtin": built, "user": user}
+            cfg = load_cfg()
+            user = [{**u, "ok": bool(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
+            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "have": bool(sf.amb_any(k))} for k, e in sf.amb_index().items()]
+            return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
 
@@ -3034,7 +3036,31 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def sounds_find(self, text, seconds=0):
+    def _register_sounds(self, entries):
+        cfg = load_cfg()
+        lib = list(cfg.get("sound_lib") or [])
+        have = {u.get("id") for u in lib}
+        for e in entries:
+            if e["id"] not in have:
+                lib.append({k: e.get(k) for k in ("id", "name", "file", "ru", "dur", "gen")})
+        cfg["sound_lib"] = lib
+        save_cfg(cfg)
+        return lib
+
+    def sounds_generate(self, cue, n=1, nonce=""):
+        """Звук для момента в Voicer (по ключу из настроек): один или несколько вариантов. Готовые попадают в «Мои звуки»."""
+        try:
+            self._sfx()
+            cfg = load_cfg()
+            res = pipeline.gen_sound(cfg, cue if isinstance(cue, dict) else {}, max(1, min(4, int(n or 1))), str(nonce or ""))
+            lib = self._register_sounds(res)
+            return {"ok": True, "sounds": res, "user": lib}
+        except pipeline.VoicerError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def sounds_find(self, text, seconds=0, autogen=True):
         """Места со звуками по сценарию (на любом языке): русское описание, фраза, звук из библиотеки или «нужен звук»."""
         text = (text or "").strip()
         if len(text.split()) < 40:
@@ -3044,9 +3070,52 @@ class Api:
             cfg = load_cfg()
             _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
             cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
-            return {"ok": True, "cues": cues}
+            info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
+            if autogen and cues and info["voicer"]:  # недостающие звуки сразу делаем в Voicer (по одному варианту)
+                st = sf.settings({"cues": cues})
+                user, made, errs = pipeline.sfx_autogen(cfg, st, list(cfg.get("sound_lib") or []))
+                if made:
+                    by = {c["id"]: c["sound"] for c in st["cues"]}
+                    for c in cues:
+                        if not c.get("sound") and by.get(c["id"]):
+                            c["sound"] = by[c["id"]]
+                    self._register_sounds([u for u in user if u.get("gen")])
+                info.update(made=made, errors=errs)
+            return {"ok": True, "cues": cues, **info}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_find(self, text, seconds=0):
+        """Участки атмосферы по сценарию: нейросеть делит текст на части и выбирает вид фона (или тишину) для каждой."""
+        text = (text or "").strip()
+        if len(text.split()) < 60:
+            return {"ok": False, "error": "Для поиска нужен сценарий хотя бы на несколько абзацев. Участки можно добавить и вручную."}
+        try:
+            sf = self._sfx()
+            cfg = load_cfg()
+            _s, _sa, _l, llm = pipeline.make_text_engine(cfg)
+            return {"ok": True, "segs": sf.find_atmos(llm, text, float(seconds or 0) or None)}
+        except SystemExit as e:
+            return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_preview(self, kind):
+        """Прослушать вид атмосферы (первые 10 секунд петли), если она есть в библиотеке или уже сделана."""
+        import base64
+        try:
+            sf = self._sfx()
+            src = sf.amb_any(kind)
+            if not src:
+                return {"ok": False, "error": "Этого вида нет в библиотеке: при сборке программа сделает его в Voicer (нужен ключ в настройках)."}
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            out = os.path.join(work, "atm_prev.wav")
+            pipeline.run_ffmpeg(["-i", src, "-t", "10", "-af", "afade=t=out:st=9:d=1", "-ar", "44100", "-ac", "2", out])
+            with open(out, "rb") as f:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(f.read()).decode()}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 

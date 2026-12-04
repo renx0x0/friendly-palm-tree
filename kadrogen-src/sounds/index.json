@@ -1,5 +1,5 @@
 {
- "v": 1,
+ "v": 2,
  "sounds": {
   "ding_11": {
    "kind": "ding",
@@ -1090,6 +1090,146 @@
    "ru": "быстрый свист: влёт плашки или цифры",
    "file": "sfx/whoosh_organic_3.m4a",
    "dur": 1.0
+  }
+ },
+ "ambience": {
+  "wind_high": {
+   "ru": "ветер высокогорья, парамо, открытое плато",
+   "theme": "горы, плато, высота, сильный ветер",
+   "scene": "Steady cold wind blowing over an open high mountain plateau, grass rustling, soft gusts, no whistling.",
+   "gain": 0.0,
+   "file": "amb/wind_high.m4a",
+   "dur": 27.1
+  },
+  "wind_soft": {
+   "ru": "тихий ветерок на открытом месте",
+   "theme": "открытое место, степь, пустыня, лёгкий ветерок",
+   "scene": "A gentle soft breeze in open countryside, light airy wind, faint rustle of dry grass, calm and quiet.",
+   "gain": -2.0,
+   "file": "amb/wind_soft.m4a",
+   "dur": 25.6
+  },
+  "cloudforest": {
+   "ru": "горный тропический лес в облаках",
+   "theme": "горный туманный лес",
+   "scene": "Misty tropical mountain cloud forest: water dripping from wet leaves, soft mist, a few bird calls far away in the distance.",
+   "gain": 0.0,
+   "file": "amb/cloudforest.m4a",
+   "dur": 27.1
+  },
+  "rainforest_day": {
+   "ru": "Амазония днём",
+   "theme": "тропики, джунгли днём",
+   "scene": "Amazon rainforest in the daytime: dense steady layer of insects buzzing, many tropical birds calling far away, humid jungle.",
+   "gain": 0.0,
+   "file": "amb/rainforest_day.m4a",
+   "dur": 27.1
+  },
+  "rainforest_night": {
+   "ru": "тропический лес ночью",
+   "theme": "тропическая ночь, лягушки, сверчки",
+   "scene": "Tropical rainforest at night: steady chorus of tree frogs and crickets, insects trilling, warm humid night, no birds.",
+   "gain": 0.0,
+   "file": "amb/rainforest_night.m4a",
+   "dur": 25.1
+  },
+  "forest_temperate": {
+   "ru": "прохладный лес умеренного пояса (Тасмания, эвкалипты, буки)",
+   "theme": "лес, деревья, листва",
+   "scene": "Cool temperate forest: wind moving through tall eucalyptus trees, leaves rustling high above, a branch creaking softly, a few distant birds, no insects.",
+   "gain": 0.0,
+   "file": "amb/forest_temperate.m4a",
+   "dur": 25.0
+  },
+  "river": {
+   "ru": "горная река по камням",
+   "theme": "река, порог",
+   "scene": "A mountain river rushing over rocks close by, steady flowing white water, constant.",
+   "gain": 0.0,
+   "file": "amb/river.m4a",
+   "dur": 27.1
+  },
+  "stream": {
+   "ru": "ручей в лесу",
+   "theme": "ручей",
+   "scene": "A small forest stream, gentle babbling brook trickling over stones, close and calm.",
+   "gain": 0.0,
+   "file": "amb/stream.m4a",
+   "dur": 27.1
+  },
+  "waterfall": {
+   "ru": "далёкий водопад",
+   "theme": "водопад",
+   "scene": "A large waterfall heard from far away, constant soft roar of falling water, steady.",
+   "gain": 0.0,
+   "file": "amb/waterfall.m4a",
+   "dur": 27.1
+  },
+  "rain": {
+   "ru": "мягкий дождь по листьям",
+   "theme": "дождь, ливень, капли",
+   "scene": "Soft steady rain falling on leaves in a forest, gentle pattering drops, no thunder.",
+   "gain": 0.0
+  },
+  "ocean_waves": {
+   "ru": "прибой у скалистого берега",
+   "theme": "море у берега, прибой, скалы",
+   "scene": "Ocean waves breaking on a rocky shore, surf washing in and pulling back over pebbles, steady rhythm of the sea.",
+   "gain": 0.0
+  },
+  "ocean_open": {
+   "ru": "открытое море",
+   "theme": "открытое море, корабль, ветер над водой",
+   "scene": "Open sea far from land, recorded from a boat deck: wind over the water, low swells, water slapping softly against the hull.",
+   "gain": 0.0
+  },
+  "beach_calm": {
+   "ru": "тихий пляж, маленькие волны по песку",
+   "theme": "пляж, тихая вода",
+   "scene": "A calm beach: small gentle waves lapping on sand, soft fizz of foam, light sea breeze.",
+   "gain": 0.0
+  },
+  "lake": {
+   "ru": "тихое озеро, лёгкий ветер в камышах",
+   "theme": "озеро, камыш",
+   "scene": "A quiet lake shore: tiny ripples lapping against stones, light breeze in the reeds, very calm.",
+   "gain": -2.0
+  },
+  "city_distant": {
+   "ru": "далёкий город без речи",
+   "theme": "далёкий город, шум улицы без речи",
+   "scene": "A distant city heard from a hill far away: low steady hum of faraway traffic, no horns, no sirens, no speech.",
+   "gain": -2.0
+  },
+  "village": {
+   "ru": "деревня",
+   "theme": "деревня, далёкие животные",
+   "scene": "A quiet rural village outdoors: light wind, a few farm animals very far away, soft and distant, no people talking.",
+   "gain": 0.0
+  },
+  "volcano_rumble": {
+   "ru": "далёкий низкий гул вулкана",
+   "theme": "вулкан, далёкий низкий гул",
+   "scene": "A deep low rumble of a volcano far away, steady low-frequency roar, warm wind, no explosions.",
+   "gain": 0.0
+  },
+  "glacier": {
+   "ru": "холодный ветер над ледником, редкий треск льда",
+   "theme": "лёд, снег, холодный ветер",
+   "scene": "Cold wind over a glacier, icy air, very rare faint creaks of ice far away.",
+   "gain": 0.0
+  },
+  "birds_morning": {
+   "ru": "утренний хор птиц",
+   "theme": "утро, птицы",
+   "scene": "Early morning dawn chorus in a forest: many small songbirds singing softly at a distance, calm air.",
+   "gain": 0.0
+  },
+  "fire": {
+   "ru": "лесной пожар",
+   "theme": "пожар, костёр, треск огня",
+   "scene": "A bushfire burning: steady crackling of flames and low roar of fire, wood popping softly, heard from a short distance, no explosions.",
+   "gain": 0.0
   }
  }
 }
