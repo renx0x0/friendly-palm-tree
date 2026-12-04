@@ -1561,6 +1561,7 @@
     <div class="sncard main">
       <div class="snhd"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><div style="flex:1;min-width:0"><b id="sn_t1"></b><small id="sn_d1"></small></div><button type="button" class="ghost snbtn" id="sn_find"></button></div>
       <div class="snplayall"><button type="button" class="primary" id="sn_playall"></button><span id="sn_pnote"></span></div>
+      <div class="swrow" id="sn_keybar" style="display:none;gap:10px"><span class="swlab2" id="sn_keyt" style="flex:1"></span><button type="button" class="swb" id="sn_keymain"></button><button type="button" class="swb" id="sn_keyall"></button></div>
       <div class="sncues" id="sn_cues"></div>
       <div class="mxnote" id="sn_msg" style="min-height:0"></div>
       <div class="snadd" id="sn_addrow" style="display:none"><input type="text" id="sn_new" placeholder="фраза из озвучки, на которой прозвучит звук" spellcheck="false"><input type="text" id="sn_newru" placeholder="что за звук, по-русски" spellcheck="false"><button type="button" class="primary snbtn" id="sn_add_ok">+</button></div>
@@ -4835,7 +4836,7 @@ function ovViewClose() { $('ov_view').classList.remove('show'); try { $('ovv_v')
 let SND = {on: true, cues: [], gfx: {on: false, ovl: true, bars: true, vol: 45}, atm: {on: false, vol: 50, segs: []}}, SNW = null, SLIB = {builtin: [], user: [], amb: [], voicer: false}, SNGEN = {}, SNGENBUSY = false, SNAMSG = '', SNAFIND = false, SNAUD = null, SNBACK = null, SNFIND = false, SNMSG = '', SNPICK = null, SNEDIT = null, SNPLAYING = '';
 const snNorm = o => {
   o = o || {}; const g = o.gfx || {};
-  return {on: o.on !== false, cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false})),
+  return {on: o.on !== false, cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false})),
     gfx: {on: !!g.on, ovl: g.ovl !== false, bars: g.bars !== false, vol: g.vol != null ? +g.vol : 45},
     atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : 50, duck: !(o.atm && o.atm.duck === false), duck_db: o.atm && o.atm.duck_db != null ? +o.atm.duck_db : 6,
       segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false}))}};
@@ -4917,12 +4918,21 @@ async function snPlayAll() {
   for (const c of list) { SNPLAYING = c.id; snRenderCues(); await snPlay(c.sound, c); if (!$('sn_dlg').classList.contains('show')) break; await new Promise(r => setTimeout(r, 250)); }
   SNPLAYING = ''; snRenderCues();
 }
+function snKeyBar() {
+  const bar = $('sn_keybar'), n = SNW.cues.length, extra = SNW.cues.filter(c => c.key === false), main = n - extra.length;
+  bar.style.display = extra.length ? 'flex' : 'none'; if (!extra.length) return;
+  const onx = extra.filter(c => c.on).length;
+  $('sn_keyt').textContent = pt(`Главных звуков: ${main}. Ещё ${extra.length} найдено «по желанию» — выключены${onx ? ` (включено ${onx})` : ''}.`, `${main} key sounds; ${extra.length} optional found${onx ? ` (${onx} on)` : ''}.`);
+  $('sn_keymain').textContent = pt('Только главные', 'Key only'); $('sn_keyall').textContent = pt('Включить все', 'Turn all on');
+  $('sn_keymain').onclick = () => { SNW.cues.forEach(c => { c.on = c.key !== false; }); snRenderCues(); };
+  $('sn_keyall').onclick = () => { SNW.cues.forEach(c => { c.on = true; }); snRenderCues(); };
+}
 function snRenderCues() {
-  const host = $('sn_cues');
+  const host = $('sn_cues'); snKeyBar();
   host.innerHTML = SNW.cues.length ? SNW.cues.map((c, i) => {
     const src = snSrc(c), need = src === 'need', chip = src === 'lib' ? `<span class="snchip lib">${pt('библиотека', 'library')}</span>` : src === 'mine' ? `<span class="snchip mine">${pt('мои звуки', 'mine')}</span>` : `<span class="snchip need">${pt('нужен звук', 'needs a sound')}</span>`;
     return `<div class="sncue${need ? ' need' : ''}${c.on ? '' : ' off'}${SNPLAYING === c.id ? ' playing' : ''}" data-snc="${esc(c.id)}"><input type="checkbox" data-snon="${i}"${c.on && !need ? ' checked' : ''}${need ? ' disabled' : ''} aria-label="${pt('ставить', 'use')}">`
-      + `<div class="sncm"><div class="snru">${esc(c.ru || pt('Звук', 'Sound'))}</div><div class="snq">${snTime(c)} · «${snQuote(c)}»</div><div class="snnm"><b${need ? ' style="color:#f0c674"' : ''}>${esc(snName(c))}</b>${chip}${c.kind === 'repeat' ? `<span class="snchip">×${c.count}</span>` : c.kind === 'loop' ? `<span class="snchip">${c.dur} ${pt('с', 's')}</span>` : ''}</div></div>`
+      + `<div class="sncm"><div class="snru">${esc(c.ru || pt('Звук', 'Sound'))}${c.key === false ? ` <span class="swbadge" style="margin-left:6px">${pt('по желанию', 'optional')}</span>` : ''}</div><div class="snq">${snTime(c)} · «${snQuote(c)}»</div><div class="snnm"><b${need ? ' style="color:#f0c674"' : ''}>${esc(snName(c))}</b>${chip}${c.kind === 'repeat' ? `<span class="snchip">×${c.count}</span>` : c.kind === 'loop' ? `<span class="snchip">${c.dur} ${pt('с', 's')}</span>` : ''}</div></div>`
       + (need ? `<button type="button" class="primary snbtn" data-snmk="${i}">${pt('Сделать звук…', 'Make a sound…')}</button>`
         : `<span class="snctl"><button type="button" class="snround" data-snpl="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><input type="range" min="0" max="100" step="5" value="${c.vol}" data-snvol="${i}" title="${pt('громкость', 'volume')}"></span>`)
       + `<button type="button" class="snround snx" data-snset="${i}" title="${pt('настроить момент', 'edit')}">⚙</button></div>`;

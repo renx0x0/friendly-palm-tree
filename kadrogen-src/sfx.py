@@ -386,7 +386,7 @@ def settings(raw):
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
                      "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(20.0, float(c.get("dur") or 3.0))),
                      "trim": _trim_of(c.get("trim")), "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
-                     "on": c.get("on", True) is not False})
+                     "on": c.get("on", True) is not False, "key": c.get("key", True) is not False})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
     try:
         gv = max(0.0, min(100.0, float(g.get("vol", 45))))
@@ -415,8 +415,9 @@ def settings(raw):
 # ---------- подбор звуков по сценарию ----------
 
 CUES_SYSTEM = """Ты звукорежиссёр документальных роликов. В тексте озвучки найди места, где текст ПРЯМО описывает звук, который можно услышать: упала книга, хлопнула дверь, зазвонил телефон, шаги по лестнице, ударил гром, вода, огонь, выстрел. Метафоры и абстракции («тишина повисла», «сердце упало») не подходят.
-Верни только JSON: {"cues":[{"text":"цитата из текста, 5–14 слов подряд, дословно","trigger":"1–4 слова внутри цитаты, дословно, где должен прозвучать звук","ru":"что за звук, по-русски, 2–5 слов с большой буквы","kind":"single | repeat | loop","count":число,"dur":число,"sound":"id из каталога или пустая строка","prompt":"запрос для генератора звуков по-английски: что звучит, на какой поверхности, без музыки и голосов"}]}
+Верни только JSON: {"cues":[{"text":"цитата из текста, 5–14 слов подряд, дословно","trigger":"1–4 слова внутри цитаты, дословно, где должен прозвучать звук","ru":"что за звук, по-русски, 2–5 слов с большой буквы","kind":"single | repeat | loop","count":число,"dur":число,"sound":"id из каталога или пустая строка","prompt":"запрос для генератора звуков по-английски: что звучит, на какой поверхности, без музыки и голосов","imp":число}]}
 kind: single — один звук; repeat — несколько ударов подряд: шаги, стук, КОЛОКОЛА и звон, выстрелы, хлопки (в count их число из текста, иначе 3; dur — за сколько секунд); loop — ТОЛЬКО ровный непрерывный шум без отдельных ударов (дождь, ветер, шум толпы; в dur секунды 2–8). Если звук состоит из отдельных ударов, это repeat, а не loop.
+imp — значимость звука: 3 — без него сцена теряет силу (выстрел, удар грома, звон колоколов, крик, падение, ключевой стук); 2 — хороший, усиливает; 1 — мелкая деталь. Тройки редкие: примерно одна на 8–10 минут текста.
 Текст может быть на любом языке: text и trigger — дословно как в тексте, ru и prompt пиши сам.
 Каталог встроенных звуков (id — описание): %s
 В sound ставь id из каталога, только если он действительно подходит по смыслу; иначе пустая строка (звук потом сделают отдельно). Не больше %d мест, разнесённых по ролику. Лучше меньше, чем притянуто за уши."""
@@ -470,6 +471,13 @@ def chunk_items(llm, make_system, text, n_total, key, max_tokens):
     return items
 
 
+def _imp_of(v):
+    try:
+        return max(1, min(3, int(float(v))))
+    except (TypeError, ValueError):
+        return 2
+
+
 def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
     """Места со звуками по тексту озвучки → [{"text","trigger","ru","kind","count","dur","sound","prompt","pos"}]. Работает на любом языке сценария."""
     text = (text or "").strip()
@@ -515,9 +523,37 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
         except (TypeError, ValueError):
             dur = 4.0
         out.append({"id": f"c{len(out) + 1}", "text": q, "trigger": trig, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Звук", "kind": kind, "count": cnt, "dur": dur,
-                    "sound": sid, "prompt": " ".join(str(it.get("prompt") or "").split())[:400], "vol": 55, "pos": round(pos, 4), "on": True})
+                    "sound": sid, "prompt": " ".join(str(it.get("prompt") or "").split())[:400], "vol": 55, "pos": round(pos, 4), "on": True,
+                    "imp": _imp_of(it.get("imp"))})
     out.sort(key=lambda o: o["pos"])
-    return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
+    limit = int(n * 1.5) + 2  # всего звуков не больше; оставляем самые значимые и равномерно по ролику (а не «первые N»: пропадёт конец)
+    if len(out) > limit:
+        keep, room = set(), limit
+        for imp in (3, 2, 1):
+            grp = [i for i, o in enumerate(out) if o["imp"] == imp]
+            if room <= 0 or not grp:
+                continue
+            take = grp if len(grp) <= room else [grp[int(k * len(grp) / room)] for k in range(room)]
+            keep |= set(take); room -= len(take)
+        out = [o for i, o in enumerate(out) if i in keep]
+        for i, o in enumerate(out):
+            o["id"] = f"c{i + 1}"
+    # главные: значимость 3, но не больше одного на ~10 минут (и не меньше 3); если нейросеть тройки не расставила — равномерно четверть списка
+    cap = max(3, int((duration_s or 0) / 600) + 2) if duration_s else max(3, len(out) // 3)
+    keys = [i for i, o in enumerate(out) if o["imp"] >= 3]
+    if not keys and out:
+        keys = [int(i * len(out) / max(1, len(out) // 4 or 1)) for i in range(max(1, len(out) // 4 or 1))]
+    if len(keys) > cap:
+        keys = [keys[int(i * len(keys) / cap)] for i in range(cap)]
+    need = min(len(out), max(3, int((duration_s or 0) / 900) + 1))  # главных не меньше трёх (и по одному на ~15 минут)
+    if len(keys) < need:
+        free = [i for i in range(len(out)) if i not in set(keys)]
+        step = max(1, len(free) // max(1, need - len(keys)))
+        keys = sorted(set(keys) | set(free[::step][:need - len(keys)]))
+    for i, o in enumerate(out):
+        o["key"] = i in set(keys)
+        o["on"] = o["key"]  # остальные найдены, но выключены: включаются по желанию
+    return out
 
 
 # ---------- сведение ----------
