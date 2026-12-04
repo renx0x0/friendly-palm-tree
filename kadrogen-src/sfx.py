@@ -407,19 +407,23 @@ def split_text(text, size=12000):
     return parts
 
 
-def chunk_items(llm, make_system, text, n_total, key, max_tokens):
-    """Спрашивает нейросеть по каждому куску сценария (до 3 запросов параллельно) и собирает ответы: items — список из поля key. n_total делится по кускам."""
+def chunk_resps(llm, make_system, text, n_total, max_tokens):
+    """Ответы нейросети по каждому куску сценария по порядку (до 3 запросов параллельно). n_total делится по кускам."""
     import concurrent.futures as cf
     parts = split_text(text)
     per = max(2, -(-int(n_total) // len(parts)))
     def ask(part):
         return llm.chat_json(make_system(per), "Текст озвучки:\n\n" + part, max_tokens=max_tokens)
-    items = []
     if len(parts) == 1:
-        resps = [ask(parts[0])]
-    else:
-        with cf.ThreadPoolExecutor(max_workers=3) as ex:
-            resps = list(ex.map(ask, parts))
+        return [ask(parts[0])]
+    with cf.ThreadPoolExecutor(max_workers=3) as ex:
+        return list(ex.map(ask, parts))
+
+
+def chunk_items(llm, make_system, text, n_total, key, max_tokens):
+    """Как chunk_resps, но сразу список items из поля key всех кусков."""
+    items = []
+    resps = chunk_resps(llm, make_system, text, n_total, max_tokens)
     for r in resps:
         got = r.get(key) if isinstance(r, dict) else r
         items += [x for x in (got or []) if x]

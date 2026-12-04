@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p134"
+VERSION = "1.7.1-p135"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2777,20 +2777,21 @@ class Api:
         save_cfg(cfg)
         return self._music_view()
 
-    def music_auto_find(self, text, seconds=0, mode="mine_voicer", fresh=False):
+    def music_auto_find(self, text, seconds=0, mode="mine_voicer", fresh=False, scope="fit"):
         """Музыка по сценарию: нейросеть делит текст на блоки по настроению, на каждый берётся ваш трек этого настроения, а если нет — Voicer."""
         text = (text or "").strip()
         if len(text.split()) < 60:
             return {"ok": False, "error": "Для подбора нужен сценарий хотя бы на несколько абзацев. Участки можно добавить и вручную."}
         try:
             cfg = load_cfg()
-            fkey = _find_key("mood2", text, seconds)
+            scope = "all" if scope == "all" else "fit"   # fit — только где уместно (+ начало и финал), all — на весь ролик
+            fkey = _find_key("mood3" if scope == "all" else "musicfit1", text, seconds)
             hit = None if fresh else _find_get(fkey)
             blocks = hit.get("blocks") if hit else None
             if not blocks:
                 _clear_stale_stop()
                 llm = pipeline.make_llm(cfg)
-                blocks = pipeline.find_mood_blocks(llm, text, float(seconds or 0) or None)
+                blocks = (pipeline.find_music_fit if scope == "fit" else pipeline.find_mood_blocks)(llm, text, float(seconds or 0) or None)
                 if blocks:
                     _find_put(fkey, {"blocks": blocks})
             if not blocks:
@@ -2802,7 +2803,7 @@ class Api:
             out = []
             for i, b in enumerate(blocks):
                 a = float(b["pos"])
-                e = float(blocks[i + 1]["pos"]) if i + 1 < len(blocks) else 1.0
+                e = float(b["end"]) if b.get("end") else (float(blocks[i + 1]["pos"]) if i + 1 < len(blocks) else 1.0)
                 track, match = "", "none"
                 same = [t for t in lib if t["mood"] == b["mood"]]
                 if mode != "voicer" and same:
@@ -2823,9 +2824,9 @@ class Api:
                     for j in range(k):
                         aj, bj = a + (e - a) * j / k, a + (e - a) * (j + 1) / k
                         out.append({"id": f'{b["id"]}_{j + 1}', "mood": b["mood"], "from_text": b["from_text"] if j == 0 else "", "a": round(aj, 4), "b": round(bj, 4),
-                                    "track": order[j % len(order)]["id"], "match": "mood"})
+                                    "track": order[j % len(order)]["id"], "match": "mood", "role": b.get("role", "") if j == 0 else ""})
                     continue
-                out.append({"id": b["id"], "mood": b["mood"], "from_text": b["from_text"], "a": round(a, 4), "b": round(e, 4), "track": track, "match": match})
+                out.append({"id": b["id"], "mood": b["mood"], "from_text": b["from_text"], "a": round(a, 4), "b": round(e, 4), "track": track, "match": match, "role": b.get("role", "")})
             return {"ok": True, "blocks": out, "voicer": has_key}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}

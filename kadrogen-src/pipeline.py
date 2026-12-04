@@ -6140,6 +6140,82 @@ def find_mood_blocks(llm, text, duration_s=None, limit=None):
     return out[:int(n * 1.5) + 2]
 
 
+MOOD_FIT_SYSTEM = """Ты музыкальный редактор документальных роликов, который слушают с закрытыми глазами. Выбери из текста озвучки ТОЛЬКО отрывки, где музыка уместна и усиливает историю: эмоциональные сцены, напряжение, перелом, кульминация, прощание. Сухие места (даты, цифры, перечисления, объяснения, обычный разговор) пропускай: там остаётся только голос. Нужно примерно %d отрывков из этого текста; отрывок длится от нескольких десятков секунд до нескольких минут.
+Настроение каждого отрывка одно из: calm (спокойно), tense (тревожно), sad (грустно), win (торжественно), act (действие).
+Верни только JSON: {"start_mood":"настроение самого начала этого текста","end_mood":"настроение самого конца этого текста","blocks":[{"from_text":"фраза, с которой отрывок начинается, 4–10 слов подряд, дословно","to_text":"фраза, на которой отрывок заканчивается, 4–10 слов подряд, дословно","mood":"calm|tense|sad|win|act"}]}
+Текст может быть на любом языке: from_text и to_text — дословно из текста. Отрывки идут по порядку и не пересекаются."""
+
+
+def find_music_fit(llm, text, duration_s=None, limit=None, edge_s=60.0):
+    """Музыка только где уместна: отрывки сценария с настроением и концом + обязательные начало (хук) и финал.
+    → [{"id","from_text","mood","pos","end","role"}] (pos/end — доли текста 0..1; role: intro | outro | "")."""
+    text = (text or "").strip()
+    words = len(text.split())
+    if words < 60:
+        return []
+    n = limit or max(2, min(max(8, int((duration_s or 0) / 480)), int(round((duration_s / 480.0) if duration_s else words / 1200.0))))
+    resps = sfx.chunk_resps(llm, lambda per: MOOD_FIT_SYSTEM % per, text, n, 1800)
+    flat, idx = sfx._flat(text)
+    L = max(1, len(text))
+    ok = lambda m: m if m in MOODS else ""
+    start_mood = ok(str((resps[0] or {}).get("start_mood") or "").strip().lower()) if isinstance(resps[0], dict) else ""
+    end_mood = ok(str((resps[-1] or {}).get("end_mood") or "").strip().lower()) if isinstance(resps[-1], dict) else ""
+    raw = []
+    for r in resps:
+        items = r.get("blocks") if isinstance(r, dict) else r
+        for it in items or []:
+            if not isinstance(it, dict):
+                continue
+            q = " ".join(str(it.get("from_text") or "").split())
+            qk, _ = sfx._flat(q)
+            at = flat.find(qk) if len(qk) >= 8 else -1
+            if at < 0:
+                continue
+            pos = idx[at] / L
+            e = pos
+            tq, _ = sfx._flat(" ".join(str(it.get("to_text") or "").split()))
+            if len(tq) >= 8:
+                at2 = flat.find(tq, at)
+                if at2 >= 0:
+                    e = idx[min(len(idx) - 1, at2 + len(tq) - 1)] / L
+            mood = ok(str(it.get("mood") or "").strip().lower()) or "calm"
+            raw.append({"from_text": q, "mood": mood, "pos": pos, "end": e})
+    raw.sort(key=lambda b: b["pos"])
+    sec = float(duration_s or 0)
+    edge = min(0.2, (edge_s / sec)) if sec else 0.04
+    out = []
+    for b in raw:
+        if out and b["pos"] < out[-1]["end"] - 0.002:  # пересечение: поджимаем прошлый
+            out[-1]["end"] = max(out[-1]["pos"] + 0.003, b["pos"] - 0.001)
+        if b["end"] <= b["pos"] + 0.003:  # конец не нашёлся: берём около полутора минут
+            b["end"] = min(1.0, b["pos"] + (min(0.2, 90.0 / sec) if sec else 0.03))
+        out.append(b)
+    for i in range(len(out) - 1):
+        out[i]["end"] = min(out[i]["end"], out[i + 1]["pos"] - 0.001)
+    # начало ролика — всегда (эмоциональный хук): первые edge, настроение начала
+    first = out[0] if out else None
+    intro_mood = start_mood or (first["mood"] if first else "calm")
+    if first and first["pos"] < edge * 1.2:
+        first.update(pos=0.0, role="intro", from_text=" ".join(text.split()[:8]))
+        first["end"] = max(first["end"], edge)
+    else:
+        out.insert(0, {"from_text": " ".join(text.split()[:8]), "mood": intro_mood, "pos": 0.0, "end": edge, "role": "intro"})
+    # финал — всегда: последние edge
+    last = out[-1]
+    outro_mood = end_mood or last["mood"]
+    if len(out) > 1 and last["end"] > 1.0 - edge * 1.2:
+        last.update(end=1.0, role="outro")
+    elif len(out) > 1 or last["end"] < 1.0 - edge * 1.2:
+        out.append({"from_text": " ".join(text.split()[-8:]), "mood": outro_mood, "pos": max(out[-1]["end"] + 0.001, 1.0 - edge), "end": 1.0, "role": "outro"})
+    res = []
+    for b in out:
+        b.setdefault("role", "")
+        if b["end"] - b["pos"] < 0.002:
+            continue
+        res.append({"id": f"m{len(res) + 1}", "from_text": b["from_text"], "mood": b["mood"], "pos": round(b["pos"], 4), "end": round(min(1.0, b["end"]), 4), "role": b["role"]})
+    return res
+
+
 def music_gen_dir():
     d = os.path.join(data_dir(), "music_gen")
     os.makedirs(d, exist_ok=True)
