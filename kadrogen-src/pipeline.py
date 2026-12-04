@@ -4302,6 +4302,39 @@ def _strike_takes(cfg, prompt, need, outs):
     return len(got)
 
 
+def _short_sfx_prompt(prompt):
+    """Генератор эффектов отказывает на длинные описания (502): берём главное — первое предложение/две фразы, без «no music, no voices», до ~100 знаков."""
+    p = " ".join(str(prompt or "").split())
+    p = re.split(r"(?<=[.!?])\s", p)[0]
+    parts = [x.strip() for x in p.split(",")]
+    keep = [x for x in parts if not re.search(r"\bno (music|voices?|speech|vocals)\b", x, re.I)]
+    out = ""
+    for x in keep:  # добавляем фразы, пока влезает в ~100 знаков (обрезать посреди слова нельзя)
+        cand = (out + ", " + x) if out else x
+        if len(cand) > 100 and out:
+            break
+        out = cand
+    out = out.strip(" .,")
+    return (out or p)[:100].rsplit(" ", 1)[0] if len(out or p) > 100 else (out or p)
+
+
+def _tile_wav(src, out, seconds):
+    """Короткий эффект → звук нужной длины: стыки плавные, по кругу (для «протяжённого» из генератора эффектов)."""
+    seconds = max(3.0, min(30.0, float(seconds)))
+    T = sfx.duration(src)
+    base = src
+    if T >= 1.2:
+        base = out + ".seam.wav"
+        sfx.make_seamless(src, base, xf=min(0.4, T / 4.0))
+    sfx._run(["-stream_loop", "-1", "-i", base, "-t", f"{seconds:.2f}", "-ar", "44100", "-ac", "2", out])
+    if base != src:
+        try:
+            os.remove(base)
+        except OSError:
+            pass
+    return out
+
+
 def _stitch_hits(hit, count, gap, out):
     """Один удар (wav) × count с равными промежутками (gap — от начала до начала) → out (wav). Число ударов задаём мы, а не нейросеть."""
     ln = max(0.05, sfx.duration(hit))
@@ -4410,9 +4443,13 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                         pass
         else:
             what = "regular repeated sounds, steady rhythm" if kind == "repeat" else "one continuous steady sound"
-            jobs = [os.path.join(d, f"g_{key}_{k}.wav") for k in range(max(1, min(3, int(n))))]  # «ещё 3 варианта» — действительно три, параллельно
+            n_music = max(1, min(3, int(n) - 1)) if (kind == "loop" and int(n) >= 2) else max(1, min(3, int(n)))  # при нескольких вариантах часть делаем через генератор эффектов
+            jobs = [os.path.join(d, f"g_{key}_{k}.wav") for k in range(n_music)]
             def _mk(out):
-                voicer_music_wav(cfg, _plain_music_prompt(prompt), out)  # запрос как есть: моя обёртка превращала звон в «шум ветра»
+                try:
+                    voicer_music_wav(cfg, _plain_music_prompt(prompt), out)  # запрос как есть: моя обёртка превращала звон в «шум ветра»
+                except VoicerError:  # сервер иногда отвечает ошибкой на нормальный запрос: ещё одна попытка
+                    voicer_music_wav(cfg, _plain_music_prompt(prompt), out)
             with cf.ThreadPoolExecutor(max_workers=len(jobs)) as ex:
                 futs = [ex.submit(_mk, o) for o in jobs]
                 errs = []
@@ -4423,12 +4460,43 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                         raise
                     except Exception as e:
                         errs.append(e)
-            if errs and not any(os.path.isfile(o) for o in jobs):
+            if kind == "loop" and int(n) >= 2:
+                # второй путь: генератор эффектов с коротким запросом (даёт настоящие хлопки, крики, скрип), растягиваем до нужной длины
+                try:
+                    import base64
+                    sp = _short_sfx_prompt(prompt)
+                    try:
+                        jj = voicer_post(cfg, "/v2/sound-effects", {"text": sp, "loop": True}, 300)
+                    except VoicerError:
+                        jj = voicer_post(cfg, "/v2/sound-effects", {"text": sp, "loop": False}, 300)
+                    want = max(float(cue.get("dur") or 4.0) * 1.5, 8.0)
+                    for k, it in enumerate((jj.get("items") or [])[:2]):
+                        raw = base64.b64decode(it.get("audio_base64") or "")
+                        if not raw:
+                            continue
+                        tmp = os.path.join(d, f"g_{key}_5{k}.opus")
+                        with open(tmp, "wb") as f:
+                            f.write(raw)
+                        try:
+                            w0 = os.path.join(d, f"g_{key}_5{k}.src.wav")
+                            _audio_to_wav(tmp, w0)
+                            _tile_wav(w0, os.path.join(d, f"g_{key}_5{k}.wav"), want)
+                        finally:
+                            for x in (tmp, os.path.join(d, f"g_{key}_5{k}.src.wav")):
+                                try:
+                                    os.remove(x)
+                                except OSError:
+                                    pass
+                except Cancelled:
+                    raise
+                except Exception as e:
+                    log(f"звук «{cue.get('ru') or prompt[:40]}»: вариант из генератора эффектов не вышел ({str(e)[:100]})")
+            if errs and not any(os.path.isfile(o) for o in jobs) and not any(x.startswith(f"g_{key}_5") and x.endswith(".wav") for x in os.listdir(d)):
                 raise errs[0]
         files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
     if not files:
         raise VoicerError("Voicer не вернул ни одного варианта.")
-    return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n)) + (1 if (kind == "repeat" and int(n) >= 2) else 0)])]
+    return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n)) + (1 if (kind in ("repeat", "loop") and int(n) >= 2) else 0)])]
 
 
 def gen_ambience(cfg, kind):

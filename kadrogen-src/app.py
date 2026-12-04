@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p145"
+VERSION = "1.7.1-p146"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3233,7 +3233,7 @@ class Api:
             pipeline.run_ffmpeg(["-i", src, "-t", "45", "-ac", "1", "-ar", "22050", "-af", f"volume={gain:.1f}dB", lis])
             with open(lis, "rb") as f:
                 uri = "data:audio/wav;base64," + base64.b64encode(f.read()).decode()
-            return {"ok": True, "dur": round(total, 3), "wave": self._wave_of(src, 110), "start": auto["start"], "end": auto["end"], "auto": True, "uri": uri}
+            return {"ok": True, "dur": round(total, 3), "wave": self._wave_of(src, 110), "start": auto["start"], "end": auto["end"], "fade": auto.get("fade", 0.1), "auto": True, "uri": uri}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 

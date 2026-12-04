@@ -238,9 +238,9 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
         tr = None
     if tr and total > 0 and 0 <= tr[0] < tr[1] <= total + 0.05:  # границы подвинул сам пользователь
         t0, t1 = tr[0], min(tr[1], total)
-        fi, fo = 0.01, min(0.12, max(0.02, (t1 - t0) * 0.1))
+        fi, fo = 0.01, min(0.35, max(0.05, (t1 - t0) * 0.15))
     elif kind == "whole" or total <= 0:
-        t0, t1, fi, fo = 0.0, total, 0.005, min(0.12, max(0.02, total * 0.1))
+        t0, t1, fi, fo = 0.0, total, 0.005, min(0.3, max(0.03, total * 0.12))
     else:
         env = envelope(src)
         total = len(env) / 100.0
@@ -255,7 +255,7 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
                 t1 = _event_end(env, ons[k - 1], nxt, max_len=max(0.6, min(6.0, float(dur) if dur else 2.5)))
                 if kind == "repeat" and dur:  # серия не длиннее задуманного (по умолчанию в полтора раза от «за сколько секунд»)
                     t1 = min(t1, t0 + max(2.0, float(dur) * 1.5))
-                fi, fo = 0.01, 0.08
+                fi, fo = 0.01, min(0.35, max(0.1, (t1 - t0) * 0.2))
         else:
             d = max(1.0, min(float(dur) or 6.0, total - 0.5))
             if _eventful(env):  # крик, звон, скрип: самый насыщенный кусок (само событие, а не улица или пауза до него), начало подтягиваем к началу звука
@@ -265,10 +265,10 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
                     t0 = max(0.0, min(near) - 0.05)
                 t1 = min(total, t0 + d)
                 t0 = max(0.0, t1 - d)
-                fi, fo = 0.02, 0.25
+                fi, fo = 0.05, min(1.5, max(0.3, d * 0.3))
             else:  # ровный шум (дождь, ветер, толпа): самый ровный кусок
                 t0, t1 = _stable_window(env, d)
-                fi, fo = 0.3, 0.3
+                fi, fo = 0.5, 0.8
     ln = max(0.1, t1 - t0)
     gain = 0.0
     if kind != "loop":
@@ -280,11 +280,11 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
         except Exception:
             gain = 0.0
     gain = max(-30.0, min(40.0, gain))
-    af = f"atrim=start={t0:.3f}:end={t1:.3f},asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d={fi:.3f},afade=t=out:st={max(0.0, ln - fo):.3f}:d={fo:.3f}"
+    af = f"atrim=start={t0:.3f}:end={t1:.3f},asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d={fi:.3f}:curve=qsin,afade=t=out:st={max(0.0, ln - fo):.3f}:d={fo:.3f}:curve=qsin"
     if kind != "loop":
         af += f",alimiter=limit={10 ** ((peak_db + 0.5) / 20):.3f}"
     _run(["-i", src, "-af", af, "-ar", "44100", "-ac", "2", out])
-    return {"start": round(t0, 2), "end": round(t1, 2), "len": round(ln, 2)}
+    return {"start": round(t0, 2), "end": round(t1, 2), "len": round(ln, 2), "fade": round(fo, 2)}
 
 
 def is_stitched(src):

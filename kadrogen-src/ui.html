@@ -5143,7 +5143,7 @@ async function snTrimLoad(force) {
   if (!force && SNTR && SNTR.id === c.sound) return;
   const id = c.sound, r = await pywebview.api.sound_info(id, c);
   if (!r || !r.ok || SNW.cues[SNEDIT] !== c || c.sound !== id) return;
-  snSrcStop(); SNTR = {id, dur: r.dur, wave: r.wave, uri: r.uri, start: c.trim ? c.trim[0] : r.start, end: c.trim ? c.trim[1] : r.end, auto: !c.trim, a0: r.start, a1: r.end}; snTrimRender();
+  snSrcStop(); SNTR = {id, dur: r.dur, wave: r.wave, uri: r.uri, fade: r.fade, start: c.trim ? c.trim[0] : r.start, end: c.trim ? c.trim[1] : r.end, auto: !c.trim, a0: r.start, a1: r.end}; snTrimRender();
 }
 // прослушивание исходного звука с любого места: полоска движется, клик по волне — играть отсюда
 let SNSRC = null;
@@ -5172,7 +5172,7 @@ function snTrimRender() {
   $('snm_tt').textContent = pt('Обрезка выбранного', 'Trim of the chosen sound');
   if (!SNTR) { $('snm_ti').textContent = ''; $('snm_trk').innerHTML = ''; $('snm_th').textContent = pt('Выберите звук — здесь покажется его форма и обрезка.', 'Pick a sound to see its waveform.'); return; }
   const T = SNTR, f = x => (Math.round(x * 100) / 100).toString().replace('.', ','), s = T.start / T.dur * 100, e = T.end / T.dur * 100;
-  $('snm_ti').textContent = pt(`от ${f(T.start)} с до ${f(T.end)} с · затухание 0,1 с · ${T.auto ? 'автоматически' : 'вручную'}`, `${f(T.start)}–${f(T.end)} s · fade 0.1 s · ${T.auto ? 'auto' : 'manual'}`);
+  $('snm_ti').textContent = pt(`от ${f(T.start)} с до ${f(T.end)} с · затухание ${f(Math.min(T.fade || 0.3, (T.end - T.start) * 0.5))} с · ${T.auto ? 'автоматически' : 'вручную'}`, `${f(T.start)}–${f(T.end)} s · fade ${f(T.fade || 0.3)} s · ${T.auto ? 'auto' : 'manual'}`);
   $('snm_trk').innerHTML = swBars(T.wave, 34, '#b794f4') + `<span class="shade" style="left:0;width:${s}%"></span><span class="shade" style="left:${e}%;right:0"></span><span class="hnd" data-h="s" style="left:${s}%"></span><span class="hnd" data-h="e" style="left:${e}%"></span><span class="ph" id="snm_ph" style="display:none"></span>`;
   $('snm_tplay').onclick = () => { if (SNSRC) snSrcStop(); else snSrcPlay(T.start, T.end); };
   $('snm_trk').onclick = ev => { if (ev.target.classList && ev.target.classList.contains('hnd')) return; const r = $('snm_trk').getBoundingClientRect(); snSrcPlay(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * T.dur, null); };
