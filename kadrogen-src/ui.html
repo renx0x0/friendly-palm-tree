@@ -1356,6 +1356,7 @@
   .mxcd .tr .nm { width:200px; flex:none; min-width:0; } .mxcd .tr .nm b { display:block; font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mxcd .tr .nm span { display:block; color:var(--ink2); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mxcd .tr .wv { flex:1; min-width:0; overflow:hidden; }
   .mxmoodsc { padding:14px 18px; border:1px solid var(--line); border-radius:14px; background:var(--bg2); display:flex; flex-direction:column; gap:12px; flex:none; } .mxmoodsc .top { display:flex; align-items:center; gap:12px; } .mxmoodsc .dots { display:flex; gap:6px; align-items:center; } .mxmoodsc .dots i { width:10px; height:10px; border-radius:50%; display:block; }
   .mxmrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .mxmrow .nm { width:200px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .snround.playing { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-size:10px; letter-spacing:0; }
   .swb { height:34px; padding:0 14px !important; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:13px !important; font-weight:500; letter-spacing:0 !important; text-transform:none !important; white-space:nowrap; flex:none; cursor:pointer; }
   .swb:hover { background:var(--bg3); border-color:var(--ink2); } .swb:disabled { opacity:.5; cursor:default; }
   .swb.swp { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; } .swb.swp:hover { filter:brightness(1.1); background:var(--acc); border-color:var(--acc); }
@@ -4884,15 +4885,30 @@ function snCopy(text) {
     try { navigator.clipboard.writeText(text).then(() => res(true), fb); } catch (e) { fb(); }
   });
 }
+// единый плеер для кнопок ▶: пока звук играет, кнопка показывает «пауза» и повторное нажатие останавливает
+let AUDEL = null, AUDBTN = null;
+function audStop() {
+  try { if (AUDEL) AUDEL.pause(); } catch (e) {}
+  if (AUDBTN) { AUDBTN.textContent = AUDBTN.dataset.ico || '▶'; AUDBTN.classList.remove('playing'); AUDBTN.setAttribute('aria-label', AUDBTN.dataset.lab || ''); }
+  AUDEL = null; AUDBTN = null;
+}
+function audPlay(el, btn) {
+  const same = btn && AUDBTN === btn; audStop(); if (same) return Promise.resolve();
+  AUDEL = el; AUDBTN = btn || null;
+  if (btn) { btn.dataset.ico = btn.textContent; btn.dataset.lab = btn.getAttribute('aria-label') || ''; btn.textContent = '❚❚'; btn.classList.add('playing'); btn.setAttribute('aria-label', 'Пауза'); }
+  const done = new Promise(res => { const f = () => { if (AUDEL === el) audStop(); res(); }; el.onended = f; el.onerror = f; });
+  el.play().catch(() => { if (AUDEL === el) audStop(); });
+  return done;
+}
 async function snPlay(id, cue, btn) {
-  try { if (SNAUD) { SNAUD.pause(); SNAUD = null; } } catch (e) {}
+  if (btn && AUDBTN === btn) { audStop(); return null; }  // повторное нажатие — пауза
+  audStop(); try { if (SNAUD) { SNAUD.pause(); SNAUD = null; } } catch (e) {}
   if (btn) btn.classList.add('busy');
   const r = await pywebview.api.sound_preview(id, cue || {});
   if (btn) btn.classList.remove('busy');
   if (!r || !r.ok) { toast(esc((r && r.error) || pt('Не получилось проиграть', 'Could not play')), 5000); return null; }
   SNAUD = new Audio(r.uri); SNAUD.volume = Math.max(0.1, Math.min(1, (cue && cue.vol != null ? cue.vol : 60) / 100 * 0.9 + 0.1));
-  const done = new Promise(res => { SNAUD.onended = res; SNAUD.onerror = res; });
-  SNAUD.play().catch(() => {}); return done;
+  return audPlay(SNAUD, btn);
 }
 async function snPlayAll() {
   const list = SNW.cues.filter(c => c.on && c.sound); if (!list.length) { toast(pt('Нет звуков для прослушивания.', 'Nothing to play.'), 3000); return; }
@@ -4944,7 +4960,7 @@ async function openSounds() {
 let SNBASE = '';
 function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
 function snCloseAsk() { if (snDirty() && !confirm(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'))) return; snClose(); }
-function snClose() { try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
+function snClose() { audStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
 async function snSaveClick() {
   SND = snNorm(SNW); SND.on = true; snClose(); await snSave(); toast(pt('Звуки сохранены: ', 'Saved: ') + esc(snSummary(SND)), 4000);
 }
@@ -4996,7 +5012,7 @@ function snAtmRender() {
   L.querySelectorAll('[data-snaon]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snaon].on = c.checked; snAtmRender(); });
   L.querySelectorAll('[data-snak]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snak].kind = c.value; snAtmRender(); });
   L.querySelectorAll('[data-snad]').forEach(c => c.onclick = () => { a.segs.splice(+c.dataset.snad, 1); snAtmRender(); });
-  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { const k = a.segs[+b.dataset.snap].kind; b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNAUD = new Audio(r.uri); SNAUD.volume = .8; SNAUD.play().catch(() => {}); } else toast(esc((r && r.error) || ''), 6000); });
+  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind; b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
 }
 async function snAtmFind() {
   const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return;
@@ -5059,7 +5075,7 @@ function snRenderLib() {
   $('snl_hint').textContent = c ? pt('Звук встанет на слово «', 'The sound will play at «') + (c.trigger || c.text || '') + pt('», громкость можно поправить в окне «Звуки»', '», volume can be changed in the Sounds window') : '';
   $('snl_list').querySelectorAll('[data-snlp]').forEach(b => b.onclick = async () => {
     const [t, id] = [b.dataset.snlp.slice(0, 1), b.dataset.snlp.slice(2)];
-    if (t === 'a') { b.classList.add('busy'); const r = await pywebview.api.atmos_preview(id); b.classList.remove('busy'); if (r && r.ok) { try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNAUD = new Audio(r.uri); SNAUD.volume = .8; SNAUD.play().catch(() => {}); } else toast(esc((r && r.error) || ''), 4000); }
+    if (t === 'a') { if (AUDBTN === b) { audStop(); return; } audStop(); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(id); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 4000); }
     else snPlay(id, c || {}, b);
   });
   $('snl_list').querySelectorAll('[data-snls]').forEach(b => b.onclick = () => { const cc = SNW.cues[SNPICK]; cc.sound = b.dataset.snls; cc.trim = null; if (snIsBuilt(cc.sound)) { cc.kind = 'single'; } $('sn_lib').classList.remove('show'); snRenderCues(); if ($('sn_make').classList.contains('show')) { snMakeFill(); snTrimLoad(true); } });
@@ -5227,7 +5243,7 @@ async function openMusic(tgt) {
   mxRender(); $('music_dlg').classList.add('show');
   if (audioPath || LASTFC) { try { const e = LASTFC && LASTFC.duration ? LASTFC : await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('music_dlg').classList.contains('show')) mxRender(); } } catch (x) {} }
 }
-function mxClose() { $('music_dlg').classList.remove('show'); try { $('mx_aud').pause(); } catch (e) {} }
+function mxClose() { $('music_dlg').classList.remove('show'); audStop(); try { $('mx_aud').pause(); } catch (e) {} }
 function mxPreset(kind) {
   const have = [...new Set(MXW.segs.map(s => s.track))].concat(MXLIB.filter(t => t.ok).map(t => t.id)).filter((x, i, a) => a.indexOf(x) === i);
   const need = kind === 'one' ? 1 : kind === 'two' ? 2 : kind === 'aba' ? 2 : 3;
@@ -5325,10 +5341,10 @@ function mxPickFor(mood) {
 }
 function mxMood(i, mood) { const s = MXW.segs[i]; s.mood = mood; if (mood) { const t = mxPickFor(mood); if (t) s.track = t; } mxRender(); }
 async function mxPlaySeg(i, btn) {
-  const s = MXW.segs[i]; if (!s || !s.track) return; btn.classList.add('busy');
+  const s = MXW.segs[i]; if (!s || !s.track) return; if (AUDBTN === btn) { audStop(); return; } audStop(); btn.classList.add('busy');
   const r = mxIsV(s.track) ? await pywebview.api.music_voicer_clip(mxMoodOf(s.track)) : await pywebview.api.music_clip(s.track);
   btn.classList.remove('busy');
-  if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; a.play().catch(() => {}); } else toast(esc((r && r.error) || ''), 6000);
+  if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 6000);
 }
 function mxMoodsRender() {
   const L = MXLIB.filter(t => t.ok), n = L.filter(t => t.mood).length, h = $('mx_moods');
@@ -5378,7 +5394,7 @@ async function mxListen(mode) {
   ['mx_b_start', 'mx_b_mid', 'mx_b_at'].forEach(id => $(id).disabled = false);
   if (!r || !r.ok) { $('mx_hint').textContent = (r && r.error) || ''; return; }
   $('mx_hint').textContent = pt(`Играет кусок с ${mxFmt(r.start)} · голос ${r.voice_lufs} LUFS, музыка ${r.music_lufs} LUFS`, `From ${mxFmt(r.start)} · voice ${r.voice_lufs} LUFS, music ${r.music_lufs} LUFS`);
-  const a = $('mx_aud'); a.src = r.audio; a.play().catch(() => {});
+  const a = $('mx_aud'); a.src = r.audio; audStop(); audPlay(a, null);
 }
 function mxParseSec(str) { const p = String(str || '').trim().split(':').map(Number); if (!str || p.some(isNaN)) return NaN; return p.reduce((a, x) => a * 60 + x, 0); }
 // --- библиотека треков ---
@@ -5386,12 +5402,12 @@ async function mxOpenLib(pick) {
   MXPICK = pick || null; MXADD = null; await mxLoadLib(); mxLibRender(); $('mx_lib_dlg').classList.add('show');
 }
 $('mx_lib_dlg').addEventListener('click', e => { if (e.target === $('mx_lib_dlg')) mxLibClose(); });
-function mxLibClose() { $('mx_lib_dlg').classList.remove('show'); MXPICK = null; try { $('mx_aud').pause(); } catch (e) {} }
+function mxLibClose() { $('mx_lib_dlg').classList.remove('show'); MXPICK = null; audStop(); try { $('mx_aud').pause(); } catch (e) {} }
 function mxLibRender() {
   $('mxl_t').textContent = MXPICK ? pt('Выберите трек', 'Choose a track') : pt('Библиотека треков', 'Track library');
   $('mxl_n').textContent = pt('Добавьте трек и назовите его по смыслу, например «для драматических историй». Файл копируется в папку программы.', 'Add a track and give it a name.');
   $('mxl_list').innerHTML = MXLIB.length ? MXLIB.map(t => `<div class="mxl${t.ok ? '' : ' bad'}"><div class="mxt"><input type="text" class="mxname" value="${esc(t.name)}" onchange="mxRenameT('${t.id}', this.value)"><small>${esc(t.orig)} · ${mxFmt(t.dur)}${t.ok ? '' : ' · ' + pt('файл не найден', 'file missing')}</small></div>`
-    + `<button class="ghost" onclick="mxClip('${t.id}')">▶</button>${MXPICK && t.ok ? `<button class="primary" onclick="mxChoose('${t.id}')">${pt('Выбрать', 'Use')}</button>` : ''}<button class="ghost sq" title="${pt('Удалить из библиотеки', 'Delete')}" onclick="mxDelT('${t.id}')">×</button></div>`).join('')
+    + `<button class="ghost" onclick="mxClip('${t.id}', this)">▶</button>${MXPICK && t.ok ? `<button class="primary" onclick="mxChoose('${t.id}')">${pt('Выбрать', 'Use')}</button>` : ''}<button class="ghost sq" title="${pt('Удалить из библиотеки', 'Delete')}" onclick="mxDelT('${t.id}')">×</button></div>`).join('')
     : `<div class="mxl empty">${pt('Библиотека пуста.', 'The library is empty.')}</div>`;
   $('mxl_add').innerHTML = MXADD ? `<input type="text" id="mxl_name" value="${esc(MXADD.name)}" spellcheck="false" placeholder="${esc(pt('название трека', 'track name'))}"><button class="primary" onclick="mxAddOk()">${pt('Добавить', 'Add')}</button><button class="ghost" onclick="MXADD = null; mxLibRender()">${pt('Отмена', 'Cancel')}</button>`
     : `<button class="ghost" onclick="mxAddPick()">${pt('+ Добавить трек…', '+ Add a track…')}</button>`;
@@ -5409,7 +5425,7 @@ async function mxDelT(id) {
   if (!confirm(pt('Удалить трек из библиотеки? Участки с этим треком останутся без музыки.', 'Delete the track from the library?'))) return;
   const r = await pywebview.api.music_delete(id); if (Array.isArray(r)) { MXLIB = r; if (MXW) { MXW.segs = MXW.segs.filter(s => s.track !== id); mxRender(); } mxLibRender(); }
 }
-async function mxClip(id) { const r = await pywebview.api.music_clip(id); if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; a.play().catch(() => {}); } else toast(esc((r && r.error) || ''), 5000); }
+async function mxClip(id, btn) { if (btn && AUDBTN === btn) { audStop(); return; } audStop(); const r = await pywebview.api.music_clip(id); if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000); }
 function mxChoose(id) { const f = MXPICK; mxLibClose(); if (f) f(id); }
 
 

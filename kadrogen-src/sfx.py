@@ -391,18 +391,52 @@ def _flat(text):
     return "".join(keys), idx
 
 
+def split_text(text, size=12000):
+    """Длинный сценарий → куски до size символов по границам слов: нейросети нельзя отдавать весь текст за раз, а резать «первые N символов» нельзя — теряется всё остальное."""
+    text = text or ""
+    if len(text) <= size:
+        return [text]
+    parts, i = [], 0
+    while i < len(text):
+        j = min(len(text), i + size)
+        if j < len(text):
+            k = text.rfind(" ", i + size - 400, j)
+            j = k if k > i else j
+        parts.append(text[i:j])
+        i = j
+    return parts
+
+
+def chunk_items(llm, make_system, text, n_total, key, max_tokens):
+    """Спрашивает нейросеть по каждому куску сценария (до 3 запросов параллельно) и собирает ответы: items — список из поля key. n_total делится по кускам."""
+    import concurrent.futures as cf
+    parts = split_text(text)
+    per = max(2, -(-int(n_total) // len(parts)))
+    def ask(part):
+        return llm.chat_json(make_system(per), "Текст озвучки:\n\n" + part, max_tokens=max_tokens)
+    items = []
+    if len(parts) == 1:
+        resps = [ask(parts[0])]
+    else:
+        with cf.ThreadPoolExecutor(max_workers=3) as ex:
+            resps = list(ex.map(ask, parts))
+    for r in resps:
+        got = r.get(key) if isinstance(r, dict) else r
+        items += [x for x in (got or []) if x]
+    return items
+
+
 def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
     """Места со звуками по тексту озвучки → [{"text","trigger","ru","kind","count","dur","sound","prompt","pos"}]. Работает на любом языке сценария."""
     text = (text or "").strip()
     words = len(text.split())
     if words < 40:
         return []
-    n = limit or max(3, min(12, int(round((duration_s / 90.0) if duration_s else words / 220.0))))
+    n = limit or max(3, min(max(12, int((duration_s or 0) / 300)), int(round((duration_s / 90.0) if duration_s else words / 220.0))))
     cat = [f"{ids[0]}… ({ru}; варианты: {', '.join(ids)})" for _k, ru, ids in story_catalog()]
     for u in (user_lib or [])[:40]:
         cat.append(f"{u['id']} — {u.get('ru') or u.get('name') or 'свой звук'} (мой звук)")
-    resp = llm.chat_json(CUES_SYSTEM % ("; ".join(cat) or "пусто", n), "Текст озвучки:\n\n" + text[:14000], max_tokens=1800)
-    items = resp.get("cues") if isinstance(resp, dict) else resp
+    items = chunk_items(llm, lambda per: CUES_SYSTEM % ("; ".join(cat) or "пусто", per), text, n, "cues", 1800)
     flat, idx = _flat(text)
     valid = set(index()) | {u.get("id") for u in (user_lib or [])}
     out = []
@@ -439,7 +473,7 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None):
         out.append({"id": f"c{len(out) + 1}", "text": q, "trigger": trig, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Звук", "kind": kind, "count": cnt, "dur": dur,
                     "sound": sid, "prompt": " ".join(str(it.get("prompt") or "").split())[:400], "vol": 55, "pos": round(pos, 4), "on": True})
     out.sort(key=lambda o: o["pos"])
-    return out[:n]
+    return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
 
 
 # ---------- сведение ----------
@@ -629,10 +663,9 @@ def find_atmos(llm, text, duration_s=None, limit=None):
     words = len(text.split())
     if words < 60:
         return []
-    n = limit or max(3, min(10, int(round((duration_s / 100.0) if duration_s else words / 250.0))))
+    n = limit or max(3, min(max(10, int((duration_s or 0) / 450)), int(round((duration_s / 100.0) if duration_s else words / 250.0))))
     cat = "; ".join(f"{k} — {ru} ({th})" for k, ru, th in amb_catalog())
-    resp = llm.chat_json(ATM_SYSTEM % (max(2, n // 2), n, cat), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
-    items = resp.get("segments") if isinstance(resp, dict) else resp
+    items = chunk_items(llm, lambda per: ATM_SYSTEM % (max(2, per // 2), per, cat), text, n, "segments", 1500)
     flat, idx = _flat(text)
     valid = set(amb_index())
     out = []
@@ -657,7 +690,7 @@ def find_atmos(llm, text, duration_s=None, limit=None):
             continue
         out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
     out.sort(key=lambda o: o["pos"])
-    return out[:n]
+    return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
 
 
 def atm_gain_db(vol, kind):

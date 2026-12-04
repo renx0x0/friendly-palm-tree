@@ -3684,9 +3684,8 @@ def find_moments(llm, text, duration=None, limit=None):
     if len(text.split()) < 40:
         return []
     words = len(text.split())
-    n = limit or max(2, min(6, int(round((duration / 180.0) if duration else words / 450.0))))
-    resp = llm.chat_json(MOMENTS_SYSTEM % n, "Текст озвучки:\n\n" + text[:14000], max_tokens=900)
-    items = resp.get("moments") if isinstance(resp, dict) else resp
+    n = limit or max(2, min(max(6, int((duration or 0) / 600)), int(round((duration / 180.0) if duration else words / 450.0))))
+    items = sfx.chunk_items(llm, lambda per: MOMENTS_SYSTEM % per, text, n, "moments", 900)
     keys, idx = [], []  # текст как цепочка букв и цифр: ищем цитату без оглядки на пробелы и знаки
     for i, ch in enumerate(text.lower()):
         if ch.isalnum():
@@ -3707,7 +3706,7 @@ def find_moments(llm, text, duration=None, limit=None):
             continue
         out.append({"text": q, "why": str((it or {}).get("why") or "")[:60] if isinstance(it, dict) else "", "pos": round(pos, 4), "on": True})
     out.sort(key=lambda o: o["pos"])
-    return out[:n]
+    return out[:int(n * 1.5) + 2]
 
 
 def locate_phrase(words, phrase):
@@ -6113,9 +6112,8 @@ def find_mood_blocks(llm, text, duration_s=None, limit=None):
     words = len(text.split())
     if words < 60:
         return []
-    n = limit or max(3, min(8, int(round((duration_s / 150.0) if duration_s else words / 400.0))))
-    resp = llm.chat_json(MOOD_SYSTEM % (max(2, n - 2), n), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
-    items = resp.get("blocks") if isinstance(resp, dict) else resp
+    n = limit or max(3, min(max(8, int((duration_s or 0) / 420)), int(round((duration_s / 150.0) if duration_s else words / 400.0))))
+    items = sfx.chunk_items(llm, lambda per: MOOD_SYSTEM % (max(2, per - 2), per), text, n, "blocks", 1500)
     flat, idx = sfx._flat(text)
     out = []
     for k, it in enumerate(items or []):
@@ -6139,7 +6137,7 @@ def find_mood_blocks(llm, text, duration_s=None, limit=None):
         out.append({"id": f"m{len(out) + 1}", "from_text": q, "mood": mood, "pos": round(pos, 4)})
     if out and out[0]["pos"] > 0.01:
         out[0]["pos"] = 0.0
-    return out[:n]
+    return out[:int(n * 1.5) + 2]
 
 
 def music_gen_dir():

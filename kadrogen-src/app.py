@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p133"
+VERSION = "1.7.1-p134"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2815,6 +2815,16 @@ class Api:
                     match = "nokey"
                 if track:
                     used[track] = used.get(track, 0) + 1
+                secs = float(seconds or 0)
+                if match == "mood" and secs and (e - a) * secs > 600 and len(same) >= 2:
+                    # блок дольше 10 минут: режем на куски по ~8 минут и чередуем ваши треки этого настроения, чтобы не играл один трек час
+                    k = max(2, int(round((e - a) * secs / 480.0)))
+                    order = sorted(same, key=lambda t: used.get(t["id"], 0))
+                    for j in range(k):
+                        aj, bj = a + (e - a) * j / k, a + (e - a) * (j + 1) / k
+                        out.append({"id": f'{b["id"]}_{j + 1}', "mood": b["mood"], "from_text": b["from_text"] if j == 0 else "", "a": round(aj, 4), "b": round(bj, 4),
+                                    "track": order[j % len(order)]["id"], "match": "mood"})
+                    continue
                 out.append({"id": b["id"], "mood": b["mood"], "from_text": b["from_text"], "a": round(a, 4), "b": round(e, 4), "track": track, "match": match})
             return {"ok": True, "blocks": out, "voicer": has_key}
         except SystemExit as e:
