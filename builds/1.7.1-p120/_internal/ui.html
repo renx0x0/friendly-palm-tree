@@ -4457,7 +4457,7 @@ async function clThumbs() {
 }
 function clSplit(x) {  // граница «было / стало» на предпросмотре
   CLSPLIT = Math.max(2, Math.min(98, x));
-  $('cl_after').style.clipPath = `inset(0 0 0 ${CLSPLIT}%)`; $('cl_h').style.left = CLSPLIT + '%';
+  { const m = `linear-gradient(to right, transparent ${CLSPLIT}%, #000 ${CLSPLIT}%)`; $('cl_after').style.webkitMaskImage = m; $('cl_after').style.maskImage = m; }  /* маска вместо clip-path: общее правило * {clip-path:none !important} его отключало */ $('cl_h').style.left = CLSPLIT + '%';
   $('cl_lb').style.visibility = CLSPLIT > 14 ? '' : 'hidden'; $('cl_la').style.visibility = CLSPLIT < 86 ? '' : 'hidden';
 }
 function clPvBars() {  // чёрные полосы на предпросмотре: показываем, когда они включены
