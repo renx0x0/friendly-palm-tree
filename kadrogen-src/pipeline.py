@@ -4278,6 +4278,10 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     if not prompt:
         raise VoicerError("Нет описания звука для запроса.")
     kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single"
+    if kind == "loop" and sfx.is_discrete(prompt, cue.get("ru")):  # колокол/стук, помеченные как «протяжённый»: на самом деле это удары
+        kind = "repeat"
+        cue = dict(cue, kind="repeat", count=int(cue.get("count") or 0) if int(cue.get("count") or 0) > 1 else (sfx.infer_count(prompt, cue.get("ru")) or 3))
+        log(f"звук «{cue.get('ru') or prompt[:40]}»: это отдельные удары — делаю как «несколько подряд» ×{cue['count']}")
     key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}|{cue.get('count') or 0}|{cue.get('dur') or 0}".encode("utf-8")).hexdigest()[:10]
     d = _gen_dir()
     ru = str(cue.get("ru") or prompt)[:60]
@@ -4343,8 +4347,21 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                         pass
         else:
             what = "regular repeated sounds, steady rhythm" if kind == "repeat" else "one continuous steady sound"
-            voicer_music_wav(cfg, f"Sound effects field recording, not music. {prompt} {what}. Only these natural sounds. No instruments, no melody, no chords, no drums, no singing, no voices.",
-                             os.path.join(d, f"g_{key}_0.wav"))
+            jobs = [os.path.join(d, f"g_{key}_{k}.wav") for k in range(max(1, min(3, int(n))))]  # «ещё 3 варианта» — действительно три, параллельно
+            def _mk(out):
+                voicer_music_wav(cfg, f"Sound effects field recording, not music. {prompt} {what}. Only these natural sounds. No instruments, no melody, no chords, no drums, no singing, no voices.", out)
+            with cf.ThreadPoolExecutor(max_workers=len(jobs)) as ex:
+                futs = [ex.submit(_mk, o) for o in jobs]
+                errs = []
+                for fu in futs:
+                    try:
+                        fu.result()
+                    except Cancelled:
+                        raise
+                    except Exception as e:
+                        errs.append(e)
+            if errs and not any(os.path.isfile(o) for o in jobs):
+                raise errs[0]
         files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
     if not files:
         raise VoicerError("Voicer не вернул ни одного варианта.")

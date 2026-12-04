@@ -5138,7 +5138,7 @@ async function snGenerate(n) {
   SNGENBUSY = true; snMakeFill();
   let r = null; try { r = await pywebview.api.sounds_generate(c, n, n > 1 ? String(Date.now()) : ''); } catch (e) { r = {ok: false, error: String(e)}; }
   SNGENBUSY = false;
-  if (r && r.ok) { SLIB.user = r.user; (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds; if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); } if (SNW.cues[SNEDIT] === c) snRenderCues(); }
+  if (r && r.ok) { SLIB.user = r.user; if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(pt('Это отдельные удары — тип изменён на «Несколько подряд».', 'These are separate strikes — type changed to “several in a row”.'), 4500); } (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds; if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); } if (SNW.cues[SNEDIT] === c) snRenderCues(); }
   else toast(esc((r && r.error) || pt('Не получилось сделать звук', 'Could not make the sound')), 8000);
   if ($('sn_make').classList.contains('show')) snMakeFill();
 }

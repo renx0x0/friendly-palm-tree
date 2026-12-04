@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p128"
+VERSION = "1.7.1-p129"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3256,11 +3256,16 @@ class Api:
         try:
             self._sfx()
             cfg = load_cfg()
-            res = pipeline.gen_sound(cfg, cue if isinstance(cue, dict) else {}, max(1, min(4, int(n or 1))), str(nonce or ""))
+            cue = cue if isinstance(cue, dict) else {}
+            res = pipeline.gen_sound(cfg, cue, max(1, min(4, int(n or 1))), str(nonce or ""))
+            new_cue = None
+            if cue.get("kind") == "loop" and self._sfx().is_discrete(cue.get("prompt"), cue.get("ru")):  # окно покажет, что это «несколько подряд»
+                cnt = int(cue.get("count") or 0)
+                new_cue = {"kind": "repeat", "count": cnt if cnt > 1 else (self._sfx().infer_count(cue.get("prompt"), cue.get("ru")) or 3)}
             lib = self._register_sounds(res)
             for r in res:
                 r["wave"] = self._wave_of(r.get("file"))
-            return {"ok": True, "sounds": res, "user": lib}
+            return {"ok": True, "sounds": res, "user": lib, "cue": new_cue}
         except pipeline.VoicerError as e:
             return {"ok": False, "error": str(e)}
         except Exception as e:
