@@ -1107,6 +1107,10 @@
   #side .sd_it .n { width:22px; height:22px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:12px; flex:none; font-weight:600; }
   #side .sd_it.cur .n { background:var(--acc); border-color:var(--acc); color:var(--onacc); }
   #side .sd_it.done .n { background:var(--ok); border-color:var(--ok); color:#fff; }
+  #side .sd_it.draft .n { border-color:var(--acc); color:var(--acc); box-shadow:0 0 0 3px rgba(59,130,246,.18); } #side .sd_it.draft { color:var(--ink); }
+  #side .sd_draft { margin:6px 0 0 4px; padding:7px 10px; border-radius:8px; background:var(--bg3); color:var(--ink2); font-size:12px; line-height:1.4; cursor:pointer; } #side .sd_draft:hover { color:var(--ink); }
+  .hcard.draft { border-style:dashed; border-color:var(--acc); } .hcard.draft .cv { background:repeating-linear-gradient(135deg, var(--bg3) 0 14px, var(--bg2) 14px 28px); display:grid; place-items:center; }
+  .hcard.draft .dstep { font-size:18px; font-weight:700; color:var(--ink); text-align:center; padding:0 14px; }
   #side .sd_bot { margin-top:auto; display:flex; flex-direction:column; gap:10px; }
   #side .sd_ver { padding:0 8px; font-size:12px; color:var(--ink2); }
   .topctl { position:static; display:flex; gap:6px; }
@@ -2014,6 +2018,34 @@ function openKeys() {  // ключи живут на шаге «Озвучка �
 }
 const STEP_ORDER = [1, 2, 4, 3, 5, 6]; const stepPos = sc => STEP_ORDER.indexOf(sc) + 1;  // экран → номер шага в меню (озвучка идёт раньше оформления)
 let sideMax = 1;
+const draftLive = () => sideMax >= 2 && sideMax <= 5;  // дошли дальше «Сервисов», но ролик ещё не запускали
+const draftDone = () => { sideMax = 1; };               // ролик запущен или поставлен в очередь: форма освободилась под следующий
+function draftSrc() {
+  try {
+    if (F.name) return F.name;
+    if (audioPath) return String(audioPath).split(/[\\/]/).pop();
+    const w = (F.script || '').trim().split(/\s+/).filter(Boolean).length; if (w) return pt(`сценарий, ${w} слов`, `script, ${w} words`);
+    if (typeof promptsFile !== 'undefined' && promptsFile) return pt('готовые промпты', 'ready prompts');
+  } catch (e) {}
+  return pt('источник пока не выбран', 'no source yet');
+}
+function draftCard() {
+  if (!draftLive()) return '';
+  const names = {1: pt('Сервисы', 'Services'), 2: pt('Режим и стиль', 'Mode'), 3: pt('Оформление', 'Look'), 4: pt('Озвучка и файлы', 'Voice & files'), 5: pt('Проверка', 'Review')};
+  const sc = STEP_ORDER[sideMax - 1], pct = Math.round((sideMax - 1) / 5 * 100);
+  return `<div class="hcard draft"><div class="cv" onclick="draftContinue()" title="${pt('Продолжить', 'Continue')}"><span class="chip">${pt('Черновик', 'Draft')}</span><span class="dstep">${names[sc]}</span></div>`
+    + `<div class="bd"><div class="tt">${pt('Незаконченный ролик', 'Unfinished video')}</div><div class="pb"><i style="width:${pct}%"></i></div>`
+    + `<div class="mt">${esc(draftSrc())} · ${pt(`остановились на шаге «${names[sc]}» (${sideMax} из 6)`, `stopped at “${names[sc]}” (${sideMax} of 6)`)}</div>`
+    + `<div class="ac"><button class="main" onclick="draftContinue()">${pt('Продолжить', 'Continue')}</button><span class="sp"></span><button class="ghost" onclick="draftReset()">${pt('Сбросить', 'Discard')}</button></div></div></div>`;
+}
+function draftContinue() { if (draftLive()) go(STEP_ORDER[sideMax - 1]); }
+function draftReset() {
+  if (!confirm(pt('Сбросить незаконченный ролик? Выбранная озвучка, сценарий, название и промпты очистятся (настройки оформления останутся).', 'Discard the unfinished video?'))) return;
+  audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = '';
+  try { if (promptsFile) setPrompts(null); mxReset(); clNewVideo(); ovNewVideo(); snNewVideo(); } catch (e) {}
+  draftDone(); try { if (cur === 4) renderAccess(); } catch (e) {} sideNav(); homeRender();
+  toast(pt('Черновик сброшен.', 'Draft discarded.'), 2500);
+}
 function sideRender() {
   if (!$('sd_steps')) return;
   sideMax = Math.max(sideMax, cur <= 6 ? stepPos(cur) : 0);
@@ -2034,8 +2066,10 @@ function sideNav() {
   runCard();
   const nameOf = {1: pt('Сервисы', 'Services'), 2: pt('Режим и стиль', 'Mode'), 3: pt('Оформление', 'Look'), 4: pt('Озвучка и файлы', 'Voice & files'), 5: pt('Проверка', 'Review'), 6: pt('Создание', 'Creating')};
   const cp = cur <= 6 ? stepPos(cur) : 0;
-  $('sd_steps').innerHTML = STEP_ORDER.map((sc, k) => { const n = k + 1, can = sc !== cur && n < 5 + 1 && n < 6 && (n <= sideMax || n === 1) && cur !== 6 || (n === 6 && jobRunning && cur !== 6), dn = cp && n < cp;
-    return `<div class="sd_it${sc === cur ? ' cur' : ''}${dn ? ' done' : ''}${can ? ' can' : ''}"${can ? ` onclick="go(${sc})"` : ''}><span class="n">${dn ? '✓' : n}</span>${nameOf[sc]}</div>`; }).join('');
+  const dl = !cp && draftLive();  // на «Главной» и в «Очереди» помечаем незаконченный ролик: пройденные шаги с галочками, где остановились — выделен
+  $('sd_steps').innerHTML = STEP_ORDER.map((sc, k) => { const n = k + 1, can = sc !== cur && n < 5 + 1 && n < 6 && (n <= sideMax || n === 1) && cur !== 6 || (n === 6 && jobRunning && cur !== 6), dn = (cp && n < cp) || (dl && n < sideMax), dr = dl && n === sideMax;
+    return `<div class="sd_it${sc === cur ? ' cur' : ''}${dn ? ' done' : ''}${dr ? ' draft' : ''}${can ? ' can' : ''}"${can ? ` onclick="go(${sc})"` : ''}><span class="n">${dn ? '✓' : n}</span>${nameOf[sc]}</div>`; }).join('')
+    + (dl ? `<div class="sd_draft" onclick="draftContinue()" title="${pt('Вернуться к незаконченному ролику', 'Back to the unfinished video')}">${pt('Черновик ролика · продолжить с шага «', 'Draft · continue from “')}${nameOf[STEP_ORDER[sideMax - 1]]}${pt('»', '”')}</div>` : '');
 }
 function provs() { return Array.from(document.querySelectorAll('input[name=prov]:checked')).map(x => x.value); }
 function mode() { const r = document.querySelector('input[name=mode]:checked'); return r ? r.value : 'images'; }
@@ -2945,7 +2979,8 @@ function homeRender() {
   list.sort((a, b) => (b.status === 'running') - (a.status === 'running'));
   let qcards = ''; try { qcards = q ? '' : queueItems.filter(x => x.status === 'queued').map((x, k) => `<div class="hcard" style="cursor:pointer" onclick="queueDetail('${x.id}')"><div class="cv"><span class="chip">${pt(`В очереди · ${k + 1}-й`, `Queued · #${k + 1}`)}</span></div><div class="bd"><div class="tt" title="${esc(x.title)}">${esc(x.title)}</div><div class="mt">${x.origin_title ? esc(pt('новая озвучка для «', 'new voice-over for «') + x.origin_title + '»') : esc(x.prompts_file ? pt('готовые промпты', 'ready prompts') : x.profile || '')}${x.voice ? ' · ' + esc(x.voice) : ''}</div><div class="ac"><button class="main" onclick="event.stopPropagation(); queueDetail('${x.id}')">${pt('Подробнее', 'Details')}</button><button onclick="event.stopPropagation(); openQueue()">${pt('Очередь', 'Queue')}</button></div></div></div>`).join(''); } catch (e) {}
   const run = list.filter(r => r.status === 'running'), other = list.filter(r => r.status !== 'running');
-  g.innerHTML = run.map(homeCard).join('') + qcards + other.map(homeCard).join('') + `<button type="button" class="hnew" onclick="newVideo()">${plus}<b>${pt('Новый ролик', 'New video')}</b><span>${all.length ? pt('из озвучки, сценария или готовых промптов', 'from a voice-over, script or ready prompts')
+  let dcard = ''; try { dcard = q ? '' : draftCard(); } catch (e) {}
+  g.innerHTML = run.map(homeCard).join('') + dcard + qcards + other.map(homeCard).join('') + `<button type="button" class="hnew" onclick="newVideo()">${plus}<b>${pt('Новый ролик', 'New video')}</b><span>${all.length ? pt('из озвучки, сценария или готовых промптов', 'from a voice-over, script or ready prompts')
     : pt('Роликов пока нет. Начните с озвучки, сценария или готовых промптов — программа проведёт по шагам.', 'No videos yet. Start from a voice-over, a script or ready prompts.')}</span></button>`;
 }
 async function recentReveal(id) { const r = await pywebview.api.reveal_job(id); if (!r.ok) toast(esc(r.error || ''), 6000); }
@@ -3108,6 +3143,7 @@ async function startFromReview() {
   if (queueMode) {
     const r = await pywebview.api.queue_start(o);
     if (!r.ok) { $('s_prep2').textContent = r.error; return; }
+    draftDone();
     $('result').classList.remove('show'); $('error').textContent = ''; $('btn_again').disabled = true; $('btn_cancel').disabled = false; $('g_title').textContent = t('frames'); shownPct = 0; lastQueueId = null;
     buildStages(mode()); buildFrames(0); go(6); poll(); return;
   }
@@ -3136,6 +3172,7 @@ function buildFrames(n) { total = n; known = new Set(); const f = $('frames'); f
 async function start(o) {
   const r = await pywebview.api.start(o || opts());
   if (!r.ok) { $('s_prep2').textContent = r.error; return; }
+  draftDone();
   if (r.queued) {
     queueItems = r.items || queueItems;
     toast(pt(`В очереди №${r.pos}: «${esc(r.title)}». Начнётся сам, когда закончится текущий ролик.`,
@@ -3643,7 +3680,7 @@ async function queueAdd() {
   item.profile = profileName; if (typeof promptsFile !== 'undefined' && promptsFile) item.prompts_file = promptsFile; if (OUTDIR.dir) item.out_dir = OUTDIR.dir; item.out_sub = !!OUTDIR.sub;
   const r = await pywebview.api.queue_add(item);
   if (!r.ok) { $('s_prep').textContent = r.error; return false; }
-  queueItems = r.items; $('s_prep').textContent = '';
+  queueItems = r.items; $('s_prep').textContent = ''; draftDone();
   // форма освобождается под следующее задание
   if (rwOn()) { if (rwSrc === 'youtube') F.rwUrl = ''; else F.rwText = ''; } else if (source === 'script') F.script = ''; else { audioPath = ''; F.script = ''; }
   F.name = ''; if (promptsFile) setPrompts(null);  // у следующего ролика свои промпты
@@ -3715,6 +3752,7 @@ function newVideo() {  // «Новый ролик»: всегда начинае
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
   if (promptsFile) setPrompts(null);
   mxReset(); clNewVideo(); ovNewVideo(); snNewVideo();
+  if (!draftLive()) sideMax = 1;  // новый ролик: шаги считаются заново (черновик не затираем — он ещё живой)
   go(1);
 }
 function setSource(v) { source = v; $('use_tts').checked = v === 'script'; mark(); pywebview.api.save_config({source: v}); if (cur === 4) renderAccess(); }
