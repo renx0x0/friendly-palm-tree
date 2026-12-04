@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p117"
+VERSION = "1.7.1-p118"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -938,6 +938,14 @@ ASSEMBLY = {}    # текущий фоновый монтаж: proc, job_dir, ti
 ASM_JOBS = {}    # папка задания (normcase) → {"state": running|done|error|stopped, "result", "error", "item", "title"}
 ASM_DONE = []    # недавно закончившиеся — окно показывает уведомление
 QRUN_ALL = False  # очередь запущена «Начать» (берёт все задания), а не дозапуском во время работы
+
+
+def _clear_stale_stop():
+    """«Стоп» остаётся взведённым после остановки; пока ничего не работает, снимаем его, иначе поиск по сценарию сразу падает."""
+    with LOCK:
+        busy = bool(STATE["running"] or STATE["preparing"] or STATE.get("queue_active"))
+    if not busy:
+        pipeline.CANCEL.clear()
 
 
 def assembly_busy():
@@ -2827,6 +2835,7 @@ class Api:
         if not h:
             return {"ok": False, "error": "нет такого героя"}
         try:
+            _clear_stale_stop()
             path = pipeline.hero_make_portrait(cfg, h)
         except BaseException as e:
             return {"ok": False, "error": str(e)[:300]}
@@ -3068,6 +3077,7 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
+            _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
             cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [])
             info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
@@ -3095,6 +3105,7 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
+            _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
             return {"ok": True, "segs": sf.find_atmos(llm, text, float(seconds or 0) or None)}
         except SystemExit as e:
@@ -3187,6 +3198,7 @@ class Api:
             return {"ok": False, "error": "Для поиска нужен сценарий (хотя бы абзац). Если сценария нет — оставьте «По моментам»: места найдутся при запуске по озвучке."}
         try:
             cfg = load_cfg()
+            _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
             moments = pipeline.find_moments(llm, text, float(seconds or 0) or None)
             return {"ok": True, "moments": moments}
