@@ -43,7 +43,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p121"
+VERSION = "1.7.1-p122"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -1208,6 +1208,7 @@ class Api:
             "fx": pipeline.fx_settings(cfg),
             "overlays": pipeline.overlays_settings(cfg.get("overlays")),
             "sounds": pipeline.sfx.settings(cfg.get("sounds")), "sound_lib": cfg.get("sound_lib") or [],
+            "draft": self._draft_view(cfg),
             "stock": pipeline.stock.settings(cfg), "stock_vision": pipeline.vision_ready(cfg), "stock_keys": {k: bool(v) for k, v in pipeline.stock.keys_of(cfg).items()},
             "speed_copies": bool(cfg.get("speed_copies", False)),
             "qa_images": bool(cfg.get("qa_images", False)), "qa_engine": cfg.get("qa_engine", "gemini"),
@@ -1222,6 +1223,17 @@ class Api:
         st["styles"] = [{"key": k, "name": v[0], "name_en": v[2]} for k, v in pipeline.STYLES.items()]
         st["version"] = VERSION
         return st
+
+    @staticmethod
+    def _draft_view(cfg):
+        """Черновик для окна: файл озвучки должен ещё существовать, иначе он не восстанавливается."""
+        d = cfg.get("draft")
+        if not isinstance(d, dict):
+            return None
+        d = dict(d)
+        if d.get("audio") and not os.path.exists(d["audio"]):
+            d["audio"] = ""
+        return d if (d.get("audio") or d.get("script") or d.get("rwText") or d.get("rwUrl")) else None
 
     def save_config(self, data):
         cfg = load_cfg()
@@ -1319,6 +1331,14 @@ class Api:
             cfg["fx"] = pipeline.fx_settings({"fx": data["fx"]})
         if "sounds" in data:  # звуки ролика: по сюжету и графики
             cfg["sounds"] = pipeline.sfx.settings(data["sounds"]) if isinstance(data["sounds"], dict) else {}
+        if "draft" in data:  # незаконченный ролик: переживает перезапуск программы
+            d = data["draft"]
+            if isinstance(d, dict):
+                cfg["draft"] = {"sm": max(2, min(5, int(d.get("sm") or 2))), "audio": str(d.get("audio") or "")[:1000], "source": "script" if d.get("source") == "script" else "mp3",
+                                "script": str(d.get("script") or "")[:400000], "name": str(d.get("name") or "")[:200],
+                                "rwText": str(d.get("rwText") or "")[:400000], "rwUrl": str(d.get("rwUrl") or "")[:1000]}
+            else:
+                cfg.pop("draft", None)
         if "overlays" in data:  # вставки из пакета: пусто — убрать пакет у этого ролика
             cfg["overlays"] = pipeline.overlays_settings(data["overlays"]) if isinstance(data["overlays"], dict) and data["overlays"].get("items") else {}
         if data.get("video_quality") in ("standard", "high", "max"):

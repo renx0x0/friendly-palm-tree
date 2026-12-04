@@ -1077,9 +1077,9 @@
   #p_err .eh { color:var(--err); font-weight:600; display:block; margin-bottom:4px; } #p_err .ea { color:var(--ink2); display:block; margin-top:6px; }
   #error.status.err { display:none; } #p_time { text-transform:lowercase !important; font-size:12.5px !important; color:var(--ink2); }
   /* главная: ролики карточками */
-  #hm_grid { flex:1; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:16px; align-content:start; padding:2px 6px 2px 2px; }
+  #hm_grid { flex:1; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:16px; align-content:start; grid-auto-rows:max-content; padding:2px 6px 14px 2px; }  /* строки по содержимому: при многих роликах карточки не сжимаются и не налезают */
   .hcard { border:1px solid var(--line); border-radius:12px; background:var(--bg2); overflow:hidden; display:flex; flex-direction:column; }
-  .hcard .cv { height:150px; background:var(--bg3) center/cover no-repeat; position:relative; cursor:pointer; }
+  .hcard .cv { height:150px; flex:none; background:var(--bg3) center/cover no-repeat; position:relative; cursor:pointer; }
   .hcard .chip { position:absolute; left:10px; top:10px; padding:4px 10px; border-radius:12px; background:rgba(0,0,0,.66); color:#fff; font-size:12px; font-weight:600; }
   .hcard .chip.ok { color:#8fe3b8; } .hcard .chip.warn { color:#ffd08a; }
   .hcard .bd { padding:12px 14px 14px; display:flex; flex-direction:column; gap:9px; flex:1; }
@@ -1513,7 +1513,7 @@
   <div class="ovvft"><button class="ghost" id="ovv_prev"></button><span id="ovv_n"></span><button class="ghost" id="ovv_next"></button><span style="flex:1"></span><label class="ovvon"><input type="checkbox" id="ovv_on"><span id="ovv_onl"></span></label><button class="primary" id="ovv_done"></button></div>
 </div></div>
 <div id="sn_dlg"><div class="box">
-  <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="sn_title"></div><div class="mxh2" id="sn_sub"></div></div><button class="jdx" onclick="snClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
+  <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="sn_title"></div><div class="mxh2" id="sn_sub"></div></div><button class="jdx" onclick="snCloseAsk()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="clbody">
     <div class="sncard main">
       <div class="snhd"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><div style="flex:1;min-width:0"><b id="sn_t1"></b><small id="sn_d1"></small></div><button type="button" class="ghost snbtn" id="sn_find"></button></div>
@@ -2038,12 +2038,33 @@ function draftCard() {
     + `<div class="mt">${esc(draftSrc())} · ${pt(`остановились на шаге «${names[sc]}» (${sideMax} из 6)`, `stopped at “${names[sc]}” (${sideMax} of 6)`)}</div>`
     + `<div class="ac"><button class="main" onclick="draftContinue()">${pt('Продолжить', 'Continue')}</button><span class="sp"></span><button class="ghost" onclick="draftReset()">${pt('Сбросить', 'Discard')}</button></div></div></div>`;
 }
+let DRAFTLAST = '';
+function draftPayload() {
+  try { syncF(); } catch (e) {}
+  return {sm: sideMax, audio: audioPath || '', source, script: F.script || '', name: F.name || '', rwText: F.rwText || '', rwUrl: F.rwUrl || ''};
+}
+function draftTick() {  // раз в пару секунд: черновик пишется в настройки (переживает перезапуск); ролик запущен — черновик стирается
+  try {
+    if (draftLive()) { const p = draftPayload(), j = JSON.stringify(p); if (j !== DRAFTLAST) { DRAFTLAST = j; pywebview.api.save_config({draft: p}); } }
+    else if (DRAFTLAST !== '') { DRAFTLAST = ''; pywebview.api.save_config({draft: null}); }
+  } catch (e) {}
+}
+setInterval(draftTick, 2500);
+function draftRestore(d) {  // при запуске программы: вернуть незаконченный ролик
+  try {
+    if (!d || draftLive()) return;
+    audioPath = d.audio || ''; source = d.source === 'script' ? 'script' : 'mp3'; F.script = d.script || ''; F.name = d.name || ''; F.rwText = d.rwText || ''; F.rwUrl = d.rwUrl || '';
+    sideMax = Math.max(2, Math.min(5, +d.sm || 2)); DRAFTLAST = JSON.stringify(draftPayload());
+    if (audioPath) { const e = $('file_name'); if (e) e.value = audioPath; try { autoFindPrompts(audioPath); } catch (e2) {} }
+    try { sideNav(); homeRender(); } catch (e) {}
+  } catch (e) {}
+}
 function draftContinue() { if (draftLive()) go(STEP_ORDER[sideMax - 1]); }
 function draftReset() {
   if (!confirm(pt('Сбросить незаконченный ролик? Выбранная озвучка, сценарий, название и промпты очистятся (настройки оформления останутся).', 'Discard the unfinished video?'))) return;
   audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = '';
   try { if (promptsFile) setPrompts(null); mxReset(); clNewVideo(); ovNewVideo(); snNewVideo(); } catch (e) {}
-  draftDone(); try { if (cur === 4) renderAccess(); } catch (e) {} sideNav(); homeRender();
+  draftDone(); draftTick(); try { if (cur === 4) renderAccess(); } catch (e) {} sideNav(); homeRender();
   toast(pt('Черновик сброшен.', 'Draft discarded.'), 2500);
 }
 function sideRender() {
@@ -3505,6 +3526,7 @@ async function loadConfig(keepScreen) {
   stt = c.stt_engine || (c.has_fastgen ? 'fastgen' : 'whisper'); llm = c.llm_engine || (c.has_fastgen ? 'fastgen' : 'openai'); tts = c.tts_service || 'voicegen';
   recent = c.tts_recent || [];
   if (!keepScreen) { source = 'mp3'; F.voice = c.tts_voice || ''; }
+  if (!keepScreen && c.draft) draftRestore(c.draft);
   $('use_tts').checked = source === 'script' || !!c.rewrite; mark(); applyLang();
   refreshStore(); refreshRecent();
   autoStart = false;
@@ -3749,6 +3771,10 @@ async function checkRow(k, i, sid) {
   put(v || '', String(v || '').startsWith('OK') ? 'ok' : 'err');
 }
 function newVideo() {  // «Новый ролик»: всегда начинаем с готовой озвучки и без промптов прошлого ролика
+  if (draftLive()) {  // есть незаконченный ролик: звуки, вставки и моменты у него общие — без вопроса не стираем
+    if (confirm(pt(`Есть незаконченный ролик (${draftSrc()}). Продолжить его?\n\nОтмена — начать новый, черновик и его звуки/вставки будут сброшены.`, `You have an unfinished video (${draftSrc()}). Continue it?\n\nCancel starts a new one and discards the draft with its sounds/overlays.`))) { draftContinue(); return; }
+    audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = ''; sideMax = 1; draftTick();
+  }
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
   if (promptsFile) setPrompts(null);
   mxReset(); clNewVideo(); ovNewVideo(); snNewVideo();
@@ -4846,9 +4872,12 @@ function snRenderAll() {
   snRenderCues();
 }
 async function openSounds() {
-  SNW = snNorm(snClean(SND)); SNMSG = ''; await snLoadLib(); snRenderAll(); $('sn_dlg').classList.add('show');
+  SNW = snNorm(snClean(SND)); SNMSG = ''; await snLoadLib(); snRenderAll(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW);
   if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('sn_dlg').classList.contains('show')) snRenderCues(); } } catch (x) {} }
 }
+let SNBASE = '';
+function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
+function snCloseAsk() { if (snDirty() && !confirm(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'))) return; snClose(); }
 function snClose() { try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
 async function snSaveClick() {
   SND = snNorm(SNW); SND.on = true; snClose(); await snSave(); toast(pt('Звуки сохранены: ', 'Saved: ') + esc(snSummary(SND)), 4000);
@@ -4978,7 +5007,7 @@ async function snGenerate(n) {
 }
 function snMakeRead() { const c = SNW.cues[SNEDIT]; c.prompt = $('snm_p').value.trim(); c.kind = $('snm_k').value; c.count = Math.max(1, Math.min(30, +$('snm_n').value || 1)); c.dur = Math.max(1, Math.min(20, +$('snm_d').value || 4)); c.ru = $('snm_ru').value.trim() || c.ru; return c; }
 (() => {
-  $('sn_x').onclick = snClose; $('sn_save').onclick = snSaveClick;
+  $('sn_x').onclick = snCloseAsk; $('sn_save').onclick = snSaveClick;
   $('sn_alloff').onclick = () => { SNW.on = false; SNW.cues.forEach(c => c.on = false); SNW.gfx.on = false; SNW.atm.on = false; snRenderAll(); };
   $('sn_find').onclick = snFind; $('sn_playall').onclick = snPlayAll;
   $('sn_addbtn').onclick = () => { $('sn_addrow').style.display = $('sn_addrow').style.display === 'none' ? '' : 'none'; $('sn_new').focus(); };
@@ -5214,7 +5243,7 @@ document.addEventListener('keydown', e => {  // Esc закрывает откр�
   if ($('mx_lib_dlg').classList.contains('show')) { mxLibClose(); e.preventDefault(); return; }
   if ($('sn_lib').classList.contains('show')) { $('sn_lib').classList.remove('show'); e.preventDefault(); return; }
   if ($('sn_make').classList.contains('show')) { $('sn_make').classList.remove('show'); e.preventDefault(); return; }
-  if ($('sn_dlg').classList.contains('show')) { snClose(); e.preventDefault(); return; }
+  if ($('sn_dlg').classList.contains('show')) { snCloseAsk(); e.preventDefault(); return; }
   if ($('ov_view').classList.contains('show')) { ovViewClose(); e.preventDefault(); return; }
   if ($('ov_dlg').classList.contains('show')) { ovClose(); e.preventDefault(); return; }
   if ($('music_dlg').classList.contains('show')) { mxClose(); e.preventDefault(); return; }
