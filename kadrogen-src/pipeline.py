@@ -4328,10 +4328,12 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     if not prompt:
         raise VoicerError("Нет описания звука для запроса.")
     kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else "single"
-    if kind == "loop" and sfx.is_discrete(prompt, cue.get("ru")):  # колокол/стук, помеченные как «протяжённый»: на самом деле это удары
-        kind = "repeat"
-        cue = dict(cue, kind="repeat", count=int(cue.get("count") or 0) if int(cue.get("count") or 0) > 1 else (sfx.infer_count(prompt, cue.get("ru")) or 3))
-        log(f"звук «{cue.get('ru') or prompt[:40]}»: это отдельные удары — делаю как «несколько подряд» ×{cue['count']}")
+    if kind == "loop":
+        ek = sfx.event_kind(prompt, cue.get("ru"), cue.get("count"))
+        if ek:  # колокол, стук, крик петуха, помеченные как «протяжённый»: отдельные события, а не ровный шум
+            kind = ek[0]
+            cue = dict(cue, kind=kind, count=ek[1])
+            log(f"звук «{cue.get('ru') or prompt[:40]}»: это не ровный шум — делаю как «{'несколько подряд ×' + str(ek[1]) if kind == 'repeat' else 'один звук'}»")
     key = hashlib.sha1(f"{kind}|{prompt}|{n}|{nonce}|{cue.get('count') or 0}|{cue.get('dur') or 0}".encode("utf-8")).hexdigest()[:10]
     d = _gen_dir()
     ru = str(cue.get("ru") or prompt)[:60]

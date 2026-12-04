@@ -283,18 +283,45 @@ def vol_to_db(vol):
     return -90.0 if v <= 0 else -36.0 + v * 0.36
 
 
-_NUMW = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twice": 2, "thrice": 3,
+_NUMW = {"several": 3, "multiple": 3, "few": 3, "couple": 2, "несколько": 3, "пару": 2, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twice": 2, "thrice": 3,
          "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "дважды": 2, "трижды": 3}
 
 
 _DISCRETE = ("bell", "knock", "strike", "gunshot", "gun shot", "footstep", "step", "thud", "slam", "clap", "chime", "hammer", "clang",
-             "колокол", "звон", "стук", "удар", "шаг", "выстрел", "хлопок")
+             "crow", "bark", "meow", "roar", "howl", "chirp", "quack", "cluck", "neigh", "bleat", "moo", "snort", "scream", "shout",
+             "колокол", "звон", "стук", "удар", "шаг", "выстрел", "хлопок", "кукаре", "лай", "мяу", "рык", "вой", "чирик", "кряк", "ржан", "мычан", "фырка", "крик")
+_STEADY = ("rain", "wind", "breeze", "river", "stream", "waterfall", "ocean", "sea", "waves", "crowd", "chatter", "murmur", "humming", "hum", "drone", "ambience",
+           "ambient", "background", "traffic", "engine", "crackling", "rustl", "storm", "forest", "noise", "sizzl",
+           "шум", "дожд", "ветер", "река", "ручей", "море", "толп", "гул", "фон", "треск огня", "лес", "шелест", "прибой", "гроза")
+
+
+def _has_word(text, words):
+    """Есть ли в тексте одно из слов: короткие (до 3 букв) — целиком, длинные — как начало слова (bark → barking, колокол → колокола). Подстрока внутри слова не считается (hum ≠ human)."""
+    toks = re.findall(r"[a-zа-яё]+", str(text or "").lower())
+    for w in words:
+        w = w.strip()
+        if " " in w:
+            if w in " ".join(toks):
+                return True
+        elif w.isascii():  # английское слово: только его формы (crow → crows, crowing, crowed), но не «crowd» и не «human» для «hum»
+            forms = {w, w + "s", w + "es", w + "ed", w + "ing", w + w[-1] + "ing", w + w[-1] + "ed"}
+            if w.endswith("e"):
+                forms |= {w[:-1] + "ing", w + "d"}
+            if any(tk in forms for tk in toks):
+                return True
+        elif any(tk.startswith(w) for tk in toks):  # русский корень: колокол → колокола, колоколов
+            return True
+    return False
+
+
+def is_steady(*texts):
+    """Ровный непрерывный звук (дождь, ветер, толпа): только такому подходит «протяжённый». Всё остальное — отдельные события."""
+    return _has_word(" ".join(str(x or "") for x in texts), _STEADY)
 
 
 def is_discrete(*texts):
-    """Звук из отдельных ударов (колокол, стук, шаги), а не ровный шум: такому нужен «удар × N», а не протяжённый звук."""
-    t = " ".join(str(x or "") for x in texts).lower()
-    return any(w in t for w in _DISCRETE)
+    """Звук из отдельных событий (колокол, стук, шаги, крик), а не ровный шум: такому нужен «удар × N», а не протяжённый звук."""
+    return _has_word(" ".join(str(x or "") for x in texts), _DISCRETE)
 
 
 def infer_count(*texts):
@@ -306,6 +333,19 @@ def infer_count(*texts):
             if w in _NUMW:
                 return _NUMW[w]
     return 0
+
+
+def event_kind(prompt, ru, count=0):
+    """Тип «Протяжённый» подходит только ровному шуму. Для остального → ("repeat", n) или ("single", 1); ровный шум → None (остаётся протяжённым)."""
+    if is_steady(prompt, ru) and not is_discrete(prompt, ru):
+        return None
+    n = int(count or 0) if int(count or 0) > 1 else (infer_count(prompt, ru) or 0)
+    once = _has_word(" ".join(str(x or "") for x in (prompt, ru)), ("once", "single", "one", "одна", "один"))
+    if n >= 2:
+        return ("repeat", n)
+    if is_discrete(prompt, ru) and not once:
+        return ("repeat", 3)
+    return ("single", 1)
 
 
 def _trim_of(v):
@@ -508,7 +548,12 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
             elif entry or is_stitched(src):  # звуки библиотеки и собранные нами удары уже короткие и чистые
                 f = prepared(src, "whole", 1, 0, cache_dir)
             else:
-                f = prepared(src, c["kind"], c["count"], c["dur"], cache_dir, trim=c.get("trim"))
+                k2, n2 = c["kind"], c["count"]
+                if k2 == "loop":
+                    ek = event_kind(c.get("prompt"), c.get("ru"), n2)  # крик, звон, стук — не ровный шум: режем как события
+                    if ek:
+                        k2, n2 = ek
+                f = prepared(src, k2, n2, c["dur"], cache_dir, trim=c.get("trim"))
         except Exception as e:
             miss += 1
             log(f"звуки: «{c['ru']}» не подготовился ({str(e)[:120]}) — пропускаю")

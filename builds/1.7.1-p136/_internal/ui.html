@@ -5152,13 +5152,22 @@ function snTrimRender() {
   });
 }
 async function snGenerate(n) {
-  const c = snMakeRead(); if (!c || SNGENBUSY) return;
-  SNGENBUSY = true; snMakeFill();
-  let r = null; try { r = await pywebview.api.sounds_generate(c, n, n > 1 ? String(Date.now()) : ''); } catch (e) { r = {ok: false, error: String(e)}; }
-  SNGENBUSY = false;
-  if (r && r.ok) { SLIB.user = r.user; if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(pt('Это отдельные удары — тип изменён на «Несколько подряд».', 'These are separate strikes — type changed to “several in a row”.'), 4500); } (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds; if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); } if (SNW.cues[SNEDIT] === c) snRenderCues(); }
-  else toast(esc((r && r.error) || pt('Не получилось сделать звук', 'Could not make the sound')), 8000);
-  if ($('sn_make').classList.contains('show')) snMakeFill();
+  const c = snMakeRead(); if (!c) return;
+  if (SNGENBUSY) { toast(pt('Звук ещё делается — подождите несколько секунд.', 'Still making — wait a few seconds.'), 3000); return; }
+  SNGENBUSY = true;
+  try {
+    try { snMakeFill(); } catch (e) {}
+    let r = null; try { r = await pywebview.api.sounds_generate(c, n, n > 1 ? String(Date.now()) : ''); } catch (e) { r = {ok: false, error: String(e)}; }
+    if (r && r.ok && (r.sounds || []).length) {
+      SLIB.user = r.user || SLIB.user; if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(r.cue.kind === 'repeat' ? pt('Это отдельные события (звон, стук, крик) — тип изменён на «Несколько подряд».', 'Separate events — type changed to “several in a row”.') : pt('Это не ровный шум — тип изменён на «Один звук».', 'Not a steady noise — type changed to “one sound”.'), 4500); }
+      (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds;
+      if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); }
+      if (SNW.cues[SNEDIT] === c) snRenderCues();
+    } else toast(esc((r && r.error) || pt('Voicer не вернул звук. Нажмите ещё раз.', 'Voicer returned no sound — try again.')), 8000);
+  } finally {
+    SNGENBUSY = false;
+    if ($('sn_make').classList.contains('show')) { try { snMakeFill(); } catch (e) {} }
+  }
 }
 function snMakeRead() { const c = SNW.cues[SNEDIT]; c.prompt = $('snm_p').value.trim(); c.kind = $('snm_k').value; c.count = Math.max(1, Math.min(30, +$('snm_n').value || 1)); c.dur = Math.max(0.5, Math.min(20, +c.dur || 4)); return c; }
 function snMakeCancel() { try { if (SNAUD) SNAUD.pause(); } catch (e) {} if (SNSNAP && SNW.cues[SNEDIT]) { SNW.cues[SNEDIT] = JSON.parse(SNSNAP); } $('sn_make').classList.remove('show'); snRenderCues(); }
