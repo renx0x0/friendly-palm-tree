@@ -5019,9 +5019,9 @@ function snRenderCues() {
     host.querySelectorAll('[data-snset]').forEach(x => x.onclick = () => openSnMake(+x.dataset.snset));
     host.querySelectorAll('[data-snmk]').forEach(x => x.onclick = () => snQuickMake(+x.dataset.snmk));
     host.querySelectorAll('[data-snsc]').forEach(x => x.onclick = async () => {
-      if (AUDBTN === x) { audStop(); return; } audStop(); const c = SNW.cues[+x.dataset.snsc]; x.classList.add('busy');
+      if (AUDBTN === x) { audStop(); return; } audStop(); const c = SNW.cues[+x.dataset.snsc]; x.classList.add('busy'); toast(pt('Ищу точное место фразы в озвучке — в первый раз несколько секунд…', 'Finding the exact spot…'), 3500);
       let r = null; try { r = await pywebview.api.sound_scene_preview(c, audioPath); } catch (e) { r = {ok: false, error: String(e)}; }
-      x.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .9; audPlay(SNAUD, x); } else toast(esc((r && r.error) || ''), 5000);
+      x.classList.remove('busy'); if (r && r.ok) { if (r.exact === false) toast(pt('Место звука примерное: точное найти не вышло (нужен ключ распознавания речи). В ролике звук встанет по настоящим таймкодам.', 'Approximate position.'), 6000); SNAUD = new Audio(r.uri); SNAUD.volume = .9; audPlay(SNAUD, x); } else toast(esc((r && r.error) || ''), 5000);
     });
   }
 }
@@ -5149,7 +5149,7 @@ function snAtmRender() {
       + `<button type="button" class="jdx" style="width:28px;height:28px" aria-label="${pt('Убрать участок', 'Remove part')}" data-snad="${i}">×</button></div>`
       + `<div class="tr">${x.kind ? `<button type="button" class="snround" data-snap="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>` : ''}`
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(x.kind)}</select>`
-      + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div></div></div>`; }).join('')
+      + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}${x.kind ? `<button type="button" class="scn" data-snas="${i}"${audioPath ? '' : ' disabled title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>▶ ${pt('в сцене', 'in scene')}</button>` : ''}</div></div></div>`; }).join('')
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
@@ -5165,6 +5165,11 @@ function snAtmRender() {
   $('sn_a_pre').querySelectorAll('[data-atv]').forEach(b => b.onclick = () => { a.vol = +b.dataset.atv; snAtmRender(); });
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
+  L.querySelectorAll('[data-snas]').forEach(b => b.onclick = async () => {
+    if (AUDBTN === b) { audStop(); return; } audStop(); const sg = a.segs[+b.dataset.snas]; b.classList.add('busy'); toast(pt('Ищу точное место в озвучке — в первый раз несколько секунд…', 'Finding the exact spot…'), 3500);
+    let r = null; try { r = await pywebview.api.atmos_scene_preview(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath); } catch (e) { r = {ok: false, error: String(e)}; }
+    b.classList.remove('busy'); if (r && r.ok) { if (r.exact === false) toast(pt('Место примерное: точное найти не вышло (нужен ключ распознавания речи).', 'Approximate position.'), 6000); SNAUD = new Audio(r.uri); SNAUD.volume = .9; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000);
+  });
   L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind, am = snAmb(k); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд. Потом он сохранится, и в ролике заново делаться не будет.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
 }
 async function snAtmMakeMissing(kinds) {

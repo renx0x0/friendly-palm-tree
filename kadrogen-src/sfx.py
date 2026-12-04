@@ -689,7 +689,11 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
         t0 = max(0.0, loc[0] - 0.05)
         if total and t0 >= total - 0.3:
             continue
-        out.append({"file": f, "t0": round(t0, 2), "db": round(vol_to_db(c["vol"]), 1), "name": c["ru"] or c["sound"]})
+        item = {"file": f, "t0": round(t0, 2), "db": round(vol_to_db(c["vol"]), 1), "name": c["ru"] or c["sound"]}
+        if (c.get("etype") or c.get("kind")) == "loop":  # протяжённые звуки (аплодисменты, толпа, дождь) идут под голосом: прижимаются, пока говорит диктор
+            item["sc"] = True
+            item["duck"] = SOUND_DUCK_DB
+        out.append(item)
     log(f"звуки по сюжету: поставлю {len(out)} из {len([c for c in st['cues'] if c['on']])}" + (f", не вышло {miss}" if miss else ""))
     return out
 
@@ -874,6 +878,9 @@ def find_atmos(llm, text, duration_s=None, limit=None):
         out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
     out.sort(key=lambda o: o["pos"])
     return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
+
+
+SOUND_DUCK_DB = 9.0  # насколько прижимаются протяжённые звуки по сюжету, пока говорит диктор
 
 
 def atm_gain_db(vol, kind):
