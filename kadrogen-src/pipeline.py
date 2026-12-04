@@ -4263,6 +4263,42 @@ def _plain_music_prompt(prompt):
     return p[:1900]
 
 
+def _best_strike_take(cfg, prompt, need, out, tries=3):
+    """Несколько попыток «как сам Voicer» параллельно; оставляем ту, где есть не меньше нужного числа ровных ударов (колокол, стук). → путь к out или ''."""
+    outs = [f"{out}.try{k}.wav" for k in range(tries)]
+    def mk(o):
+        voicer_music_wav(cfg, _plain_music_prompt(prompt), o)
+        return o
+    best, bscore = "", -1.0
+    with cf.ThreadPoolExecutor(max_workers=tries) as ex:
+        futs = [ex.submit(mk, o) for o in outs]
+        for fu in futs:
+            try:
+                o = fu.result()
+            except Cancelled:
+                raise
+            except Exception:
+                continue
+            try:
+                ons = sfx.onsets(sfx.envelope(o))
+                ons = ([0.0] + ons) if (ons and ons[0] > 0.3) else ons
+                gaps = [b - a for a, b in zip(ons, ons[1:])]
+                even = 1.0 / (1.0 + (max(gaps) - min(gaps) if gaps else 9.0))  # паузы ровные → ближе к 1
+                score = min(len(ons), need) * 10 + even * 5 + (3 if len(ons) >= need else 0)
+            except Exception:
+                score = 0.0
+            if score > bscore:
+                best, bscore = o, score
+    if best:
+        os.replace(best, out)
+    for o in outs:
+        try:
+            os.remove(o)
+        except OSError:
+            pass
+    return out if best else ""
+
+
 def _stitch_hits(hit, count, gap, out):
     """Один удар (wav) × count с равными промежутками (gap — от начала до начала) → out (wav). Число ударов задаём мы, а не нейросеть."""
     ln = max(0.05, sfx.duration(hit))
@@ -4305,7 +4341,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
         # при нескольких вариантах один делаем ещё и «как сам Voicer» (/v2/music, запрос как есть): иногда выходит живее, программа вырежет нужное число ударов
         import base64
         music_ex = cf.ThreadPoolExecutor(max_workers=1)
-        music_fut = music_ex.submit(voicer_music_wav, cfg, _plain_music_prompt(prompt), os.path.join(d, f"g_{key}_9.wav")) if int(n) >= 2 else None
+        music_fut = music_ex.submit(_best_strike_take, cfg, prompt, cnt, os.path.join(d, f"g_{key}_9.wav")) if int(n) >= 2 else None
         one = f"One single isolated hit only, not several, then silence. {prompt}"[:480]
         try:
             j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
