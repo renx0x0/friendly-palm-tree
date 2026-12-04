@@ -6920,6 +6920,10 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
         write_json(os.path.join(job_dir, "music.json"), music if (isinstance(music, dict) and music.get("on")) else {"on": False})
     except Exception:
         pass
+    try:  # звуки и фон тоже запоминаются за роликом: «Новая озвучка» ищет те же места по фразам в новой озвучке
+        write_json(os.path.join(job_dir, "sounds.json"), sfx.settings(sounds if isinstance(sounds, dict) else cfg.get("sounds")))
+    except Exception:
+        pass
     spec_path = os.path.join(job_dir, ASSEMBLE_SPEC)
     write_json(spec_path, spec)
     if assembly_hook and assembly_hook(spec_path, out_mp4, not (bad_img or bad_vid)):

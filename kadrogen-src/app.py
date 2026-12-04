@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p147"
+VERSION = "1.7.1-p148"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -838,10 +838,40 @@ def _pause(sec, why):
         pipeline.clear_wait("retry")
 
 
+def prune_generated_sounds(extra_sounds=None):
+    """Звуки, сделанные в Voicer для карточек, но НЕ выбранные (остались от «Ещё 3 варианта»), удаляются, когда ролик уходит на сборку.
+    Остаются: выбранные в карточках текущих настроек, у роликов в очереди и у запускаемого ролика, а также сохранённые в «Мои звуки»."""
+    try:
+        cfg = load_cfg()
+        used = set()
+        def take(st):
+            for c in ((st or {}).get("cues") or []):
+                if isinstance(c, dict) and c.get("sound"):
+                    used.add(c["sound"])
+        take(extra_sounds); take(cfg.get("sounds"))
+        for it in list(QUEUE):
+            take(it.get("sounds"))
+        keep, drop = [], []
+        for u in cfg.get("sound_lib") or []:
+            (drop if (u.get("gen") and u.get("id") not in used) else keep).append(u)
+        for u in drop:
+            try:
+                os.remove(u.get("file") or "")
+            except OSError:
+                pass
+        if drop:
+            cfg["sound_lib"] = keep
+            save_cfg(cfg)
+            pipeline.log(f"звуки: убрано неиспользованных вариантов, сделанных ранее: {len(drop)}")
+    except Exception as e:
+        pipeline.log(f"звуки: очистка вариантов не удалась ({str(e)[:100]})")
+
+
 def run_job(audio, provider, mode, style, use_refs, subtitles=False, motion=False, script=None, rewrite=None, tts=None, voice=None, video_first=0, hd=False,
             profile=None, voice_file=None, prompts_file=None, remix_from=None, look=None, out_name=None, out_dir=None, out_sub=None, music=None, overlays=None, sounds=None):
     """Один ролик. Сбой сервиса — пауза и повтор (всё готовое берётся из задания); ролик собран, но часть картинок
     подменена соседними или сцены не оживились — пауза и доводка только их. Выключить: "auto_retry": false в config.json."""
+    prune_generated_sounds(sounds)
     LAST_RUN.clear()
     LAST_RUN.update(dict(audio=audio, provider=provider, mode=mode, style=style, use_refs=use_refs, subtitles=subtitles, motion=motion,
                          script=script, rewrite=rewrite, tts=tts, voice=voice, video_first=video_first, hd=hd, profile=profile, voice_file=voice_file,
@@ -4045,6 +4075,14 @@ class Api:
                     profile="", voice_file=audio if script else None, prompts_file=None, remix_from=d, look=look)
         if os.path.normcase(os.path.abspath(pipeline.run_job_dir(cfg, args["audio"], script, args["voice_file"], None, "", None, d))) == os.path.normcase(os.path.abspath(d)):
             return {"ok": False, "error": "Это тот же файл озвучки, из которого сделан ролик. Выберите новую озвучку."}
+        so = o.get("sounds")              # звуки и фон — как у оригинала (запоминаются за роликом), а не «текущие» настройки другого ролика
+        if isinstance(so, dict):
+            args["sounds"] = pipeline.sfx.settings(so)
+        elif so == "none":
+            args["sounds"] = pipeline.sfx.settings({"on": False})
+        else:
+            sj = pipeline.read_json(os.path.join(d, "sounds.json"), None)
+            args["sounds"] = pipeline.sfx.settings(sj) if isinstance(sj, dict) else pipeline.sfx.settings({"on": False})
         mu = o.get("music")
         if isinstance(mu, dict):          # своя музыка для этой озвучки
             args["music"] = mu

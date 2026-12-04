@@ -1358,6 +1358,16 @@
   .mxmoodsc { padding:14px 18px; border:1px solid var(--line); border-radius:14px; background:var(--bg2); display:flex; flex-direction:column; gap:12px; flex:none; } .mxmoodsc .top { display:flex; align-items:center; gap:12px; } .mxmoodsc .dots { display:flex; gap:6px; align-items:center; } .mxmoodsc .dots i { width:10px; height:10px; border-radius:50%; display:block; }
   .mxmrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .mxmrow .nm { width:200px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .snround.playing { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-size:10px; letter-spacing:0; }
+  /* атмосфера — по макету H_Atmosphere */
+  .atsum { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .atchip { padding:5px 11px; border-radius:14px; border:1px solid var(--line); font-size:12.5px; background:var(--bg3); } .atchip.ok { background:rgba(111,208,160,.14); border-color:rgba(111,208,160,.35); color:#7fd6a8; } .atchip.warn { background:rgba(240,198,116,.14); border-color:rgba(240,198,116,.35); color:#f0c674; }
+  .atstrip { position:relative; height:38px; border-radius:8px; background:var(--bg3); overflow:hidden; } .atstrip > div { position:absolute; top:0; bottom:0; border-right:2px solid var(--bg2); box-sizing:border-box; padding:0 9px; display:flex; align-items:center; font-size:11.5px; font-weight:600; color:#0f1218; overflow:hidden; white-space:nowrap; cursor:pointer; } .atstrip > div.gap { background:repeating-linear-gradient(135deg, transparent 0 6px, var(--bg2) 6px 12px); color:var(--ink2); }
+  .atlegend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--ink2); } .atlegend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .atfilt { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .atfilt button { height:28px; padding:0 11px; border-radius:14px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:12px; letter-spacing:0; text-transform:none; cursor:pointer; } .atfilt button.on { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; }
+  .atlist { display:flex; flex-direction:column; gap:10px; }
+  .atc { display:flex; border:1px solid var(--line); border-radius:14px; background:var(--bg2); overflow:hidden; } .atc.off { opacity:.55; } .atc .rail { width:5px; flex:none; } .atc .bd { flex:1; min-width:0; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .atc .r1 { display:flex; align-items:center; gap:10px; } .atc .gi { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex:none; } .atc .pl { flex:1; min-width:0; } .atc .pl b { font-weight:600; font-size:13.5px; } .atc .pl small { color:var(--ink2); font-size:12.5px; } .atc .pl .qt { color:var(--ink2); font-size:12px; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .atc .tr { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); } .atc .tr .wv { flex:1; min-width:0; overflow:hidden; }
+  .atc select.atpill { height:30px !important; padding:0 22px 0 11px !important; border-radius:15px; border:1px solid; color:#fff; font-size:12.5px !important; font-weight:600; width:auto !important; max-width:230px; }
   .swb { height:34px; padding:0 14px !important; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:13px !important; font-weight:500; letter-spacing:0 !important; text-transform:none !important; white-space:nowrap; flex:none; cursor:pointer; }
   .swb:hover { background:var(--bg3); border-color:var(--ink2); } .swb:disabled { opacity:.5; cursor:default; }
   .swb.swp { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; } .swb.swp:hover { filter:brightness(1.1); background:var(--acc); border-color:var(--acc); }
@@ -1572,12 +1582,15 @@
     <div class="sncard">
       <div class="snhd"><button type="button" class="mxsw" id="sn_a_on" role="switch" aria-label="Атмосфера"><i></i></button><div style="flex:1;min-width:0"><b id="sn_t3"></b><small id="sn_d3"></small></div><button type="button" class="ghost snbtn" id="sn_a_find"></button></div>
       <div id="sn_a_body" style="display:none;flex-direction:column;gap:10px">
-        <div class="cltrk" id="sn_a_trk" style="height:30px"></div>
-        <div class="sncues" id="sn_a_list"></div>
+        <div class="atsum" id="sn_a_sum"></div>
+        <div class="atstrip" id="sn_a_trk"></div>
+        <div class="swrow" style="justify-content:space-between"><div class="atlegend" id="sn_a_leg"></div><div class="atfilt" id="sn_a_filt"></div></div>
+        <div class="atlist" id="sn_a_list"></div>
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
         <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="5" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
+        <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
     </div>
@@ -4952,7 +4965,7 @@ function snAnother(i) {  // ↻: у звука из библиотеки — д�
   else { openSnMake(i); if (SLIB.voicer) snGenerate(3); }
 }
 function snRenderAll() {
-  $('sn_title').textContent = pt('Звуки', 'Sounds'); $('sn_sub').textContent = pt('Звуки по сюжету и звуки графики. Всё тихо, под голосом. Атмосфера (дождь, ветер, улица) — тихий фон под картинку, по умолчанию выключена.', 'Story and graphics sounds.');
+  $('sn_title').textContent = pt('Звуки', 'Sounds'); $('sn_sub').textContent = pt('Звуки по сюжету, атмосфера и звуки графики. Всё тихо, под голосом: звуки стоят на нужных словах, фон идёт по месту действия.', 'Story sounds, ambience and graphics sounds.');
   $('sn_x').textContent = pt('Отмена', 'Cancel'); $('sn_save').textContent = pt('Сохранить', 'Save'); $('sn_alloff').textContent = pt('Выключить все звуки', 'All off');
   $('sn_t1').textContent = pt('Звуки по сюжету', 'Story sounds'); $('sn_d1').textContent = pt('сценарий на любом языке: описание звука — по-русски, фраза — как в озвучке', 'any script language');
   $('sn_find').textContent = SNFIND ? pt('Ищу…', 'Searching…') : pt('Найти по сценарию', 'Find in the script'); $('sn_find').disabled = SNFIND;
@@ -5007,27 +5020,66 @@ function snAmbOpts(sel) {  // фоны по группам: в помещени�
   const G = [['interior', pt('В помещении', 'Indoors')], ['street', pt('На улице, во дворе', 'Outdoors')], ['nature', pt('Природа и места', 'Nature')]];
   return `<option value="">${pt('— тишина —', '— silence —')}</option>` + G.map(([g, nm]) => { const l = SLIB.amb.filter(a => (a.group || 'nature') === g); return l.length ? `<optgroup label="${esc(nm)}">${l.map(one).join('')}</optgroup>` : ''; }).join('');
 }
+const AT_G = {interior: ['В помещении', 'Indoors', '#5b8def', '#16233a'], street: ['На улице', 'Outdoors', '#e0a050', '#2e2314'], nature: ['Природа', 'Nature', '#5fcf9a', '#14291f']};
+const AT_ICO = {interior: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', street: '<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>', nature: '<path d="M12 3v18M12 8c-3 0-5-2-5-5 3 0 5 2 5 5zm0 6c3 0 5-2 5-5-3 0-5 2-5 5zM12 19c-3 0-5-2-5-5 3 0 5 2 5 5z"/>'};
+let SNAFILT = 'all', SNAMAKE = null;
+const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
 function snAtmRender() {
   const a = SNW.atm;
-  $('sn_t3').textContent = pt('Атмосфера', 'Ambience'); $('sn_d3').textContent = pt('дождь, ветер, река, улица — тихий фон под картинку, участками по сценарию', 'quiet background per part');
+  $('sn_t3').textContent = pt('Атмосфера', 'Ambience'); $('sn_d3').textContent = pt('тихий фон под озвучкой по месту действия: в доме звуки дома, на улице улицы', 'quiet background by place');
   $('sn_a_on').classList.toggle('on', !!a.on); $('sn_a_body').style.display = a.on ? 'flex' : 'none';
   $('sn_a_find').textContent = SNAFIND ? pt('Ищу…', 'Searching…') : pt('Найти по сценарию', 'Find in the script'); $('sn_a_find').disabled = SNAFIND; $('sn_a_find').style.display = a.on ? '' : 'none';
   if (!a.on) return;
-  const dur = clDur(), segs = a.segs.map((x, i) => ({x, i}));
-  const sorted = segs.filter(o => o.x.pos != null).sort((p, q) => p.x.pos - q.x.pos);
-  $('sn_a_trk').classList.add('snatrk');
-  $('sn_a_trk').innerHTML = sorted.map((o, k) => { const from = o.x.pos * 100, to = (k + 1 < sorted.length ? sorted[k + 1].x.pos : 1) * 100, am = snAmb(o.x.kind); return `<div style="left:${from.toFixed(2)}%;width:${Math.max(1, to - from).toFixed(2)}%;background:${o.x.kind && o.x.on ? SN_AMB_COL[Math.max(0, SLIB.amb.findIndex(z => z.id === o.x.kind)) % SN_AMB_COL.length] : 'repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px)'}" title="${esc(o.x.ru)}${o.x.kind ? '' : ' — ' + pt('без фона', 'no background')}">${o.x.kind ? esc(am ? am.ru : o.x.kind) : ''}</div>`; }).join('');
-  $('sn_a_list').innerHTML = a.segs.length ? a.segs.map((x, i) => `<div class="sna${x.on ? '' : ' off'}"><input type="checkbox" data-snaon="${i}"${x.on ? ' checked' : ''} aria-label="${pt('ставить', 'use')}" style="width:18px;height:18px;margin:0;flex:none"><div class="snq"><b>${x.pos == null ? '—' : '≈' + (dur ? mxFmt(x.pos * dur) : Math.round(x.pos * 100) + '%')}</b> · ${esc(x.ru || '')}<div style="font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">«${esc(x.from_text || pt('с начала', 'from the start'))}»</div></div><select data-snak="${i}">${snAmbOpts(x.kind)}</select>${x.kind ? `<button type="button" class="snround" data-snap="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>` : ''}<a class="lk snx" data-snad="${i}" title="${pt('убрать', 'remove')}">×</a></div>`).join('')
-    : `<div class="clempty">${pt('Участков пока нет. «Найти по сценарию» разделит текст на части и подберёт фон (или тишину) для каждой; можно добавить свой участок.', 'No parts yet.')}</div>`;
-  $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('вид «сделает Voicer» — при сборке, по ключу', 'Voicer makes it at build time');
+  const dur = clDur(), tm = x => x.pos == null ? '—' : (dur ? mxFmt(x.pos * dur) : Math.round(x.pos * 100) + '%');
+  const need = a.segs.filter(x => x.on && x.kind && snAmb(x.kind) && !snAmb(x.kind).have), needKinds = [...new Set(need.map(x => x.kind))];
+  const ready = a.segs.filter(x => x.on && x.kind && snAmb(x.kind) && snAmb(x.kind).have).length;
+  $('sn_a_sum').innerHTML = a.segs.length ? `<span class="atchip">${pt(`${a.segs.length} участков`, `${a.segs.length} parts`)}</span><span class="atchip ok">${pt(`${ready} фонов готово`, `${ready} ready`)}</span>` + (needKinds.length ? `<span class="atchip warn">${pt(`${needKinds.length} вида ещё надо сделать в Voicer`, `${needKinds.length} kinds to make`)}</span><span style="flex:1"></span><button type="button" class="swb swp" id="sn_a_make"${SNAMAKE || !SLIB.voicer ? ' disabled' : ''}>${SNAMAKE ? pt(`Делаю ${SNAMAKE.i} из ${SNAMAKE.n}…`, `Making ${SNAMAKE.i}/${SNAMAKE.n}…`) : pt('Сделать недостающие сейчас', 'Make missing now')}</button>` : '') : '';
+  // дорожка
+  const sorted = a.segs.map((x, i) => ({x, i})).filter(o => o.x.pos != null).sort((p, q) => p.x.pos - q.x.pos);
+  $('sn_a_trk').innerHTML = sorted.map((o, k) => { const from = o.x.pos * 100, to = (k + 1 < sorted.length ? sorted[k + 1].x.pos : 1) * 100, am = snAmb(o.x.kind), live = o.x.kind && o.x.on;
+    return `<div class="${live ? '' : 'gap'}" style="left:${from.toFixed(2)}%;width:${Math.max(0.8, to - from).toFixed(2)}%;${live ? 'background:' + AT_G[atGrp(o.x.kind)][2] : ''}" title="${esc(o.x.ru || '')}${live ? '' : ' — ' + pt('без фона', 'no background')}" data-atgo="${o.i}">${live ? esc(am ? am.ru : o.x.kind) : ''}</div>`; }).join('');
+  $('sn_a_leg').innerHTML = Object.values(AT_G).map(g => `<span><i style="background:${g[2]}"></i>${pt(g[0], g[1])}</span>`).join('') + `<span><i style="border:1px dashed var(--ink2)"></i>${pt('без фона', 'none')}</span>`;
+  $('sn_a_filt').innerHTML = [['all', 'Все', 'All'], ['interior', 'В помещении', 'Indoors'], ['street', 'На улице', 'Outdoors'], ['need', 'Нужно сделать', 'To make']].map(([k, r, e]) => `<button type="button" class="${SNAFILT === k ? 'on' : ''}" data-atf="${k}">${pt(r, e)}</button>`).join('');
+  const shown = a.segs.map((x, i) => ({x, i})).filter(o => SNAFILT === 'all' || (SNAFILT === 'need' ? (o.x.on && o.x.kind && snAmb(o.x.kind) && !snAmb(o.x.kind).have) : (o.x.kind && atGrp(o.x.kind) === SNAFILT)));
+  const wv = k => { const am = snAmb(k); return am && am.wave && am.wave.length ? am.wave : []; };
+  $('sn_a_list').innerHTML = shown.length ? shown.map(({x, i}) => {
+    const am = snAmb(x.kind), g = x.kind ? atGrp(x.kind) : null, G = g ? AT_G[g] : ['', '', '#8f96a3', 'var(--bg3)'], have = am && am.have;
+    const badge = !x.kind ? `<span class="swbadge">${pt('без фона', 'none')}</span>` : have ? `<span class="swbadge ok">${pt('готов', 'ready')}</span>` : `<span class="swbadge warn">${pt('сделает Voicer · ~25 с', 'Voicer · ~25 s')}</span>`;
+    return `<div class="atc${x.on ? '' : ' off'}"><div class="rail" style="background:${G[2]}"></div><div class="bd"><div class="r1">`
+      + `<span class="gi" style="background:${G[2]}">${g ? `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f1218" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${AT_ICO[g]}</svg>` : ''}</span>`
+      + `<div class="pl"><b>${esc(x.ru || pt('Участок', 'Part'))}</b><small> · ≈${tm(x)}</small><div class="qt">«${esc(x.from_text || '')}»</div></div>`
+      + `<button type="button" class="mxsw${x.on ? ' on' : ''}" style="margin:0" role="switch" aria-label="${pt('Фон на этом участке', 'Background on this part')}" data-snaon="${i}"><i></i></button>`
+      + `<button type="button" class="jdx" style="width:28px;height:28px" aria-label="${pt('Убрать участок', 'Remove part')}" data-snad="${i}">×</button></div>`
+      + `<div class="tr">${x.kind ? `<button type="button" class="snround" data-snap="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>` : ''}`
+      + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(x.kind)}</select>`
+      + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div></div></div>`; }).join('')
+    : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
+  $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
-  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + Math.round(20 - (a.vol - 50) * 0.2) + ' ' + pt('дБ', 'dB');
+  const db = Math.round(20 - (a.vol - 50) * 0.2);
+  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + db + ' ' + pt('дБ', 'dB');
+  $('sn_a_pre').innerHTML = [[20, 'Еле слышно −26', 'Faint −26'], [50, 'Как сейчас −20', 'Default −20'], [75, 'Для наушников −15', 'Headphones −15']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < 8 ? 'on' : ''}" data-atv="${v}">${pt(r, e)}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
-  L.querySelectorAll('[data-snaon]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snaon].on = c.checked; snAtmRender(); });
+  L.querySelectorAll('[data-snaon]').forEach(c => c.onclick = () => { a.segs[+c.dataset.snaon].on = !a.segs[+c.dataset.snaon].on; snAtmRender(); });
   L.querySelectorAll('[data-snak]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snak].kind = c.value; snAtmRender(); });
   L.querySelectorAll('[data-snad]').forEach(c => c.onclick = () => { a.segs.splice(+c.dataset.snad, 1); snAtmRender(); });
+  $('sn_a_filt').querySelectorAll('[data-atf]').forEach(b => b.onclick = () => { SNAFILT = b.dataset.atf; snAtmRender(); });
+  $('sn_a_pre').querySelectorAll('[data-atv]').forEach(b => b.onclick = () => { a.vol = +b.dataset.atv; snAtmRender(); });
+  $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
+  const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind, am = snAmb(k); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд. Потом он сохранится, и в ролике заново делаться не будет.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
+}
+async function snAtmMakeMissing(kinds) {
+  if (SNAMAKE || !kinds.length) return;
+  SNAMAKE = {i: 0, n: kinds.length}; SNAMSG = '';
+  for (const k of kinds) {
+    SNAMAKE.i++; snAtmRender();
+    let r = null; try { r = await pywebview.api.atmos_preview(k); } catch (e) { r = {ok: false, error: String(e)}; }
+    if (r && r.ok) { const am = snAmb(k); if (am) am.have = true; } else { SNAMSG = (r && r.error) || pt('Не получилось сделать фон', 'Could not make the background'); break; }
+  }
+  SNAMAKE = null; try { await snLoadLib(); } catch (e) {}  // обновит готовность и волны
+  snAtmRender();
 }
 async function snAtmFind() {
   const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return;
@@ -5217,10 +5269,9 @@ async function snMakeDone() {
   const vs = SNGEN[c.id] || [];
   try {
     if ($('snm_keep').checked) { if (vs.some(v => v.id === c.sound)) { const r = await pywebview.api.sound_keep(c.sound); if (r && r.ok && r.user) SLIB.user = r.user; } }
-    const used = new Set(SNW.cues.map(x => x.sound)); used.add(SNORIG);
-    for (const v of vs) if (!used.has(v.id)) { const r = await pywebview.api.sound_remove(v.id); if (r && r.ok && r.user) SLIB.user = r.user; }  // не выбранные варианты не копим
+    // невыбранные варианты остаются в «Этого ролика» и чистятся, когда ролик уходит на сборку
   } catch (e) {}
-  SNGEN[c.id] = []; $('sn_make').classList.remove('show'); snRenderCues();
+  $('sn_make').classList.remove('show'); snRenderCues();
 }
 (() => {
   $('sn_x').onclick = snCloseAsk; $('sn_save').onclick = snSaveClick;
