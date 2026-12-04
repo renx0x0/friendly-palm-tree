@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p156"
+VERSION = "1.7.1-p157"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2878,6 +2878,67 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:200]}
 
+    def music_block_make(self, seg, nonce=""):
+        """Отдельный трек под один блок (Voicer): → {id: «blk:…», dur, wave}. Каждый новый nonce даёт другой «голос» настроения."""
+        try:
+            seg = seg if isinstance(seg, dict) else {}
+            mood = seg.get("mood") or "calm"
+            cfg = load_cfg()
+            if not pipeline.voicer_key(cfg):
+                return {"ok": False, "error": "Нужен ключ Voicer (Настройки)."}
+            _clear_stale_stop()
+            tid, f = pipeline.gen_music_block(cfg, mood, seg.get("from_text") or "", str(nonce or ""))
+            return {"ok": True, "id": tid, "dur": round(pipeline.audio_duration(f), 1), "wave": self._wave_of(f, 40)}
+        except pipeline.VoicerError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def music_scene_preview(self, ui, audio, pos, phrase="", atm=None):
+        """Музыка в сцене: ~15 секунд вашей озвучки вокруг места блока + музыка по текущим настройкам (+ фон атмосферы, если он стоит на этом месте)."""
+        try:
+            m = pipeline.music_resolve(load_cfg(), ui)
+            if not m:
+                return {"ok": False, "error": "Нет блоков музыки с треком."}
+            if not PREVIEW_LOCK.acquire(blocking=False):
+                return {"ok": False, "error": "Предыдущее прослушивание ещё готовится."}
+            try:
+                voice, ws, at, ln, exact = self._scene_voice(audio, pos, 6.0, 15.0, phrase)
+                total = pipeline.audio_duration(str(audio).strip().strip('"'))
+                work = os.path.join(data_dir(), "jobs", "_music_preview")
+                os.makedirs(work, exist_ok=True)
+                out = os.path.join(work, "scene_mix.m4a")
+                pipeline.build_music_mix(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], out, offset=ws, span=ln)
+                atm_used = False
+                a = atm if isinstance(atm, dict) and atm.get("on") else None
+                if a:
+                    sf = self._sfx()
+                    t_abs = ws + at
+                    segs = sorted([x for x in (a.get("segs") or []) if x.get("pos") is not None], key=lambda x: float(x["pos"]))
+                    cur = None
+                    for x in segs:
+                        if float(x["pos"]) * total <= t_abs + 0.5:
+                            cur = x
+                    if cur and cur.get("on", True) is not False and cur.get("kind"):
+                        bed = sf.amb_any(cur["kind"])
+                        if bed:
+                            db = sf.atm_gain_db(float(a.get("vol", 50)), cur["kind"])
+                            dk = max(3.0, min(10.5, float(a.get("duck_db") or 6.0)))
+                            ratio = 1.0 / (1.0 - dk / 12.0)
+                            out2 = os.path.join(work, "scene_mix_atm.m4a")
+                            fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln + 0.5:.2f},afade=t=in:d=1.0,volume={db:.1f}dB[b];"
+                                  + (f"[b][2:a]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[0:a][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
+                                     if a.get("duck", True) is not False else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
+                            pipeline.run_ffmpeg(["-i", out, "-stream_loop", "-1", "-i", bed, "-i", voice, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-c:a", "aac", "-b:a", "192k", out2])
+                            out, atm_used = out2, True
+                return {"ok": True, "audio": self._audio_uri(out), "start": round(ws, 1), "exact": exact, "atm": atm_used}
+            finally:
+                PREVIEW_LOCK.release()
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
     def music_pick(self):
         """Выбор файла трека (копия в библиотеку делается в music_add после ввода названия)."""
         res = WINDOW.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
@@ -2937,7 +2998,11 @@ class Api:
 
     def music_clip(self, tid):
         """Послушать трек из библиотеки: первые 12 секунд."""
-        t = next((x for x in (load_cfg().get("music_lib") or []) if x.get("id") == tid), None)
+        if str(tid or "").startswith("blk:"):
+            bf = pipeline.music_block_file(tid)
+            t = {"file": bf} if bf else None
+        else:
+            t = next((x for x in (load_cfg().get("music_lib") or []) if x.get("id") == tid), None)
         if not t or not os.path.isfile(t.get("file") or ""):
             return {"ok": False, "error": "Файл трека не найден."}
         out = os.path.join(data_dir(), "jobs", "_music_preview", "clip.m4a")

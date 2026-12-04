@@ -6340,6 +6340,49 @@ def gen_music_mood(cfg, mood):
     return out
 
 
+MOOD_STYLES = {  # разные «голоса» одного настроения: чтобы два грустных участка не звучали одинаково
+    "calm": ["solo piano, slow and warm", "soft acoustic guitar and gentle pads", "harp and light strings, airy", "music box and soft piano, tender"],
+    "tense": ["low cello drone and sparse pizzicato", "dark synth pads with slow pulse", "dissonant strings, quiet and creeping", "deep bass notes and distant metallic textures"],
+    "sad": ["solo cello, slow and mournful", "soft piano with a lonely violin", "viola and harp, quiet and tender", "melancholic acoustic guitar with soft strings"],
+    "win": ["warm brass chorale and strings, noble", "full orchestra swelling gently, hopeful", "french horns and strings, dignified", "uplifting piano and strings, gradually rising"],
+    "act": ["fast driving percussion and staccato strings", "taiko drums and urgent low strings", "pulsing synth bass with tense strings", "rhythmic cellos and snare, relentless"],
+}
+
+
+def gen_music_block(cfg, mood, hint="", nonce=""):
+    """Отдельная музыка под один блок сценария (Voicer /v2/music): → (id, файл). id вида «blk:…» годится как track в настройках музыки."""
+    sfx_setup()
+    if mood not in MOODS:
+        raise VoicerError(f"неизвестное настроение «{mood}»")
+    hint = " ".join(str(hint or "").split())[:160]
+    bid = hashlib.md5(f"{mood}|{hint}|{nonce}".encode("utf-8")).hexdigest()[:10]
+    out = os.path.join(music_gen_dir(), f"blk_{bid}.wav")
+    if os.path.isfile(out) and os.path.getsize(out) > 10000:
+        return "blk:" + bid, out
+    styles = MOOD_STYLES.get(mood) or [MOODS[mood][1]]
+    style = styles[int(hashlib.md5(str(nonce or "0").encode()).hexdigest(), 16) % len(styles)]
+    prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][0] + " mood: " + style
+              + (f". It scores this moment of the story: {hint}" if hint else "")
+              + ". No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
+    raw = out + ".raw.wav"
+    voicer_music_wav(cfg, prompt, raw)
+    try:
+        sfx.make_seamless(raw, out, xf=3.0)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+    return "blk:" + bid, out
+
+
+def music_block_file(tid):
+    """Файл музыки под блок по id «blk:…» (или пустая строка)."""
+    bid = re.sub(r"[^0-9a-f]", "", str(tid or "").split(":", 1)[-1])[:16]
+    f = os.path.join(music_gen_dir(), f"blk_{bid}.wav")
+    return f if bid and os.path.isfile(f) else ""
+
+
 def music_resolve(cfg, ui):
     """Настройка музыки из окна → {"segs": [{file, a, b, loop}], rel, duck, duck_db} или None. Треки берутся из библиотеки по id."""
     if not isinstance(ui, dict) or not ui.get("on"):
@@ -6350,7 +6393,10 @@ def music_resolve(cfg, ui):
         if (s or {}).get("on", True) is False:
             continue
         tid = str((s or {}).get("track") or "")
-        if tid.startswith("voicer:"):  # музыку этого настроения делает Voicer (один раз, дальше из кэша)
+        if tid.startswith("blk:"):  # музыка, сделанная под этот блок (уже лежит на диске)
+            bf = music_block_file(tid)
+            t = {"file": bf, "name": "Под участок"} if bf else None
+        elif tid.startswith("voicer:"):  # музыку этого настроения делает Voicer (один раз, дальше из кэша)
             try:
                 t = {"file": gen_music_mood(cfg, tid.split(":", 1)[1]), "name": "Voicer · " + MOODS.get(tid.split(":", 1)[1], ("",))[0]}
             except Cancelled:
