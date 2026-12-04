@@ -1377,7 +1377,7 @@
   .swkey { font-size:12.5px; color:#7fd6a8; display:flex; align-items:center; gap:6px; } .swkey i { width:8px; height:8px; border-radius:50%; background:currentColor; display:block; } .swkey.no { color:#f0c674; }
   .swol { margin:0; padding-left:18px; color:var(--ink2); font-size:13px; line-height:1.6; }
   .swR .sndz { height:84px; cursor:pointer; }
-  .swvars { display:flex; gap:10px; } .swvar { flex:1; min-width:0; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); display:flex; flex-direction:column; gap:8px; cursor:pointer; } .swvar.sel { border:2px solid var(--acc); padding:11px; background:var(--bg3); }
+  .swvars { display:flex; gap:10px; flex-wrap:wrap; } .swvar { flex:1 1 22%; min-width:190px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); display:flex; flex-direction:column; gap:8px; cursor:pointer; } .swvar.sel { border:2px solid var(--acc); padding:11px; background:var(--bg3); }
   .swvar .hd { display:flex; align-items:center; gap:10px; } .swvar .hd b { font-size:13px; } .swvar .hd .du { font-size:12px; color:var(--ink2); } .swvar .swv { height:34px; } .swvar.empty { align-items:center; justify-content:center; color:var(--ink2); font-size:13px; min-height:84px; cursor:default; border-style:dashed; }
   .swtrim { padding:12px 14px; border-radius:12px; background:var(--bg2); border:1px solid var(--line); display:flex; flex-direction:column; gap:8px; } .swtrh { display:flex; justify-content:space-between; gap:12px; font-size:13px; } .swtrh b { font-weight:600; } .swtrh span { color:var(--ink2); text-align:right; }
   .swtrk { position:relative; height:44px; border-radius:8px; background:var(--bg3); overflow:hidden; display:flex; align-items:center; padding:0 6px; touch-action:none; user-select:none; } .swtrk .swv { width:100%; height:34px; justify-content:space-between; } .swtrk .shade { position:absolute; top:0; bottom:0; background:rgba(0,0,0,.55); pointer-events:none; } .swtrk .hnd { position:absolute; top:0; bottom:0; width:11px; margin-left:-5px; cursor:ew-resize; } .swtrk .hnd::after { content:""; position:absolute; left:4px; top:0; bottom:0; width:3px; background:#fff; border-radius:1px; }
@@ -5172,7 +5172,10 @@ async function snGenerate(n) {
     if (r && r.ok && (r.sounds || []).length) {
       SLIB.user = r.user || SLIB.user; if (r.cue && r.cue.auto) { SNKIND[c.id] = ({single: pt('один звук', 'one sound'), repeat: pt('несколько подряд ×' + r.cue.count, 'several ×' + r.cue.count), loop: pt('протяжённый', 'sustained')})[r.cue.kind] || ''; if (r.cue.kind === 'repeat' && c.count < 2) c.count = r.cue.count; }
       else if (r.cue) { c.kind = r.cue.kind; c.count = r.cue.count; toast(r.cue.kind === 'repeat' ? pt('Это отдельные события (звон, стук, крик) — тип изменён на «Несколько подряд».', 'Separate events — type changed to “several in a row”.') : pt('Это не ровный шум — тип изменён на «Один звук».', 'Not a steady noise — type changed to “one sound”.'), 4500); }
-      (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; }); SNGEN[c.id] = r.sounds;
+      (r.sounds || []).forEach(s => { SNWV[s.id] = s.wave || []; });
+      { const have = SNGEN[c.id] || [], ids = new Set(have.map(x => x.id)); let all = have.concat(r.sounds.filter(x => !ids.has(x.id)));  // прежние варианты остаются рядом с новыми
+        while (all.length > 9) { const k = all.findIndex(x => x.id !== c.sound && x.id !== SNORIG); if (k < 0) break; all.splice(k, 1); }
+        SNGEN[c.id] = all; }
       if (n === 1 || !c.sound) { c.sound = r.sounds[0].id; c.trim = null; snTrimLoad(true); }
       if (SNW.cues[SNEDIT] === c) snRenderCues();
     } else toast(esc((r && r.error) || pt('Voicer не вернул звук. Нажмите ещё раз.', 'Voicer returned no sound — try again.')), 8000);

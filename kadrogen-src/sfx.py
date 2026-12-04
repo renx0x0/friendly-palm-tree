@@ -356,10 +356,10 @@ def event_kind(prompt, ru, count=0):
     return ("single", 1)
 
 
-_REPEAT_W = ("knock", "step", "footstep", "walk", "walking", "march", "hammer", "clap", "applaud", "gunshot", "shots", "tick", "drip", "typing",
-             "стук", "шаг", "ход", "топот", "марш", "молот", "аплодис", "хлопк", "выстрел", "капл", "печата")
+_REPEAT_W = ("knock", "step", "footstep", "walk", "walking", "march", "hammer", "gunshots", "shots", "tick", "drip", "typing",
+             "стук", "шаг", "ход", "топот", "марш", "молот", "выстрелы", "капл", "печата")
 _LONG_W = ("crow", "bark", "howl", "meow", "neigh", "bleat", "quack", "cluck", "moo", "scream", "shout", "yell", "creak", "squeak", "screech", "scrape", "siren",
-           "whistle", "horn", "bell", "chime", "ring", "moan", "groan", "roar", "buzz", "rumble", "thunder", "thunderclap",
+           "whistle", "horn", "bell", "chime", "ring", "moan", "groan", "roar", "buzz", "rumble", "thunder", "thunderclap", "applaud", "applause", "cheer", "cheering", "ovation", "аплодис", "овац", "ликован", "ура",
            "кукаре", "лай", "вой", "мяу", "ржан", "мычан", "кряк", "крик", "скрип", "скрежет", "сирен", "свист", "гудок", "колокол", "звон", "стон", "рык", "гул", "гром", "жужж")
 _ONCE_W = ("once", "single", "one", "одна", "один", "одиночн")
 
