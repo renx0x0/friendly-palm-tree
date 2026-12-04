@@ -227,6 +227,8 @@ def prepare(src, out, kind="single", count=1, dur=3.0, peak_db=-3.0, trim=None):
                 t0 = max(0.0, ons[0] - 0.02)
                 nxt = ons[k] - 0.03 if k < len(ons) else total
                 t1 = _event_end(env, ons[k - 1], nxt, max_len=max(0.6, min(6.0, float(dur) if dur else 2.5)))
+                if kind == "repeat" and dur:  # серия не длиннее задуманного (по умолчанию в полтора раза от «за сколько секунд»)
+                    t1 = min(t1, t0 + max(2.0, float(dur) * 1.5))
                 fi, fo = 0.01, 0.08
         else:
             d = max(1.0, min(float(dur) or 6.0, total - 0.5))

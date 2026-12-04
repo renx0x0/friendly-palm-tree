@@ -4252,6 +4252,17 @@ def voicer_music_wav(cfg, prompt, out_wav):
             pass
 
 
+def _plain_music_prompt(prompt):
+    """Описание звука для /v2/music как написал человек или нейросеть; добавляем только «без музыки и голосов», если этого там нет."""
+    p = " ".join(str(prompt or "").split())
+    low = p.lower()
+    if "no music" not in low:
+        p += (" " if p.endswith((".", "!", "?")) else ". ") + "No music."
+    if "no voice" not in low:
+        p += " No voices."
+    return p[:1900]
+
+
 def _stitch_hits(hit, count, gap, out):
     """Один удар (wav) × count с равными промежутками (gap — от начала до начала) → out (wav). Число ударов задаём мы, а не нейросеть."""
     ln = max(0.05, sfx.duration(hit))
@@ -4290,8 +4301,11 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     if kind == "repeat" and cnt < 2:
         cnt = sfx.infer_count(cue.get("prompt"), cue.get("ru")) or 0
     if not files and kind == "repeat" and 2 <= cnt <= 12:
-        # удары, стуки, шаги, звон: просим у генератора эффектов ОДИН удар и повторяем его нужное число раз (музыкальный генератор давал кашу и не тот счёт)
+        # удары, стуки, шаги, звон: просим у генератора эффектов ОДИН удар и повторяем его нужное число раз (счёт точный);
+        # при нескольких вариантах один делаем ещё и «как сам Voicer» (/v2/music, запрос как есть): иногда выходит живее, программа вырежет нужное число ударов
         import base64
+        music_ex = cf.ThreadPoolExecutor(max_workers=1)
+        music_fut = music_ex.submit(voicer_music_wav, cfg, _plain_music_prompt(prompt), os.path.join(d, f"g_{key}_9.wav")) if int(n) >= 2 else None
         one = f"One single isolated hit only, not several, then silence. {prompt}"[:480]
         try:
             j = voicer_post(cfg, "/v2/sound-effects", {"text": one, "loop": False}, 300)
@@ -4303,7 +4317,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                 j = voicer_post(cfg, "/v2/sound-effects", {"text": f"A single {prompt}"[:480], "loop": False}, 300)
         total = float(cue.get("dur") or 0)
         gap = min(3.0, max(0.45, total / cnt)) if total >= cnt * 0.6 else 0.9
-        for k, it in enumerate((j.get("items") or [])[:max(1, int(n))]):
+        for k, it in enumerate((j.get("items") or [])[:(max(1, int(n) - 1) if music_fut else max(1, int(n)))]):
             raw = base64.b64decode(it.get("audio_base64") or "")
             if not raw:
                 continue
@@ -4327,6 +4341,14 @@ def gen_sound(cfg, cue, n=1, nonce=""):
                         os.remove(x)
                     except OSError:
                         pass
+        if music_fut is not None:
+            try:
+                music_fut.result()
+            except Cancelled:
+                raise
+            except Exception as e:
+                log(f"звук «{cue.get('ru') or prompt[:40]}»: вариант от музыкального генератора не вышел ({str(e)[:100]})")
+        music_ex.shutdown(wait=False)
         files = sorted(os.path.join(d, x) for x in os.listdir(d) if x.startswith(f"g_{key}_") and x.endswith(".wav"))
     if not files:
         if kind == "single":
@@ -4349,7 +4371,7 @@ def gen_sound(cfg, cue, n=1, nonce=""):
             what = "regular repeated sounds, steady rhythm" if kind == "repeat" else "one continuous steady sound"
             jobs = [os.path.join(d, f"g_{key}_{k}.wav") for k in range(max(1, min(3, int(n))))]  # «ещё 3 варианта» — действительно три, параллельно
             def _mk(out):
-                voicer_music_wav(cfg, f"Sound effects field recording, not music. {prompt} {what}. Only these natural sounds. No instruments, no melody, no chords, no drums, no singing, no voices.", out)
+                voicer_music_wav(cfg, _plain_music_prompt(prompt), out)  # запрос как есть: моя обёртка превращала звон в «шум ветра»
             with cf.ThreadPoolExecutor(max_workers=len(jobs)) as ex:
                 futs = [ex.submit(_mk, o) for o in jobs]
                 errs = []
