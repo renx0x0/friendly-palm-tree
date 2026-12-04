@@ -5104,9 +5104,8 @@ const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
 function snAtmRender() {
   const a = SNW.atm;
   $('sn_t3').textContent = pt('Атмосфера', 'Ambience'); $('sn_d3').textContent = pt('тихий фон под озвучкой по месту действия: в доме звуки дома, на улице улицы', 'quiet background by place');
-  $('sn_a_on').classList.toggle('on', !!a.on); $('sn_a_body').style.display = a.on ? 'flex' : 'none';
-  $('sn_a_find').textContent = SNAFIND ? pt('Ищу…', 'Searching…') : pt('Найти по сценарию', 'Find in the script'); $('sn_a_find').disabled = SNAFIND; $('sn_a_find').style.display = a.on ? '' : 'none';
-  if (!a.on) return;
+  $('sn_a_on').classList.toggle('on', !!a.on); $('sn_a_body').style.display = 'flex'; $('sn_a_body').style.opacity = a.on ? '' : '.55';
+  $('sn_a_find').textContent = SNAFIND ? pt('Ищу…', 'Searching…') : pt('Найти по сценарию', 'Find in the script'); $('sn_a_find').disabled = SNAFIND; $('sn_a_find').style.display = '';
   const dur = clDur(), tm = x => x.pos == null ? '—' : (dur ? mxFmt(x.pos * dur) : Math.round(x.pos * 100) + '%');
   const need = a.segs.filter(x => x.on && x.kind && snAmb(x.kind) && !snAmb(x.kind).have), needKinds = [...new Set(need.map(x => x.kind))];
   const ready = a.segs.filter(x => x.on && x.kind && snAmb(x.kind) && snAmb(x.kind).have).length;
