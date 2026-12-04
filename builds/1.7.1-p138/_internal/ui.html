@@ -5014,7 +5014,7 @@ function snAtmRender() {
   L.querySelectorAll('[data-snaon]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snaon].on = c.checked; snAtmRender(); });
   L.querySelectorAll('[data-snak]').forEach(c => c.onchange = () => { a.segs[+c.dataset.snak].kind = c.value; snAtmRender(); });
   L.querySelectorAll('[data-snad]').forEach(c => c.onclick = () => { a.segs.splice(+c.dataset.snad, 1); snAtmRender(); });
-  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind; b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
+  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind, am = snAmb(k); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд. Потом он сохранится, и в ролике заново делаться не будет.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
 }
 async function snAtmFind() {
   const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return;
@@ -5067,7 +5067,7 @@ function snRenderLib() {
       .map(a => ({t: 'a', id: a.id, name: a.id, desc: a.ru, dur: a.dur, wave: a.wave, col: SW_COL.amb, have: a.have})));
   } else rows = (SNLTAB === 'mine' ? mine : video).filter(u => !q || (u.name + ' ' + (u.ru || '')).toLowerCase().includes(q))
       .map(u => ({t: 'u', id: u.id, name: u.name, desc: u.ru || pt('без описания', 'no description'), dur: u.dur, wave: u.wave, col: SW_COL[SNLTAB === 'mine' ? 'mine' : 'video'], del: true}));
-  $('snl_list').innerHTML = rows.length ? rows.map(r => `<div class="swrw"><button type="button" class="snround" data-snlp="${esc(r.t + ':' + r.id)}"${r.t === 'a' && !r.have ? ' disabled style="opacity:.4"' : ''} aria-label="${pt('Прослушать', 'Play')}">▶</button>`
+  $('snl_list').innerHTML = rows.length ? rows.map(r => `<div class="swrw"><button type="button" class="snround" data-snlp="${esc(r.t + ':' + r.id)}"${r.t === 'a' && !r.have && !SLIB.voicer ? ' disabled style="opacity:.4"' : ''} aria-label="${pt('Прослушать', 'Play')}">▶</button>`
       + `<span class="nm"><b>${esc(r.name)}</b><span>${esc(r.desc)}</span></span><span class="wv">${swBars(r.wave, 26, r.col)}</span><span class="du">${r.dur ? swDur(r.dur) : ''}</span>`
       + (r.t === 'a' ? `<span class="swbadge${r.have ? '' : ' warn'}">${r.have ? pt('для «Атмосферы»', 'for Ambience') : pt('сделает Voicer', 'Voicer makes it')}</span>` : '')
       + (r.del ? `<button type="button" class="swb" data-snld="${esc(r.id)}" title="${pt('Удалить', 'Delete')}" aria-label="${pt('Удалить', 'Delete')}">✕</button>` : '')
@@ -5077,7 +5077,7 @@ function snRenderLib() {
   $('snl_hint').textContent = c ? pt('Звук встанет на слово «', 'The sound will play at «') + (c.trigger || c.text || '') + pt('», громкость можно поправить в окне «Звуки»', '», volume can be changed in the Sounds window') : '';
   $('snl_list').querySelectorAll('[data-snlp]').forEach(b => b.onclick = async () => {
     const [t, id] = [b.dataset.snlp.slice(0, 1), b.dataset.snlp.slice(2)];
-    if (t === 'a') { if (AUDBTN === b) { audStop(); return; } audStop(); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(id); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 4000); }
+    if (t === 'a') { if (AUDBTN === b) { audStop(); return; } audStop(); const am = snAmb(id); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(id); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); }
     else snPlay(id, c || {}, b);
   });
   $('snl_list').querySelectorAll('[data-snls]').forEach(b => b.onclick = () => { const cc = SNW.cues[SNPICK]; cc.sound = b.dataset.snls; cc.trim = null; if (snIsBuilt(cc.sound)) { cc.kind = 'single'; } $('sn_lib').classList.remove('show'); snRenderCues(); if ($('sn_make').classList.contains('show')) { snMakeFill(); snTrimLoad(true); } });

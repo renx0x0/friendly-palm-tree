@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p137"
+VERSION = "1.7.1-p138"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3356,7 +3356,11 @@ class Api:
             sf = self._sfx()
             src = sf.amb_any(kind)
             if not src:
-                return {"ok": False, "error": "Этого вида нет в библиотеке: при сборке программа сделает его в Voicer (нужен ключ в настройках)."}
+                cfg = load_cfg()
+                if not pipeline.voicer_key(cfg):
+                    return {"ok": False, "error": "Этого вида нет в библиотеке: его делает Voicer (нужен ключ в настройках)."}
+                _clear_stale_stop()
+                src = pipeline.gen_ambience(cfg, kind)  # один раз около 25 секунд, дальше из кэша — и при сборке ролика заново не делается
             work = os.path.join(data_dir(), "jobs", "_trans_preview")
             os.makedirs(work, exist_ok=True)
             out = os.path.join(work, "atm_prev.wav")
