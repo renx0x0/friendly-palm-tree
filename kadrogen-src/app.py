@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p127"
+VERSION = "1.7.1-p128"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2756,10 +2756,86 @@ class Api:
 
     def _music_view(self):
         out = []
-        for t in (load_cfg().get("music_lib") or []):
+        cfg0 = load_cfg()
+        moods = cfg0.get("music_moods") or {}
+        for t in (cfg0.get("music_lib") or []):
             f = t.get("file") or ""
-            out.append({"id": t.get("id"), "name": t.get("name") or "", "orig": t.get("orig") or "", "dur": t.get("dur") or 0, "ok": bool(f) and os.path.isfile(f)})
+            mood = moods.get(t.get("id")) or pipeline.mood_guess(t.get("name") or t.get("orig") or "")
+            out.append({"id": t.get("id"), "name": t.get("name") or "", "orig": t.get("orig") or "", "dur": t.get("dur") or 0, "ok": bool(f) and os.path.isfile(f),
+                        "mood": mood, "mood_set": bool(moods.get(t.get("id"))), "wave": self._wave_of(f, 40) if (f and os.path.isfile(f)) else []})
         return out
+
+    def music_set_mood(self, tid, mood):
+        """Настроение трека вручную («Править метки»); пустое — вернуть автоопределение по названию."""
+        cfg = load_cfg()
+        moods = dict(cfg.get("music_moods") or {})
+        if mood in pipeline.MOODS:
+            moods[tid] = mood
+        else:
+            moods.pop(tid, None)
+        cfg["music_moods"] = moods
+        save_cfg(cfg)
+        return self._music_view()
+
+    def music_auto_find(self, text, seconds=0, mode="mine_voicer", fresh=False):
+        """Музыка по сценарию: нейросеть делит текст на блоки по настроению, на каждый берётся ваш трек этого настроения, а если нет — Voicer."""
+        text = (text or "").strip()
+        if len(text.split()) < 60:
+            return {"ok": False, "error": "Для подбора нужен сценарий хотя бы на несколько абзацев. Участки можно добавить и вручную."}
+        try:
+            cfg = load_cfg()
+            fkey = _find_key("mood2", text, seconds)
+            hit = None if fresh else _find_get(fkey)
+            blocks = hit.get("blocks") if hit else None
+            if not blocks:
+                _clear_stale_stop()
+                llm = pipeline.make_llm(cfg)
+                blocks = pipeline.find_mood_blocks(llm, text, float(seconds or 0) or None)
+                if blocks:
+                    _find_put(fkey, {"blocks": blocks})
+            if not blocks:
+                return {"ok": True, "blocks": [], "voicer": bool(pipeline.voicer_key(cfg))}
+            lib = [t for t in self._music_view() if t["ok"]]
+            has_key = bool(pipeline.voicer_key(cfg))
+            mode = mode if mode in ("mine_voicer", "mine", "voicer") else "mine_voicer"
+            used = {}
+            out = []
+            for i, b in enumerate(blocks):
+                a = float(b["pos"])
+                e = float(blocks[i + 1]["pos"]) if i + 1 < len(blocks) else 1.0
+                track, match = "", "none"
+                same = [t for t in lib if t["mood"] == b["mood"]]
+                if mode != "voicer" and same:
+                    track = min(same, key=lambda t: used.get(t["id"], 0))["id"]; match = "mood"
+                elif mode != "mine" and has_key:
+                    track, match = "voicer:" + b["mood"], "voicer"
+                elif mode == "mine" and lib:
+                    track = min(lib, key=lambda t: used.get(t["id"], 0))["id"]; match = "any"
+                elif mode != "mine" and not has_key:
+                    match = "nokey"
+                if track:
+                    used[track] = used.get(track, 0) + 1
+                out.append({"id": b["id"], "mood": b["mood"], "from_text": b["from_text"], "a": round(a, 4), "b": round(e, 4), "track": track, "match": match})
+            return {"ok": True, "blocks": out, "voicer": has_key}
+        except SystemExit as e:
+            return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def music_voicer_clip(self, mood):
+        """Послушать музыку настроения от Voicer (делается один раз, ~30 с, дальше из кэша): первые 12 секунд."""
+        try:
+            cfg = load_cfg()
+            _clear_stale_stop()
+            f = pipeline.gen_music_mood(cfg, mood)
+            out = os.path.join(data_dir(), "jobs", "_music_preview", "clip.m4a")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            pipeline.run_ffmpeg(["-t", "12", "-i", f, "-vn", "-c:a", "aac", "-b:a", "128k", out])
+            return {"ok": True, "audio": self._audio_uri(out)}
+        except pipeline.VoicerError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:200]}
 
     def music_pick(self):
         """Выбор файла трека (копия в библиотеку делается в music_add после ввода названия)."""

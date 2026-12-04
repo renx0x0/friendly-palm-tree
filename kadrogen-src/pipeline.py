@@ -5996,6 +5996,100 @@ def music_lib_dir():
     return os.path.join(data_dir(), "music")
 
 
+# настроение музыки: ключ → (название, описание для Voicer, слова в названии трека)
+MOODS = {
+    "calm": ("Спокойно", "calm gentle ambient piano and soft pads, warm, slow, peaceful, no drums",
+             ("calm", "piano", "soft", "peace", "quiet", "gentle", "ambient", "relax", "light", "спокой", "тих", "нежн", "мягк", "пианино")),
+    "tense": ("Тревожно", "slow tense dark strings, low drone, suspense, uneasy, no melody, no drums",
+              ("dark", "tense", "tension", "suspense", "fear", "horror", "thriller", "uneasy", "mystery", "тревож", "мрач", "напряж", "страх", "тайн")),
+    "sad": ("Грустно", "sad slow solo cello and soft piano, melancholic, mournful, emotional, no drums",
+            ("sad", "cello", "melanch", "sorrow", "tear", "mourn", "lonely", "grief", "груст", "печал", "тоск", "слез", "виолонч")),
+    "win": ("Торжественно", "triumphant uplifting orchestral brass and strings, hopeful, noble, no vocals",
+            ("epic", "triumph", "victory", "brass", "hero", "glory", "hope", "uplift", "anthem", "торжеств", "побед", "эпик", "геро", "слав")),
+    "act": ("Действие", "driving rhythmic percussion and fast strings, urgent, action, chase, no vocals",
+            ("action", "chase", "drum", "battle", "fast", "rhythm", "drive", "fight", "run", "действи", "погон", "бит", "драк", "быстр")),
+}
+
+
+def mood_guess(name):
+    """Настроение трека по названию файла: calm_piano → calm. Не поняли — пустая строка."""
+    n = str(name or "").lower()
+    best, hit = "", 0
+    for k, (_ru, _pr, words) in MOODS.items():
+        c = sum(1 for w in words if w in n)
+        if c > hit:
+            best, hit = k, c
+    return best
+
+
+MOOD_SYSTEM = """Ты музыкальный редактор документальных роликов. Раздели текст озвучки на %d–%d последовательных блоков по настроению повествования и для каждого блока выбери одно настроение из списка: calm (спокойно), tense (тревожно), sad (грустно), win (торжественно), act (действие). Блок меняется там, где меняется эмоция сцены, а не по абзацам; соседние блоки с одним настроением объединяй.
+Верни только JSON: {"blocks":[{"from_text":"фраза из текста, с которой начинается блок, 4–10 слов подряд, дословно","mood":"calm|tense|sad|win|act"}]}
+Текст может быть на любом языке: from_text — дословно из текста. Блоки идут по порядку, первый начинается с самого начала."""
+
+
+def find_mood_blocks(llm, text, duration_s=None, limit=None):
+    """Блоки музыки по сценарию → [{"id","from_text","mood","pos"}], pos — доля текста, где блок начинается."""
+    text = (text or "").strip()
+    words = len(text.split())
+    if words < 60:
+        return []
+    n = limit or max(3, min(8, int(round((duration_s / 150.0) if duration_s else words / 400.0))))
+    resp = llm.chat_json(MOOD_SYSTEM % (max(2, n - 2), n), "Текст озвучки:\n\n" + text[:14000], max_tokens=1500)
+    items = resp.get("blocks") if isinstance(resp, dict) else resp
+    flat, idx = sfx._flat(text)
+    out = []
+    for k, it in enumerate(items or []):
+        if not isinstance(it, dict):
+            continue
+        q = " ".join(str(it.get("from_text") or "").split())
+        qk, _ = sfx._flat(q)
+        at = flat.find(qk) if len(qk) >= 8 else -1
+        if at < 0:
+            if k == 0:
+                at, q = 0, " ".join(text.split()[:8])
+            else:
+                continue
+        pos = idx[at] / max(1, len(text)) if at > 0 else 0.0
+        mood = str(it.get("mood") or "").strip().lower()
+        mood = mood if mood in MOODS else "calm"
+        if out and abs(pos - out[-1]["pos"]) < 0.03:
+            continue
+        if out and out[-1]["mood"] == mood:
+            continue
+        out.append({"id": f"m{len(out) + 1}", "from_text": q, "mood": mood, "pos": round(pos, 4)})
+    if out and out[0]["pos"] > 0.01:
+        out[0]["pos"] = 0.0
+    return out[:n]
+
+
+def music_gen_dir():
+    d = os.path.join(data_dir(), "music_gen")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def gen_music_mood(cfg, mood):
+    """Музыка настроения mood от Voicer (/v2/music): один раз на 30 с, бесшовная петля, кэш в data/music_gen."""
+    sfx_setup()
+    if mood not in MOODS:
+        raise VoicerError(f"неизвестное настроение «{mood}»")
+    out = os.path.join(music_gen_dir(), f"mood_{mood}.wav")
+    if os.path.isfile(out) and os.path.getsize(out) > 10000:
+        return out
+    prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][1]
+              + ". No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
+    raw = out + ".raw.wav"
+    voicer_music_wav(cfg, prompt, raw)
+    try:
+        sfx.make_seamless(raw, out, xf=3.0)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+    return out
+
+
 def music_resolve(cfg, ui):
     """Настройка музыки из окна → {"segs": [{file, a, b, loop}], rel, duck, duck_db} или None. Треки берутся из библиотеки по id."""
     if not isinstance(ui, dict) or not ui.get("on"):
@@ -6003,7 +6097,19 @@ def music_resolve(cfg, ui):
     lib = {t.get("id"): t for t in (cfg.get("music_lib") or []) if isinstance(t, dict)}
     segs = []
     for s in ui.get("segs") or []:
-        t = lib.get((s or {}).get("track"))
+        if (s or {}).get("on", True) is False:
+            continue
+        tid = str((s or {}).get("track") or "")
+        if tid.startswith("voicer:"):  # музыку этого настроения делает Voicer (один раз, дальше из кэша)
+            try:
+                t = {"file": gen_music_mood(cfg, tid.split(":", 1)[1]), "name": "Voicer · " + MOODS.get(tid.split(":", 1)[1], ("",))[0]}
+            except Cancelled:
+                raise
+            except Exception as e:
+                log(f"музыка: Voicer не сделал «{tid}» ({str(e)[:140]}) — участок пропущен")
+                continue
+        else:
+            t = lib.get(tid)
         f = (t or {}).get("file") or ""
         if not (f and os.path.isfile(f)):
             log(f"музыка: трека «{(t or {}).get('name') or (s or {}).get('track')}» нет на диске — участок пропущен")
