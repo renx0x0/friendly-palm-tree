@@ -2128,6 +2128,11 @@ async function updLimits() {
   LIMTXT = parts.length ? `fast-gen: ${parts.join(' · ')}` : ''; renderCredit();
 }
 let FG_MODELS = {image: [], video: []}, fgImg = '', fgVid = '';
+function heroModelName(m) {  // «fastgen:coral_image_generate» → понятное имя модели из списка
+  const op = String(m || '').split(':').pop(); const f = ((FG_MODELS && FG_MODELS.image) || []).find(x => x.op === op);
+  return f ? f.name : (op || '');
+}
+function heroDoneToast(r) { if (r && r.model) toast(pt('Портрет готов. Нарисовал: ', 'Portrait ready. Drawn by: ') + esc(heroModelName(r.model)), 5000); }
 function fillFg() {
   const fill = (id, list, cur) => {
     const o = [['', pt('Авто (как сейчас)', 'Auto (as before)')]].concat((list || []).map(m => [m.op, `${m.name}${m.credits ? ` · ${m.credits} ${pt('кред.', 'cr.')}` : ''}`]));
@@ -2226,7 +2231,7 @@ function heroRender() {
   q('[data-hmk]').forEach(b => b.onclick = async () => {
     const card = b.closest('.hero'); card.classList.add('busy'); b.disabled = true; b.textContent = pt('рисую…', 'drawing…');
     const r = await pywebview.api.hero_make(b.dataset.hmk);
-    if (r.ok) HEROES = r.heroes; else toast(esc(r.error || pt('Не вышло', 'Failed')), 7000);
+    if (r.ok) { HEROES = r.heroes; heroDoneToast(r); } else toast(esc(r.error || pt('Не вышло', 'Failed')), 7000);
     heroRender(); heroLabels();
   });
   q('[data-hup]').forEach(b => b.onclick = async () => { const r = await pywebview.api.hero_upload(b.dataset.hup); if (r.ok) { HEROES = r.heroes; heroRender(); heroLabels(); } else if (!r.cancel) toast(esc(r.error || ''), 6000); });
@@ -2245,7 +2250,7 @@ async function heroOpen(name) {
   const save = async () => { const r = await pywebview.api.hero_set(name, {desc: $('hd_ddesc').value, portrait: $('hd_dpor').value}); if (r && r.ok) { HEROES = r.heroes; heroLabels(); } return r; };
   $('hd_dsave').onclick = async () => { const r = await save(); $('hd_dmsg').textContent = r && r.ok ? pt('Сохранено.', 'Saved.') : ''; };
   $('hd_dmake').onclick = async () => { const b = $('hd_dmake'); b.disabled = true; b.textContent = pt('рисую…', 'drawing…'); await save(); const r = await pywebview.api.hero_make(name); b.disabled = false;
-    if (r.ok) { HEROES = r.heroes; heroLabels(); heroOpen(name); } else { b.textContent = pt('Нарисовать заново', 'Redraw'); $('hd_dmsg').textContent = r.error || pt('Не вышло', 'Failed'); } };
+    if (r.ok) { HEROES = r.heroes; heroLabels(); heroOpen(name); heroDoneToast(r); } else { b.textContent = pt('Нарисовать заново', 'Redraw'); $('hd_dmsg').textContent = r.error || pt('Не вышло', 'Failed'); } };
   $('hd_dup').onclick = async () => { const r = await pywebview.api.hero_upload(name); if (r.ok) { HEROES = r.heroes; heroLabels(); heroOpen(name); } else if (!r.cancel) $('hd_dmsg').textContent = r.error || ''; };
   $('hd_ddel').onclick = async () => { if (!confirm(pt(`Удалить героя ${name}?`, `Delete ${name}?`))) return; const r = await pywebview.api.hero_delete(name); if (r.ok) { HEROES = r.heroes; heroLabels(); heroBack(); } };
 }

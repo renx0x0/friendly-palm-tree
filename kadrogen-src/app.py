@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p124"
+VERSION = "1.7.1-p125"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2902,7 +2902,7 @@ class Api:
             if h2 is not None:
                 h2["file"] = path
                 save_cfg(cfg2)
-        return {"ok": True, "heroes": self._heroes_view()}
+        return {"ok": True, "heroes": self._heroes_view(), "model": pipeline.LAST_PORTRAIT_MODEL}
 
     def hero_upload(self, name):
         """Свой портрет вместо нарисованного: файл → png ≤1600 px."""

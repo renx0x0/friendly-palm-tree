@@ -1708,6 +1708,7 @@ def is_rate_limited(err_text):
 LAST_RESORT_CHAIN = [("gemini_nano_banana_2_image_generate", 1), ("nano_banana_2_image_generate", 1), ("openai_image_generate", 1)]
 
 
+LAST_PORTRAIT_MODEL = ""  # чем нарисован последний портрет героя
 LAST_IMG_ERR = {}  # последняя причина отказа сервиса картинок: сообщение при неудаче портрета
 
 
@@ -2136,7 +2137,7 @@ def hero_portrait_prompt(h):
 
 def hero_make_portrait(cfg, h):
     """Рисует портрет героя первым же сервисом картинок, который ответит. Возвращает путь к файлу."""
-    global FASTGEN_QUALITY
+    global FASTGEN_QUALITY, LAST_PORTRAIT_MODEL
     providers = normalize_providers(cfg.get("image_providers") or cfg.get("image_provider"))
     ctx = make_context(cfg, providers)
     apply_fg_models(cfg)  # выбранная модель картинок и режим качества — как у ролика (раньше портрет шёл по цепочке «скорости»: одна Flower без запасных)
@@ -2167,6 +2168,8 @@ def hero_make_portrait(cfg, h):
                 log(f"герой {h['name']}: {prov} (запасные модели) — {str(e)[:160]}")
         if model and os.path.exists(tmp):
             os.replace(tmp, path)
+            LAST_PORTRAIT_MODEL = str(model)
+            log(f"герой {h['name']}: портрет нарисован — {model}")
             return path
         why = LAST_IMG_ERR.get(str(prov).split("#")[0])
         errs.append(f"{prov}: картинку не отдала ни одна модель" + (f" (последняя причина — {why})" if why else ""))
