@@ -1368,6 +1368,12 @@
   .atc .r1 { display:flex; align-items:center; gap:10px; } .atc .gi { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex:none; } .atc .pl { flex:1; min-width:0; } .atc .pl b { font-weight:600; font-size:13.5px; } .atc .pl small { color:var(--ink2); font-size:12.5px; } .atc .pl .qt { color:var(--ink2); font-size:12px; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
   .atc .tr { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); } .atc .tr .wv { flex:1; min-width:0; overflow:hidden; }
   .atc select.atpill { height:30px !important; padding:0 22px 0 11px !important; border-radius:15px; border:1px solid; color:#fff; font-size:12.5px !important; font-weight:600; width:auto !important; max-width:230px; }
+  /* «Развернуть» для панелей справа: звуки, музыка, цвет, вставки */
+  #sn_dlg.wide .box, #music_dlg.wide .box, #color_dlg.wide .box, #ov_dlg.wide .box { width:min(1480px, 100%) !important; }
+  #sn_dlg.wide #sn_cues, #sn_dlg.wide #sn_a_list, #music_dlg.wide #mx_segs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+  #sn_dlg.wide .atlist { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+  #sn_dlg.wide .sncue, #music_dlg.wide .mxcd { min-width:0; }
+  .xpbtn { width:34px; height:34px; flex:none; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); display:grid; place-items:center; cursor:pointer; padding:0 !important; letter-spacing:0 !important; } .xpbtn:hover { background:var(--bg3); border-color:var(--ink2); }
   .swb { height:34px; padding:0 14px !important; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:13px !important; font-weight:500; letter-spacing:0 !important; text-transform:none !important; white-space:nowrap; flex:none; cursor:pointer; }
   .swb:hover { background:var(--bg3); border-color:var(--ink2); } .swb:disabled { opacity:.5; cursor:default; }
   .swb.swp { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; } .swb.swp:hover { filter:brightness(1.1); background:var(--acc); border-color:var(--acc); }
@@ -2336,7 +2342,21 @@ function heroSelUi() {
   $('hd_sel').textContent = all ? pt('Снять выбор', 'Clear selection') : pt('Выбрать всех', 'Select all');
   $('hd_del').textContent = pt('Удалить выбранных', 'Delete selected') + (n ? ` (${n})` : ''); $('hd_del').disabled = !n; $('hd_sel').disabled = !HEROES.length;
 }
+// кнопка «Развернуть / Свернуть» в шапке боковых панелей; выбор запоминается
+function wideInit() {
+  ['sn_dlg', 'music_dlg', 'color_dlg', 'ov_dlg'].forEach(id => {
+    const d = $(id); if (!d || d.querySelector('.xpbtn')) return;
+    const close = d.querySelector('.jdx'); if (!close || !close.parentNode) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'xpbtn';
+    const ico = w => w ? '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg>' : '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+    const lab = () => { const w = d.classList.contains('wide'); b.innerHTML = ico(!w); b.title = w ? pt('Свернуть: вернуть узкую панель', 'Collapse to the narrow panel') : pt('Развернуть на всё окно: карточки в две колонки', 'Expand to the whole window'); b.setAttribute('aria-label', b.title); };
+    try { if (localStorage.getItem('kg_wide_' + id) === '1') d.classList.add('wide'); } catch (e) {}
+    b.onclick = e => { e.stopPropagation(); d.classList.toggle('wide'); try { localStorage.setItem('kg_wide_' + id, d.classList.contains('wide') ? '1' : '0'); } catch (e2) {} lab(); };
+    close.parentNode.insertBefore(b, close); lab();
+  });
+}
 function pvxInit() {
+  try { wideInit(); } catch (e) {}
   [['fx_dlg', '.fxpv'], ['sub_dlg', '#sub_pv'], ['tr_dlg', '#tr_pv']].forEach(([dlg, sel]) => { const box = document.querySelector(`#${dlg} ${sel}`); if (!box || box.querySelector('.pvx')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pvx'; const lab = () => { const w = $(dlg).classList.contains('wide'); b.textContent = w ? pt('Свернуть', 'Collapse') : pt('Развернуть', 'Expand'); b.title = w ? pt('Вернуть узкую панель', 'Back to the narrow panel') : pt('Крупный предпросмотр на всю ширину окна', 'Large preview'); };
     b.onclick = e => { e.stopPropagation(); $(dlg).classList.toggle('wide'); lab(); }; box.appendChild(b); b._lab = lab; lab(); });
