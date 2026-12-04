@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p132"
+VERSION = "1.7.1-p133"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3314,7 +3314,7 @@ class Api:
             sf = self._sfx()
             cfg = load_cfg()
             _clear_stale_stop()
-            fkey = _find_key("atm2", text, seconds)
+            fkey = _find_key("atm3", text, seconds)
             hit = None if fresh else _find_get(fkey)
             if hit and hit.get("segs"):
                 return {"ok": True, "segs": hit["segs"], "cached": True}

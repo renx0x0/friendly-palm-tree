@@ -599,6 +599,30 @@ ATM_SYSTEM = """Ты звукорежиссёр документальных р�
 Каталог (id — что звучит; темы): %s"""
 
 
+_AMB_WORDS = (  # если нейросеть оставила место без фона, угадываем по её же описанию места (по-русски); порядок важен: частное раньше общего
+    (("лавк", "магазин", "рынок", "базар", "торгов"), "shop_crowd"),
+    (("церков", "храм", "собор", "костёл", "костел"), "church_hall"),
+    (("камин", "очаг", "печь", "печк"), "hearth"),
+    (("ночн", "ночью", "ночь"), None),   # ночь решается ниже: в доме или на улице
+    (("двор", "ранчо", "ферм", "хозяйств", "загон"), "courtyard"),
+    (("улиц", "площад", "городок", "город", "рынк", "дорог"), "street_town"),
+    (("дом", "комнат", "спальн", "кухн", "интерьер", "помещен", "квартир", "прихож", "двер", "зал"), "room_calm"),
+)
+
+
+def guess_amb(*texts):
+    """Вид фона по описанию места («Интерьер деревенской лавки» → shop_crowd), если нейросеть оставила пусто; не поняли — пусто."""
+    t = " ".join(str(x or "") for x in texts).lower()
+    night = any(w in t for w in ("ночн", "ночью", "ночь"))
+    inside = any(w in t for w in ("дом", "комнат", "спальн", "кухн", "интерьер", "помещен", "квартир", "прихож", "двер"))
+    if night:
+        return "house_night" if inside else "night_outdoor"
+    for words, kind in _AMB_WORDS:
+        if kind and any(w in t for w in words):
+            return kind
+    return ""
+
+
 def find_atmos(llm, text, duration_s=None, limit=None):
     """Участки атмосферы по тексту озвучки → [{"id","from_text","kind","ru","prompt","pos"}], pos — доля текста, где участок начинается."""
     text = (text or "").strip()
@@ -626,6 +650,9 @@ def find_atmos(llm, text, duration_s=None, limit=None):
         pos = idx[at] / max(1, len(text)) if at > 0 else 0.0
         kind = str(it.get("kind") or "").strip()
         kind = kind if kind in valid else ""
+        if not kind:
+            g = guess_amb(it.get("ru"))
+            kind = g if g in valid else ""
         if out and abs(pos - out[-1]["pos"]) < 0.02:
             continue
         out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
