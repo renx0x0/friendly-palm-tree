@@ -5286,6 +5286,7 @@ const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
 const atDbRaw = v => Math.max(10, Math.min(40, v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2));  // дБ ниже голоса (предохранитель 10…40)
 const atDb = v => Math.round(Math.max(10, Math.min(40, atDbRaw(v))) * 10) / 10;  // с десятыми; как в ролике: от 10 до 40 дБ ниже голоса
 const atDbToVol = d => Math.max(0, Math.min(100, d <= 28 ? 50 - (d - 20) * 5 : 10 - (d - 28) / 3));  // обратно: ползунок считает в дБ, шаг 0,1 дБ
+const atPlayVol = sg => { const a = SNW.atm, v = sg && sg.vol != null ? sg.vol : a.vol; return v <= 0 ? 0 : Math.min(1, 0.32 * Math.pow(10, -(atDb(v) - 20) / 20)); };  // ▶ на карточке слышно с громкостью ползунка: 10 дБ — полная, 40 дБ — в 30 раз тише
 const atNumText = v => v <= 0 ? pt('выключен', 'off') : atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
 const AT_PRE = [[7, 'Едва', 'Barely'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']];
 const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
@@ -5437,7 +5438,7 @@ function snAtmRender() {
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
-  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = atDbToVol(-r.value); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atNumText(sg.vol); }; r.onchange = () => snAtmRender(); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = atDbToVol(-r.value); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atNumText(sg.vol); if (SNAUD && AUDBTN && AUDBTN.dataset.snap === r.dataset.atvol) SNAUD.volume = atPlayVol(sg); }; r.onchange = () => snAtmRender(); });
   L.querySelectorAll('[data-atp]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.atp.split('|'), sg = a.segs[+i]; if (!sg || sg.lock) return; snSnap(); sg.vol = +v; snAtmRender(); });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
   L.querySelectorAll('[data-atlk]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atlk]; snSnap(); sg.lock = !sg.lock; if (sg.lock && sg.vol == null) sg.vol = a.vol; snAtmRender(); });
@@ -5446,9 +5447,9 @@ function snAtmRender() {
   L.querySelectorAll('[data-atcmp]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atcmp], v = sg.vars || [], base = atBase(sg.kind), cur = sg.kind, other = cur !== base ? base : v[v.length - 1]; sceneGo(b, 'c' + sg.id, pt('Сравнение: обычный и вариант', 'Compare'), () => pywebview.api.atmos_compare(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath, [base, cur !== base ? cur : other]).then(r => { if (r && r.ok) toast(pt('Сначала обычный фон (10 с), потом вариант.', 'First default, then the variant.'), 6000); return r; }), snAtmRender); });
   L.querySelectorAll('[data-atback]').forEach(b => b.onclick = () => { snSnap(); const sg = a.segs[+b.dataset.atback]; sg.kind = atBase(sg.kind); snAtmRender(); });
   L.querySelectorAll('.atv').forEach(el => el.onclick = e => { if (e.target.closest('[data-atvp]')) return; a.segs[+el.dataset.atvi].kind = el.dataset.atvk; snAtmRender(); });
-  L.querySelectorAll('[data-atvp]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (AUDBTN === b) { audStop(); return; } audStop(); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(b.dataset.atvp); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
+  L.querySelectorAll('[data-atvp]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (AUDBTN === b) { audStop(); return; } audStop(); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(b.dataset.atvp); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = atPlayVol(a.segs[+((b.closest('[data-atvi]') || {dataset: {}}).dataset.atvi)]); audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
   L.querySelectorAll('[data-snas]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.snas]; sceneGo(b, 'a' + sg.id, sg.ru || pt('Фон', 'Background'), () => pywebview.api.atmos_scene_preview(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath), snAtmRender); });
-  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind, am = snAmb(k); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд. Потом он сохранится, и в ролике заново делаться не будет.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
+  L.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => { if (AUDBTN === b) { audStop(); return; } audStop(); const k = a.segs[+b.dataset.snap].kind, am = snAmb(k); if (am && !am.have) toast(pt('Этого фона ещё нет: делаю в Voicer, около 25 секунд. Потом он сохранится, и в ролике заново делаться не будет.', 'Making this background in Voicer (about 25 s)…'), 8000); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(k); b.classList.remove('busy'); if (r && r.ok) { if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = atPlayVol(a.segs[+b.dataset.snap]); audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });
 }
 async function snAtmMakeMissing(kinds) {
   if (SNAMAKE || !kinds.length) return;
@@ -5825,7 +5826,8 @@ function mxOpenTrack(i) {
     onOk: tr => { mxSnap(); s.trim = tr; mxRender(); }, onSwap: () => mxChange(i)});
 }
 function mxGainDone(i) { mxRender(); const r = document.querySelector(`.mxgain input[data-gi="${i}"]`); if (r) r.focus(); }
-function mxGain(i, v) { MXW.segs[i].gain = Math.round(+v * 10) / 10; const t = document.getElementById('mxgv' + i); if (t) t.textContent = mxGainText(MXW.segs[i].gain); }
+const mxPlayVol = g => Math.min(1, 0.5 * Math.pow(10, (g || 0) / 20));  // ▶ блока слышно с его громкостью: 0 дБ половина, +6 полная
+function mxGain(i, v) { MXW.segs[i].gain = Math.round(+v * 10) / 10; { const a = $('mx_aud'); if (a && AUDEL === a && AUDBTN && AUDBTN.closest('.mxcd') === document.querySelectorAll('#mx_segs .mxcd')[i]) a.volume = mxPlayVol(MXW.segs[i].gain); } const t = document.getElementById('mxgv' + i); if (t) t.textContent = mxGainText(MXW.segs[i].gain); }
 const mxGainText = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g || 0).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
 function mxLock(i) { mxSnap(); const s = MXW.segs[i]; s.lock = !s.lock; mxRender(); }
 function mxDuck(i, d) { if (MXW.segs[i].lock) { toast(pt('Громкость этого блока закреплена 🔒. Откройте замок, чтобы менять.', 'This block volume is locked.'), 4000); return; } mxSnap(); const s = MXW.segs[i]; s.gain = Math.max(-36, Math.min(12, Math.round(((s.gain || 0) + d) * 10) / 10)); mxRender(); }
@@ -5930,7 +5932,7 @@ async function mxPlaySeg(i, btn) {
   const s = MXW.segs[i]; if (!s || !s.track) return; if (AUDBTN === btn) { audStop(); return; } audStop(); btn.classList.add('busy');
   const r = mxIsV(s.track) ? await pywebview.api.music_voicer_clip(mxMoodOf(s.track)) : await pywebview.api.music_clip(s.track);
   btn.classList.remove('busy');
-  if (r && r.ok) { MXHEARD[i] = 1; const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 6000);
+  if (r && r.ok) { MXHEARD[i] = 1; const a = $('mx_aud'); a.src = r.audio; a.volume = mxPlayVol(s.gain); audPlay(a, btn); } else toast(esc((r && r.error) || ''), 6000);
 }
 function mxMoodsRender() {
   const L = MXLIB.filter(t => t.ok), n = L.filter(t => t.mood).length, h = $('mx_moods');
@@ -5971,7 +5973,7 @@ async function mxClipAny(id, btn) {  // послушать любой трек �
   if (btn && AUDBTN === btn) { audStop(); return; } audStop(); if (btn) btn.classList.add('busy');
   let r = null; try { r = mxIsV(id) ? await pywebview.api.music_voicer_clip(mxMoodOf(id)) : await pywebview.api.music_clip(id); } catch (e) { r = {ok: false, error: String(e)}; }
   if (btn) btn.classList.remove('busy');
-  if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000);
+  if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; a.volume = mxPlayVol(0); audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000);
 }
 function mxSwapPrev(i) { const s = MXW.segs[i]; if (!s.prev) return; mxSnap(); const t = s.track; s.track = s.prev; s.prev = t; s.trim = null; delete MXHEARD[i]; mxRender(); }
 function mxSpecOf(w) { return {on: true, segs: w.segs.map(s => ({track: s.track, a: s.a, b: s.b, loop: s.loop !== false, mood: s.mood || '', on: s.on !== false, gain: s.gain || 0, trim: s.trim || null, lock: !!s.lock})), rel: w.rel, duck: !!w.duck, duck_db: w.duck_db, atm: mxAtm(w), atm_set: !!w.atm_set}; }
@@ -5991,7 +5993,7 @@ async function mxListen(mode) {
   ['mx_b_start', 'mx_b_mid', 'mx_b_at'].forEach(id => $(id).disabled = false);
   if (!r || !r.ok) { $('mx_hint').textContent = (r && r.error) || ''; return; }
   $('mx_hint').textContent = pt(`Играет кусок с ${mxFmt(r.start)} · голос ${r.voice_lufs} LUFS, музыка ${r.music_lufs} LUFS`, `From ${mxFmt(r.start)} · voice ${r.voice_lufs} LUFS, music ${r.music_lufs} LUFS`);
-  const a = $('mx_aud'); a.src = r.audio; audStop(); audPlay(a, null);
+  const a = $('mx_aud'); a.src = r.audio; a.volume = mxPlayVol(0); audStop(); audPlay(a, null);
 }
 function mxParseSec(str) { const p = String(str || '').trim().split(':').map(Number); if (!str || p.some(isNaN)) return NaN; return p.reduce((a, x) => a * 60 + x, 0); }
 // --- библиотека треков ---
@@ -6023,7 +6025,7 @@ async function mxDelT(id) {
   if (!confirm(pt('Удалить трек из библиотеки? Участки с этим треком останутся без музыки.', 'Delete the track from the library?'))) return;
   const r = await pywebview.api.music_delete(id); if (Array.isArray(r)) { MXLIB = r; if (MXW) { MXW.segs = MXW.segs.filter(s => s.track !== id); mxRender(); } mxLibRender(); }
 }
-async function mxClip(id, btn) { if (btn && AUDBTN === btn) { audStop(); return; } audStop(); const r = await pywebview.api.music_clip(id); if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000); }
+async function mxClip(id, btn) { if (btn && AUDBTN === btn) { audStop(); return; } audStop(); const r = await pywebview.api.music_clip(id); if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; a.volume = mxPlayVol(0); audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000); }
 function mxChoose(id) { const f = MXPICK; mxLibClose(); if (f) f(id); }
 
 
