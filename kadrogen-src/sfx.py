@@ -315,7 +315,9 @@ def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None, trim=None):
 def vol_to_db(vol):
     """Ползунок 0..100 → усиление в дБ относительно пика −3 дБ: 50 → −18 дБ, 100 → 0, 0 → тишина."""
     v = max(0.0, min(100.0, float(vol)))
-    return -90.0 if v <= 0 else -36.0 + v * 0.36
+    if v <= 0:
+        return -90.0
+    return -36.0 + v * 0.36 - (max(0.0, 5.0 - v) * 6.0)  # у самого тихого края — плавный уход в тишину, а не обрыв
 
 
 _NUMW = {"several": 3, "multiple": 3, "few": 3, "couple": 2, "несколько": 3, "пару": 2, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twice": 2, "thrice": 3,
