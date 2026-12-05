@@ -1398,6 +1398,7 @@
   .atc .tr { flex-wrap:nowrap; } .atc .tr .nm { width:auto; min-width:120px; max-width:200px; flex:0 1 200px; } .atc .tr .wv { flex:1; min-width:60px; }
   .atc .atfoot .svol .svp { margin-top:4px; }
   .atc .svol .vr { display:flex; align-items:center; justify-content:center; gap:6px; } .lockb { width:24px; height:24px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink2); display:grid; place-items:center; cursor:pointer; padding:0; } .lockb.on { background:var(--acc); border-color:var(--acc); color:var(--onacc); }
+  #mxl_cur .mxl.cur { border:1px solid var(--acc); border-radius:12px; background:rgba(59,130,246,.10); margin-bottom:10px; }
   .stdots { height:30px; } .stdots > i { position:absolute; top:50%; width:11px; height:11px; margin:-5px 0 0 -5px; border-radius:50%; border:2px solid var(--bg2); cursor:pointer; box-sizing:border-box; } .stdots > i.x { opacity:.45; width:8px; height:8px; margin:-4px 0 0 -4px; }
   .stopt { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px dashed var(--line); border-radius:12px; background:var(--bg); cursor:pointer; flex:none; }
   .atc .pl .kb { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:11.5px; white-space:nowrap; vertical-align:1px; } .atc .pl .tg { color:#fff; background:rgba(110,168,255,.22); padding:0 3px; border-radius:3px; font-weight:700; }
@@ -1726,7 +1727,7 @@
   <div class="mxfoot"><button class="ghost" id="mx_lib_btn" onclick="mxOpenLib(null)"></button><button type="button" class="ghost undo" id="mx_undo"></button><a class="lk" id="mx_reset"></a><span style="flex:1"></span><button class="ghost" id="mx_close_t" onclick="mxClose()"></button><button class="primary" id="mx_save" onclick="mxSave()"></button></div>
 </div></div>
 <div id="mx_lib_dlg"><div class="box"><div class="mxhead"><div style="flex:1"><div class="mxh1" id="mxl_t"></div><div class="mxh2" id="mxl_n"></div></div><button class="jdx" onclick="mxLibClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
-  <div class="mxlist" id="mxl_list"></div><div class="mxaddrow" id="mxl_add"></div>
+  <div id="mxl_cur"></div><div class="mxlist" id="mxl_list"></div><div class="mxaddrow" id="mxl_add"></div>
   <div style="display:flex"><span style="flex:1"></span><button class="ghost" id="mxl_close" onclick="mxLibClose()"></button></div></div></div>
 <audio id="mx_aud" hidden></audio>
 <div id="qd_dlg"><div class="box"><div class="jdhead"><div class="jdt"><h3 id="qd_t"></h3><div class="note" id="qd_s"></div></div><button class="jdx" onclick="qdClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
@@ -5762,6 +5763,7 @@ function mxCard(s, i, total) {
     + `<button type="button" class="mxsw${s.on === false ? '' : ' on'}" style="margin:0" role="switch" aria-label="${pt('Музыка на этом блоке', 'Music on this block')}" onclick="event.stopPropagation(); MXW.segs[${i}].on = MXW.segs[${i}].on === false; mxRender()"><i></i></button>`
     + `<button type="button" class="jdx" style="width:28px;height:28px" aria-label="${pt('Убрать блок', 'Remove block')}" onclick="event.stopPropagation(); mxDel(${i})">×</button></div>`
     + (s.from_text ? `<div class="qt">«${esc(s.from_text)}»</div>` : '')
+    + (s.prev ? `<div class="cwarn ok"><span>${pt('Трек заменён. Было: ', 'Replaced. Was: ')}<b>${esc(mxName(s.prev))}</b></span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxClipAny('${esc(s.prev)}', this)">▶ ${pt('Послушать старый', 'Play old')}</button><button type="button" class="scn plain" onclick="event.stopPropagation(); mxSwapPrev(${i})">${pt('Вернуть старый', 'Restore old')}</button></div>` : '')
     + (MXCONF[i] ? `<div class="cwarn"><span>⚠ ${pt('Проверить: поверх музыки идёт ', 'Check: over this music plays ')}${esc(MXCONF[i].join(', '))}. ${pt('Может навалиться на голос.', 'May overpower the voice.')}</span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxDuck(${i}, -3)">${pt('Убавить музыку на 3 дБ тут', 'Lower music 3 dB here')}</button></div>` : '')
     + `<div class="mxgain"><span class="gl">${pt('Громкость блока', 'Block volume')}</span><input type="range" min="-12" max="6" step="0.1" value="${s.gain || 0}" oninput="mxGain(${i}, this.value)" onchange="mxRender()" onclick="event.stopPropagation()"><b id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['Тише', 'Lower', -3], ['Обычно', 'Normal', 0], ['Громче', 'Louder', 3]].map(([r, e, d]) => `<button type="button" onclick="event.stopPropagation(); mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
     + `<div class="tr"><button type="button" class="snround" aria-label="${pt('Прослушать', 'Play')}" onclick="event.stopPropagation(); mxPlaySeg(${i}, this)">▶</button>`
@@ -5846,7 +5848,18 @@ function mxEdit(i, k, val) {
   const s = MXW.segs[i]; s[k] = f; if (s.b <= s.a + 0.002) { if (k === 'a') s.b = Math.min(1, s.a + 0.05); else s.a = Math.max(0, s.b - 0.05); } mxRender();
 }
 function mxDel(i) { MXW.segs.splice(i, 1); MXSEL = Math.max(0, Math.min(MXSEL, MXW.segs.length - 1)); mxRender(); }
-function mxChange(i) { mxOpenLib(id => { MXW.segs[i].track = id; mxRender(); }); }
+let MXPICKCUR = '';
+function mxChange(i) {
+  MXPICKCUR = MXW.segs[i].track || '';
+  mxOpenLib(id => { mxSnap(); const s = MXW.segs[i]; if (id !== s.track) { s.prev = s.track || ''; s.track = id; s.trim = null; delete MXHEARD[i]; } mxRender(); });
+}
+async function mxClipAny(id, btn) {  // послушать любой трек блока: из библиотеки, сделанный под блок или общий Voicer
+  if (btn && AUDBTN === btn) { audStop(); return; } audStop(); if (btn) btn.classList.add('busy');
+  let r = null; try { r = mxIsV(id) ? await pywebview.api.music_voicer_clip(mxMoodOf(id)) : await pywebview.api.music_clip(id); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (btn) btn.classList.remove('busy');
+  if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000);
+}
+function mxSwapPrev(i) { const s = MXW.segs[i]; if (!s.prev) return; mxSnap(); const t = s.track; s.track = s.prev; s.prev = t; s.trim = null; delete MXHEARD[i]; mxRender(); }
 function mxSpecOf(w) { return {on: true, segs: w.segs.map(s => ({track: s.track, a: s.a, b: s.b, loop: s.loop !== false, mood: s.mood || '', on: s.on !== false, gain: s.gain || 0, trim: s.trim || null})), rel: w.rel, duck: !!w.duck, duck_db: w.duck_db}; }
 function mxSave() {
   if (MXW.on && !MXW.segs.length) { toast(pt('Добавьте хотя бы один участок или выключите музыку.', 'Add a part or turn the music off.'), 4000); return; }
@@ -5872,9 +5885,10 @@ async function mxOpenLib(pick) {
   MXPICK = pick || null; MXADD = null; await mxLoadLib(); mxLibRender(); $('mx_lib_dlg').classList.add('show');
 }
 $('mx_lib_dlg').addEventListener('click', e => { if (e.target === $('mx_lib_dlg')) mxLibClose(); });
-function mxLibClose() { $('mx_lib_dlg').classList.remove('show'); MXPICK = null; audStop(); try { $('mx_aud').pause(); } catch (e) {} }
+function mxLibClose() { $('mx_lib_dlg').classList.remove('show'); MXPICK = null; MXPICKCUR = ''; audStop(); try { $('mx_aud').pause(); } catch (e) {} }
 function mxLibRender() {
   $('mxl_t').textContent = MXPICK ? pt('Выберите трек', 'Choose a track') : pt('Библиотека треков', 'Track library');
+  $('mxl_cur').innerHTML = MXPICK && MXPICKCUR ? `<div class="mxl cur"><div class="mxt"><b>${pt('Сейчас на блоке: ', 'On the block now: ')}${esc(mxName(MXPICKCUR))}</b><small>${pt('послушайте его и сравните с треками ниже; после выбора старый можно будет послушать и вернуть', 'listen and compare with the tracks below')}</small></div><button class="ghost" onclick="mxClipAny('${esc(MXPICKCUR)}', this)">▶</button></div>` : '';
   $('mxl_n').textContent = pt('Добавьте трек и назовите его по смыслу, например «для драматических историй». Файл копируется в папку программы.', 'Add a track and give it a name.');
   $('mxl_list').innerHTML = MXLIB.length ? MXLIB.map(t => `<div class="mxl${t.ok ? '' : ' bad'}"><div class="mxt"><input type="text" class="mxname" value="${esc(t.name)}" onchange="mxRenameT('${t.id}', this.value)"><small>${esc(t.orig)} · ${mxFmt(t.dur)}${t.ok ? '' : ' · ' + pt('файл не найден', 'file missing')}</small></div>`
     + `<button class="ghost" onclick="mxClip('${t.id}', this)">▶</button>${MXPICK && t.ok ? `<button class="primary" onclick="mxChoose('${t.id}')">${pt('Выбрать', 'Use')}</button>` : ''}<button class="ghost sq" title="${pt('Удалить из библиотеки', 'Delete')}" onclick="mxDelT('${t.id}')">×</button></div>`).join('')
