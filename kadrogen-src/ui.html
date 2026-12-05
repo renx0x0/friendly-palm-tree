@@ -1376,6 +1376,8 @@
   .xpbtn { width:34px; height:34px; flex:none; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); display:grid; place-items:center; cursor:pointer; padding:0 !important; letter-spacing:0 !important; } .xpbtn:hover { background:var(--bg3); border-color:var(--ink2); }
   /* звуки по сюжету — по макету H_SoundStory */
   .stsum { padding:16px 18px; border-radius:16px; background:linear-gradient(135deg, rgba(59,130,246,.16) 0%, var(--bg2) 70%); border:1px solid rgba(59,130,246,.35); display:flex; flex-direction:column; gap:12px; flex:none; }
+  .sticon { width:42px; height:42px; border-radius:12px; background:#3b82f6; display:grid; place-items:center; flex:none; }
+  .sttl { padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--bg2); display:flex; flex-direction:column; gap:8px; flex:none; } .sttl .rl { display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink2); padding-left:74px; } .sttl .tk { display:flex; align-items:center; gap:10px; } .sttl .tk > span { width:64px; font-size:12px; color:var(--ink2); flex:none; } .sttl .tw { flex:1; height:30px; border-radius:8px; background:var(--bg3); position:relative; display:flex; align-items:center; justify-content:space-between; padding:0 8px; overflow:hidden; } .sttl .tw .wb { width:3px; border-radius:2px; background:#7fd6a8; opacity:.55; flex:none; } .sttl .tw .d { position:absolute; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; border:2px solid var(--bg3); box-sizing:border-box; cursor:pointer; } .sttl .tw .d.x { width:8px; height:8px; margin:-4px 0 0 -4px; opacity:.6; }
   .stdots { height:30px; } .stdots > i { position:absolute; top:50%; width:11px; height:11px; margin:-5px 0 0 -5px; border-radius:50%; border:2px solid var(--bg2); cursor:pointer; box-sizing:border-box; } .stdots > i.x { opacity:.45; width:8px; height:8px; margin:-4px 0 0 -4px; }
   .stopt { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px dashed var(--line); border-radius:12px; background:var(--bg); cursor:pointer; flex:none; }
   .atc .pl .kb { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:11.5px; white-space:nowrap; vertical-align:1px; } .atc .pl .tg { color:#fff; background:rgba(110,168,255,.22); padding:0 3px; border-radius:3px; font-weight:700; }
@@ -1585,11 +1587,10 @@
   <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="sn_title"></div><div class="mxh2" id="sn_sub"></div></div><button class="jdx" onclick="snCloseAsk()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="clbody">
     <div class="sncard main">
-      <div class="snhd"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><div style="flex:1;min-width:0"><b id="sn_t1"></b><small id="sn_d1"></small></div><button type="button" class="ghost snbtn" id="sn_find"></button></div>
-      <div class="stsum"><div class="atsum" id="sn_chips"></div>
-        <div class="swrow"><span class="swlab2" style="width:104px;flex:none">Сколько звуков</span><div class="mxmodes" id="sn_dens"></div><span class="swlab2" id="sn_densh" style="font-size:12.5px"></span></div>
-        <div class="swrow" style="gap:10px;justify-content:flex-end"><button type="button" class="swb" id="sn_makemiss" style="display:none"></button><button type="button" class="swb swp" id="sn_playall"></button></div></div>
-      <div class="atstrip stdots" id="sn_dots"></div>
+      <div class="snhd"><span class="sticon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4M8 18V6M12 21V3M16 18V6M20 14v-4"/></svg></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><b id="sn_t1" style="font-size:15px"></b></div><small id="sn_d1"></small></div><button type="button" class="primary snbtn" id="sn_find"></button></div>
+      <div class="stsum"><div class="atsum"><span id="sn_chips" style="display:contents"></span><span style="flex:1"></span><button type="button" class="swb" id="sn_makemiss" style="display:none"></button><button type="button" class="swb swp" id="sn_playall"></button></div>
+        <div class="swrow"><span class="swlab2" style="width:104px;flex:none">Сколько звуков</span><div class="mxmodes" id="sn_dens"></div><span class="swlab2" id="sn_densh" style="font-size:12.5px"></span></div></div>
+      <div class="sttl" id="sn_dots"></div>
       <div class="swrow stsec"><b id="sn_mainT" style="font-size:15px"></b><span class="swlab2" id="sn_mainN" style="font-size:12.5px"></span><span style="flex:1"></span><a class="lk" id="sn_onlymain" style="font-size:12.5px"></a></div>
       <div class="atlist" id="sn_cues"></div>
       <div class="stopt" id="sn_optbar" style="display:none"></div>
@@ -5008,15 +5009,20 @@ const SN_DENS = [['Минимум', 'Min'], ['Меньше', 'Fewer'], ['Сре�
 function snRenderCues() {
   const cues = SNW.cues, main = cues.map((c, i) => ({c, i})).filter(o => o.c.key !== false), extra = cues.map((c, i) => ({c, i})).filter(o => o.c.key === false);
   const onN = cues.filter(c => c.on).length, ready = cues.filter(c => c.on && c.sound).length, miss = cues.filter(c => c.on && !c.sound).length;
-  $('sn_chips').innerHTML = cues.length ? `<span class="atchip">${pt(`${cues.length} моментов`, `${cues.length} cues`)}</span><span class="atchip ok">${pt(`${ready} со звуком`, `${ready} ready`)}</span>` + (miss ? `<span class="atchip warn">${pt(`${miss} без звука`, `${miss} missing`)}</span>` : '') + `<span class="atchip">${pt(`включено ${onN}`, `${onN} on`)}</span>` : `<span class="swlab2">${pt('Нажмите «Найти по сценарию»', 'Press “Find in the script”')}</span>`;
+  const mainOn = main.filter(o => o.c.on).length;
+  $('sn_chips').innerHTML = cues.length ? `<span class="atchip ok">${pt(`${mainOn} главных включены`, `${mainOn} key on`)}</span><span class="atchip">${pt(`${extra.length} по желанию`, `${extra.length} optional`)}</span>` + (miss ? `<span class="atchip warn">${pt(`${miss} без звука`, `${miss} missing`)}</span>` : '') : `<span class="swlab2">${pt('Нажмите «Найти по сценарию»', 'Press “Find in the script”')}</span>`;
   const d = SNW.density || 3;
   $('sn_dens').innerHTML = SN_DENS.map((x, k) => `<button type="button" class="${d === k + 1 ? 'on' : ''}" data-snd="${k + 1}">${pt(x[0], x[1])}</button>`).join('');
-  $('sn_densh').textContent = pt('применится при следующем поиске', 'applies on the next search');
+  { const dur = clDur(), mul = [0, 0.4, 0.7, 1, 1.5, 2.2][d], k = dur ? dur / 5400 * mul : 0, fmt = dur >= 3600 ? (dur / 3600).toFixed(1).replace('.', ',').replace(',0', '') + pt(' часа', ' h') : Math.round(dur / 60) + pt(' мин', ' min');
+    $('sn_densh').textContent = dur ? pt(`для ${fmt}: ~${Math.max(1, Math.round(7 * k))} главных и ~${Math.round(12 * k)} по желанию`, `for ${fmt}: ~${Math.max(1, Math.round(7 * k))} key and ~${Math.round(12 * k)} optional`) : pt('применится при следующем поиске', 'applies on the next search'); }
   const mk = $('sn_makemiss'); mk.style.display = miss && SLIB.voicer ? '' : 'none'; mk.disabled = !!SNMAKING;
   mk.textContent = SNMAKING ? pt(`Делаю ${SNMAKING.i} из ${SNMAKING.n}…`, `Making ${SNMAKING.i}/${SNMAKING.n}…`) : pt(`Сделать недостающие (${miss})`, `Make missing (${miss})`);
   $('sn_playall').textContent = '▶ ' + pt('Прослушать всё подряд', 'Play all');
-  $('sn_dots').style.display = cues.length ? '' : 'none';
-  $('sn_dots').innerHTML = cues.filter(c => c.pos != null).map(c => { const T = ST_T[snEt(c)] || ST_T.single; return `<i class="${c.key === false ? 'x' : ''}" style="left:${(c.pos * 100).toFixed(2)}%;background:${T[2]};${c.on ? '' : 'opacity:.25'}" title="${esc(c.ru || '')}" data-sndot="${esc(c.id)}"></i>`; }).join('');
+  { const dur = clDur(), T = dur || 0, wb = Array.from({length: 60}, (_, i) => 5 + Math.round(16 * Math.abs(Math.sin(i * 1.3) * Math.cos(i * .45)) + 2 * ((i * 5) % 4))).map(h => `<i class="wb" style="height:${h}px"></i>`).join('');
+    const dots = cues.filter(c => c.pos != null).map(c => { const Tt = ST_T[snEt(c)] || ST_T.single; return `<i class="d${c.key === false ? ' x' : ''}" style="left:${(c.pos * 100).toFixed(2)}%;background:${Tt[2]};${c.on ? '' : 'opacity:.25'}" title="${esc(c.ru || '')}" data-sndot="${esc(c.id)}"></i>`; }).join('');
+    const rl = [0, 1, 2, 3, 4, 5].map(i => `<span>${T ? mxFmt(T * i / 5) : Math.round(i * 20) + '%'}</span>`).join('');
+    $('sn_dots').style.display = cues.length ? '' : 'none';
+    $('sn_dots').innerHTML = `<div class="rl">${rl}</div><div class="tk"><span>${pt('Озвучка', 'Voice')}</span><div class="tw">${wb}${dots}</div></div>`; }
   $('sn_mainT').textContent = pt('Главные', 'Key sounds'); $('sn_mainN').textContent = main.length ? pt(`${main.length} — самое заметное в сюжете`, `${main.length}`) : '';
   $('sn_onlymain').textContent = extra.length ? pt('Только главные', 'Key only') : '';
   $('sn_cues').innerHTML = cues.length ? main.map(o => snCardHtml(o.c, o.i)).join('') : `<div class="clempty">${pt('Пока нет моментов. Нажмите «Найти по сценарию» (работает на любом языке) или добавьте свой момент.', 'No cues yet.')}</div>`;
