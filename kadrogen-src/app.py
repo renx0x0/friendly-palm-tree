@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p178"
+VERSION = "1.7.1-p179"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3569,8 +3569,11 @@ class Api:
                         if bed and cur.get("trim"):
                             bed = sf.amb_trim(bed, cur["trim"][0], cur["trim"][1])
                         if bed:
+                            vexpr = ""
+                            if m and m.get("atm", "off") != "keep":  # на блоках музыки фон выключается или едва слышен
+                                vexpr = sf.atm_music_expr([(float(sg["a"]) * total - ws, float(sg["b"]) * total - ws) for sg in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "off"), 0.0))
                             layers.append({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(cur["vol"] if cur.get("vol") is not None else a["vol"], cur["kind"]),
-                                           "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True})
+                                           "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True, "vexpr": vexpr})
                             used.append("фон")
             vlu = self._voice_lufs(audio)
             for L in layers:
@@ -3587,7 +3590,7 @@ class Api:
                     args += (["-stream_loop", "-1", "-t", f"{ln + 0.5:.2f}"] if L["loop"] else []) + ["-i", L["file"]]
                     ms = int(round(L["t0"] * 1000))
                     fade = ",afade=t=in:d=1.0" if L["loop"] else ""
-                    fl.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts=stereo{fade},adelay={ms}|{ms},volume={L['db']:.1f}dB[l{idx}]")
+                    fl.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts=stereo{fade},adelay={ms}|{ms},volume={L['db']:.1f}dB" + (f",volume='{L['vexpr']}':eval=frame" if L.get("vexpr") else "") + f"[l{idx}]")
                     (scs if L["sc"] else plain).append((idx, L))
                     idx += 1
                 outs = [f"[l{i}]" for i, _ in plain]

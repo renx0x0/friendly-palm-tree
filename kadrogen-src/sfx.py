@@ -931,6 +931,19 @@ def sc_threshold(vl):
         return 0.04
 
 
+ATM_UNDER_MUSIC = {"off": 0.0, "low": 0.08, "keep": 1.0}  # во сколько раз фон слышнее под музыкой: выключен / едва слышен (−22 дБ) / как есть
+
+
+def atm_music_expr(ranges, depth, r=2.0):
+    """Выражение громкости фона по времени (для ffmpeg volume … eval=frame): на блоках музыки фон уходит к depth, плавно (r секунд на спад и подъём)."""
+    terms = []
+    for a, b in ranges or []:
+        if b - a < 0.5:
+            continue
+        terms.append(f"(1-(1-{float(depth):.4f})*max(0,min(1,min((t-({a:.2f}-{r:.1f}))/{r:.1f},({b:.2f}+{r:.1f}-t)/{r:.1f}))))")
+    return "*".join(terms[:40])
+
+
 SOUND_DUCK_DB = 9.0  # насколько прижимаются протяжённые звуки по сюжету, пока говорит диктор
 
 
