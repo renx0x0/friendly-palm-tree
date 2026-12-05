@@ -5226,7 +5226,7 @@ function atdRender() {
 async function trkOpen(cfg) {  // общее окно «послушать трек и выбрать часть»: cfg {title, sub, col, kind, load(), a, b, hint, full, onOk(trim|null), onSwap()}
   audStop(); atdStop();
   $('atd_t').textContent = cfg.title; $('atd_sub').textContent = cfg.sub || '';
-  $('atd_x').textContent = pt('Отмена', 'Cancel'); $('atd_ok').textContent = pt('Использовать', 'Use'); $('atd_full').textContent = cfg.full || pt('весь фон', 'whole background');
+  $('atd_x').textContent = pt('Отмена', 'Cancel'); $('atd_ok').textContent = pt('Использовать', 'Use'); $('atd_full').textContent = cfg.full || pt('убрать обрезку (весь фон)', 'remove trim (whole background)');
   const sw = $('atd_swap'); sw.style.display = cfg.onSwap ? '' : 'none'; sw.textContent = pt('Заменить на другой трек…', 'Replace with another track…'); sw.onclick = () => { atdClose(); cfg.onSwap && cfg.onSwap(); };
   $('atd_trk').innerHTML = ''; $('atd_ti').textContent = pt('загружаю…', 'loading…'); $('atd_th').textContent = ''; $('at_dlg').classList.add('show');
   let r = null; try { r = await cfg.load(); } catch (e) { r = {ok: false, error: String(e)}; }
@@ -5721,7 +5721,7 @@ function mxConflicts(msegs, snd) {  // блок музыки → что игра
 }
 function mxOpenTrack(i) {
   const s = MXW.segs[i]; if (!s || !s.track) return; const m = MOOD[s.mood];
-  trkOpen({title: pt('Трек блока ', 'Block track ') + (i + 1) + ': ' + mxName(s.track), sub: (m ? pt(m[0], m[1]) + ' · ' : '') + (mxFmtAt(s.a, MXTOT) + ' – ' + mxFmtAt(s.b, MXTOT)), col: m ? m[2] : '#8b7bd8', kind: 'music', full: pt('весь трек', 'whole track'),
+  trkOpen({title: pt('Трек блока ', 'Block track ') + (i + 1) + ': ' + mxName(s.track), sub: (m ? pt(m[0], m[1]) + ' · ' : '') + (mxFmtAt(s.a, MXTOT) + ' – ' + mxFmtAt(s.b, MXTOT)), col: m ? m[2] : '#8b7bd8', kind: 'music', full: pt('убрать обрезку (весь трек)', 'remove trim (whole track)'),
     load: () => pywebview.api.music_track_info(s.track), a: s.trim ? s.trim[0] : null, b: s.trim ? s.trim[1] : null,
     hint: pt('Нажмите на волну, чтобы слушать с любого места. Границы можно подвинуть: на этом блоке будет играть только выбранная часть трека (не короче 5 секунд), по кругу. «Заменить» выбирает другой трек.', 'Click the wave to listen; drag edges to choose the part of the track.'),
     onOk: tr => { mxSnap(); s.trim = tr; mxRender(); }, onSwap: () => mxChange(i)});
@@ -5744,7 +5744,7 @@ function mxMainIdx() {  // «главные»: самые длинные бло�
 async function mxMakeOne(i, fresh) {
   const s = MXW.segs[i]; if (!s || !s.mood) return false;
   const r = await pywebview.api.music_block_make({mood: s.mood, from_text: s.from_text || ''}, fresh ? String(Date.now()) : (s.nonce || '0'));
-  if (r && r.ok) { s.back = s.back || (mxIsB(s.track) ? s.back : s.track); s.track = r.id; s.dur = r.dur; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; delete MXHEARD[i]; return true; }
+  if (r && r.ok) { s.back = s.back || (mxIsB(s.track) ? s.back : s.track); if (s.track && s.track !== r.id && !mxIsV(s.track)) s.prev = s.track; s.trim = null; s.track = r.id; s.dur = r.dur; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; delete MXHEARD[i]; return true; }
   MXMSG = (r && r.error) || pt('Voicer не сделал трек.', 'Voicer failed.'); return false;
 }
 async function mxMakeBlocks(all) {  // «Подобрать» с отдельными треками или «Сделать под все недостающие»
