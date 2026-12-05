@@ -6463,7 +6463,7 @@ def music_resolve(cfg, ui):
         if b - a < 0.002:
             continue
         try:
-            gn = max(-12.0, min(6.0, float(s.get("gain") or 0.0)))  # поправка громкости этого блока, дБ
+            gn = max(-36.0, min(12.0, float(s.get("gain") or 0.0)))  # поправка громкости этого блока, дБ
         except (TypeError, ValueError):
             gn = 0.0
         segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn})
