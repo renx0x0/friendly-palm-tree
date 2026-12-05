@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p165"
+VERSION = "1.7.1-p166"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2923,7 +2923,7 @@ class Api:
                     if cur and cur.get("on", True) is not False and cur.get("kind"):
                         bed = sf.amb_any(cur["kind"])
                         if bed:
-                            db = sf.atm_gain_db(float(a.get("vol", 50)), cur["kind"])
+                            db = sf.atm_gain_db(float(cur.get("vol") if cur.get("vol") is not None else a.get("vol", 50)), cur["kind"])
                             dk = max(3.0, min(10.5, float(a.get("duck_db") or 6.0)))
                             ratio = 1.0 / (1.0 - dk / 12.0)
                             out2 = os.path.join(work, "scene_mix_atm.m4a")
@@ -3473,7 +3473,7 @@ class Api:
                 _clear_stale_stop()
                 bed = pipeline.gen_ambience(cfg, kind)
             voice, ws, at, ln, exact = self._scene_voice(audio, seg.get("pos"), 2.0, 15.0, seg.get("from_text"))
-            db = sf.atm_gain_db(float(atm.get("vol", 50)), kind)
+            db = sf.atm_gain_db(float(seg.get("vol") if seg.get("vol") is not None else atm.get("vol", 50)), kind)
             duck = atm.get("duck", True) is not False
             dk = max(3.0, min(10.5, float(atm.get("duck_db") or 6.0)))
             ratio = 1.0 / (1.0 - dk / 12.0)
@@ -3597,6 +3597,20 @@ class Api:
             return {"ok": True, "segs": segs}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_variant(self, base, nonce=""):
+        """Другой вариант фона для одного участка: → {kind: «база~хэш», dur, wave}."""
+        try:
+            cfg = load_cfg()
+            if not pipeline.voicer_key(cfg):
+                return {"ok": False, "error": "Нужен ключ Voicer (Настройки)."}
+            _clear_stale_stop()
+            kid, f = pipeline.gen_ambience_variant(cfg, base, str(nonce or ""))
+            return {"ok": True, "kind": kid, "dur": round(pipeline.audio_duration(f), 1), "wave": self._wave_of(f, 40)}
+        except pipeline.VoicerError as e:
+            return {"ok": False, "error": str(e)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 

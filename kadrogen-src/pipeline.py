@@ -4531,6 +4531,44 @@ def gen_ambience(cfg, kind):
     return out
 
 
+AMB_VARIATIONS = [  # чем отличается вариант фона того же места: детали, расстояние, время суток
+    "A bit more spacious and distant, softer details.",
+    "With a few subtle distinct everyday details in the middle distance, still calm.",
+    "Closer and more intimate, quieter, with gentle texture.",
+    "Slightly different time of day and light airflow, different small natural details.",
+    "Emphasise soft wind and far-off natural sounds rather than nearby ones.",
+]
+
+
+def gen_ambience_variant(cfg, base, nonce=""):
+    """Другой вариант фона того же места для одного участка (Voicer): → (id вида «база~хэш», файл). Кэш data/sounds_gen, громкость −30 LUFS."""
+    sfx_setup()
+    base = str(base).split("~")[0]
+    e = sfx.amb_index().get(base)
+    if not e:
+        raise VoicerError(f"неизвестный вид атмосферы «{base}»")
+    h = hashlib.md5(f"{base}|{nonce}".encode("utf-8")).hexdigest()[:6]
+    kid = f"{base}~{h}"
+    out = os.path.join(_gen_dir(), f"amb_{kid}.wav")
+    if sfx.amb_gen_file(kid):
+        return kid, out
+    var = AMB_VARIATIONS[int(h, 16) % len(AMB_VARIATIONS)]
+    voices = "Only a faint indistinct murmur far in the background, no clear words, no singing." if e.get("murmur") else "No singing, no voices, no people."
+    tmpl = ("Ambient field recording, not music. {scene} {var} Only natural everyday sounds. No instruments, no melody, no chords, no drums, no synth pads, "
+            + voices + " Constant from start to end, no intro, no ending.")
+    raw = out + ".raw.wav"
+    voicer_music_wav(cfg, tmpl.format(scene=e.get("scene") or e.get("ru") or base, var=var), raw)
+    try:
+        sfx.make_seamless(raw, out)
+        sfx.normalize_lufs(out, -30.0)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+    return kid, out
+
+
 def _variant_score(r, cue):
     """Как хорош вариант звука для карточки (чем больше, тем лучше): для крика, звона, аплодисментов — «живость» (перепады уровня, настоящие события),
     для ровного шума (дождь, ветер) — ровность; для одиночного — подходящая длина. Тихие и пустые записи отсекаются."""

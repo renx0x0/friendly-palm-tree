@@ -468,8 +468,13 @@ def settings(raw):
             pos = max(0.0, min(1.0, float(sg.get("pos")))) if sg.get("pos") is not None else None
         except (TypeError, ValueError):
             pos = None
+        try:
+            sv = max(0.0, min(100.0, float(sg.get("vol")))) if sg.get("vol") is not None else None  # своя громкость участка (поверх общей)
+        except (TypeError, ValueError):
+            sv = None
+        vars_ = [str(x)[:40] for x in (sg.get("vars") or []) if isinstance(x, str) and "~" in x][:6]  # сделанные для участка варианты фона
         segs.append({"id": str(sg.get("id") or f"a{i + 1}")[:30], "from_text": " ".join(str(sg.get("from_text") or "").split())[:200], "kind": str(sg.get("kind") or "")[:40],
-                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False})
+                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False, "vol": sv, "vars": vars_})
     try:
         av = max(0.0, min(100.0, float(a.get("vol", 50))))
     except (TypeError, ValueError):
@@ -893,7 +898,7 @@ def atm_gain_db(vol, kind):
     g = -6.0 + (max(v, 10.0) - 50.0) * 0.2
     if v < 10.0:  # самый тихий край ползунка: плавный уход в тишину (по 3 дБ на пункт), а не обрыв из «слышно» сразу в «выключено»
         g -= (10.0 - v) * 3.0
-    return g + float((amb_index().get(kind) or {}).get("gain", 0))
+    return g + float((amb_index().get(str(kind).split("~")[0]) or {}).get("gain", 0))
 
 
 def atmos_resolve(st, words, total, locate, gen=None, log=print):
@@ -935,6 +940,6 @@ def atmos_resolve(st, words, total, locate, gen=None, log=print):
         if not f:
             log(f"атмосфера: для «{sg['ru']}» нет файла — пропускаю")
             continue
-        out.append({"file": f, "t0": round(t0, 2), "dur": round(t1 - t0, 2), "db": round(atm_gain_db(a["vol"], sg["kind"]), 1), "loop": True, "fade": 2.0, "name": sg["kind"], "duck": (a["duck_db"] if a.get("duck", True) else 0.0)})
+        out.append({"file": f, "t0": round(t0, 2), "dur": round(t1 - t0, 2), "db": round(atm_gain_db(sg["vol"] if sg.get("vol") is not None else a["vol"], sg["kind"]), 1), "loop": True, "fade": 2.0, "name": sg["kind"], "duck": (a["duck_db"] if a.get("duck", True) else 0.0)})
     log(f"атмосфера: {len(out)} участк(а)")
     return out
