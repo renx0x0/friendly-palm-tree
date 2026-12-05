@@ -2367,12 +2367,11 @@ function heroSelUi() {
 function wideInit() {
   ['sn_dlg', 'music_dlg', 'color_dlg', 'ov_dlg'].forEach(id => {
     const d = $(id); if (!d || d.querySelector('.xpbtn')) return;
-    if (id === 'sn_dlg' || id === 'music_dlg') { d.classList.add('wide'); return; }  // окно «Звуки» всегда на всю ширину: карточек много, в узкой панели настраивать неудобно
     const close = d.querySelector('.jdx'); if (!close || !close.parentNode) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'xpbtn';
     const ico = w => w ? '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg>' : '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
     const lab = () => { const w = d.classList.contains('wide'); b.innerHTML = ico(!w); b.title = w ? pt('Свернуть: вернуть узкую панель', 'Collapse to the narrow panel') : pt('Развернуть на всё окно: карточки в две колонки', 'Expand to the whole window'); b.setAttribute('aria-label', b.title); };
-    try { if (localStorage.getItem('kg_wide_' + id) === '1') d.classList.add('wide'); } catch (e) {}
+    try { const sv = localStorage.getItem('kg_wide_' + id); if (sv === '1' || (sv == null && (id === 'sn_dlg' || id === 'music_dlg'))) d.classList.add('wide'); } catch (e) { if (id === 'sn_dlg' || id === 'music_dlg') d.classList.add('wide'); }  // «Звуки» и «Музыка» открываются широкими, пока вы сами не свернули
     b.onclick = e => { e.stopPropagation(); d.classList.toggle('wide'); try { localStorage.setItem('kg_wide_' + id, d.classList.contains('wide') ? '1' : '0'); } catch (e2) {} lab(); };
     close.parentNode.insertBefore(b, close); lab();
   });
