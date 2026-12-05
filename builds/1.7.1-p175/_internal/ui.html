@@ -1397,6 +1397,7 @@
   .atc .atfoot { row-gap:8px; } .atc .atfoot .svol { flex:1 1 190px; min-width:170px; } .atc .atfoot .svol input[type=range] { width:100%; max-width:240px; } .atc .atfoot .acts { display:flex; align-items:center; gap:8px; margin-left:auto; flex:none; flex-wrap:wrap; justify-content:flex-end; } .atc .atfoot .snround { width:32px; height:32px; flex:none; } .atc .atfoot .scn { height:32px; }
   .atc .tr { flex-wrap:nowrap; } .atc .tr .nm { width:auto; min-width:120px; max-width:200px; flex:0 1 200px; } .atc .tr .wv { flex:1; min-width:60px; }
   .atc .atfoot .svol .svp { margin-top:4px; }
+  .atc .svol .vr { display:flex; align-items:center; justify-content:center; gap:6px; } .lockb { width:24px; height:24px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink2); display:grid; place-items:center; cursor:pointer; padding:0; } .lockb.on { background:var(--acc); border-color:var(--acc); color:var(--onacc); }
   .stdots { height:30px; } .stdots > i { position:absolute; top:50%; width:11px; height:11px; margin:-5px 0 0 -5px; border-radius:50%; border:2px solid var(--bg2); cursor:pointer; box-sizing:border-box; } .stdots > i.x { opacity:.45; width:8px; height:8px; margin:-4px 0 0 -4px; }
   .stopt { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px dashed var(--line); border-radius:12px; background:var(--bg); cursor:pointer; flex:none; }
   .atc .pl .kb { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:11.5px; white-space:nowrap; vertical-align:1px; } .atc .pl .tg { color:#fff; background:rgba(110,168,255,.22); padding:0 3px; border-radius:3px; font-weight:700; }
@@ -1629,7 +1630,7 @@
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
-        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
+        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span><a class="lk" id="sn_a_back" style="font-size:12px;margin-left:10px;white-space:nowrap"></a></div>
         <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
@@ -4911,10 +4912,10 @@ function ovViewClose() { $('ov_view').classList.remove('show'); try { $('ovv_v')
 let SND = {on: true, cues: [], gfx: {on: false, ovl: true, bars: true, vol: 45}, atm: {on: false, vol: 50, segs: []}}, SNW = null, SLIB = {builtin: [], user: [], amb: [], voicer: false}, SNGEN = {}, SNGENBUSY = false, SNAMSG = '', SNAFIND = false, SNAUD = null, SNBACK = null, SNFIND = false, SNMSG = '', SNPICK = null, SNEDIT = null, SNPLAYING = '';
 const snNorm = o => {
   o = o || {}; const g = o.gfx || {};
-  return {on: o.on !== false, density: Math.max(1, Math.min(5, +o.density || 3)), cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop', 'auto'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, etype: ['single', 'repeat', 'loop'].includes(c.etype) ? c.etype : '', sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false})),
+  return {on: o.on !== false, density: Math.max(1, Math.min(5, +o.density || 3)), cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop', 'auto'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, etype: ['single', 'repeat', 'loop'].includes(c.etype) ? c.etype : '', sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false, lock: !!c.lock})),
     gfx: {on: !!g.on, ovl: g.ovl !== false, bars: g.bars !== false, vol: g.vol != null ? +g.vol : 45},
     atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : 50, duck: !(o.atm && o.atm.duck === false), duck_db: o.atm && o.atm.duck_db != null ? +o.atm.duck_db : 6,
-      segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false, vol: x.vol != null && !isNaN(+x.vol) ? +x.vol : null, vars: Array.isArray(x.vars) ? x.vars.filter(v => typeof v === 'string' && v.includes('~')) : [], trim: Array.isArray(x.trim) && x.trim.length === 2 && +x.trim[1] > +x.trim[0] ? [+x.trim[0], +x.trim[1]] : null}))}};
+      segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false, vol: x.vol != null && !isNaN(+x.vol) ? +x.vol : null, lock: !!x.lock, vars: Array.isArray(x.vars) ? x.vars.filter(v => typeof v === 'string' && v.includes('~')) : [], trim: Array.isArray(x.trim) && x.trim.length === 2 && +x.trim[1] > +x.trim[0] ? [+x.trim[0], +x.trim[1]] : null}))}};
 };
 const snClean = o => JSON.parse(JSON.stringify(o));
 const snIsBuilt = id => SLIB.builtin.some(b => b.id === id);
@@ -5040,7 +5041,7 @@ function snCardHtml(c, i) {
     + `<div class="nm"><b${need ? ' style="color:#f0c674"' : ''}>${need ? pt('Звука пока нет', 'No sound yet') : esc(snName(c))}</b><span>${badge}</span></div>`
     + (need ? `<span style="flex:1"></span><button type="button" class="primary snbtn" data-snmk="${i}"${SNQUICK ? ' disabled' : ''}>${SNQUICK === c.id ? pt('Делаю…', 'Making…') : SLIB.voicer ? pt('Сделать звук', 'Make a sound') : pt('Сделать звук…', 'Make a sound…')}</button></div>`
       : `<span class="wv">${swBars(wv, 20, T[2])}</span></div>`
-      + `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${c.vol}" data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><b data-snvv="${i}">${svDbText(c.vol)}</b><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
+      + `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${c.vol}" data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><span class="vr"><b data-snvv="${i}">${svDbText(c.vol)}</b>${lockBtn('data-snlk', i, !!c.lock)}</span><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
     + `</div></div></div>`;
 }
 const SN_DENS = [['Минимум', 'Min'], ['Меньше', 'Fewer'], ['Средне', 'Medium'], ['Больше', 'More'], ['Максимум', 'Max']];
@@ -5072,15 +5073,16 @@ function snRenderCues() {
   $('sn_onlymain').onclick = () => { cues.forEach(c => { c.on = c.key !== false; }); snRenderCues(); };
   $('sn_dens').querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { SNW.density = +b.dataset.snd; snRenderCues(); });
   $('sn_makemiss').onclick = snMakeMissing;
-  { const shift = db => { snSnap(); SNW.cues.forEach(c => { c.vol = Math.max(0, Math.min(100, Math.round((c.vol + db / 0.36) * 10) / 10)); }); snRenderCues(); };
+  { const shift = db => { snSnap(); SNW.cues.forEach(c => { if (c.lock) return; c.vol = Math.max(0, Math.min(100, Math.round((c.vol + db / 0.36) * 10) / 10)); }); snRenderCues(); };
     $('sn_vbar').style.display = cues.length ? '' : 'none';
-    $('sn_vbar').innerHTML = `<span class="vl">${pt('Громкость всех', 'All volumes')}</span><button type="button" id="svb_dn">${pt('Тише на 3 дБ', 'Quieter 3 dB')}</button><button type="button" id="svb_up">${pt('Громче на 3 дБ', 'Louder 3 dB')}</button><button type="button" id="svb_sm">${pt('Умные уровни', 'Smart levels')}</button><span class="swlab2" style="font-size:12.5px">${pt('умные: удары громче, толпа и аплодисменты тише; потом любой звук можно поправить', 'smart: hits louder, crowd quieter')}</span>`;
-    $('svb_dn').onclick = () => shift(-3); $('svb_up').onclick = () => shift(3); $('svb_sm').onclick = () => { snSnap(); SNW.cues.forEach(c => { c.vol = snSmartVol(c); }); snRenderCues(); }; }
+    $('sn_vbar').innerHTML = `<span class="vl">${pt('Громкость всех', 'All volumes')}</span><button type="button" id="svb_dn">${pt('Тише на 3 дБ', 'Quieter 3 dB')}</button><button type="button" id="svb_up">${pt('Громче на 3 дБ', 'Louder 3 dB')}</button><button type="button" id="svb_sm">${pt('Умные уровни', 'Smart levels')}</button><span class="swlab2" style="font-size:12.5px">${pt('умные: удары громче, толпа и аплодисменты тише; закреплённые 🔒 не меняются', 'smart: hits louder, crowd quieter')}</span>`;
+    $('svb_dn').onclick = () => shift(-3); $('svb_up').onclick = () => shift(3); $('svb_sm').onclick = () => { snSnap(); SNW.cues.forEach(c => { if (!c.lock) c.vol = snSmartVol(c); }); snRenderCues(); }; }
   $('sn_dots').querySelectorAll('[data-sndot]').forEach(dt => dt.onclick = () => { const el = document.querySelector(`[data-snc="${dt.dataset.sndot}"]`); if (el) { if (el.parentNode.id === 'sn_cues_x' && !SNOPT) { SNOPT = true; snRenderCues(); } el.scrollIntoView({block: 'center', behavior: 'smooth'}); } });
   for (const host of [$('sn_cues'), ox]) {
     host.querySelectorAll('[data-snon]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snon]; c.on = !c.on; snRenderCues(); });
     host.querySelectorAll('[data-snvol]').forEach(x => x.oninput = () => { SNW.cues[+x.dataset.snvol].vol = +x.value; const t = host.querySelector(`[data-snvv="${x.dataset.snvol}"]`); if (t) t.textContent = svDbText(+x.value); });
     host.querySelectorAll('[data-snmx]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snmx]; sceneGo(x, 'x' + c.id, c.ru || pt('Звук', 'Sound'), () => pywebview.api.mix_scene_preview(snClean(SNW), snMusicSpec(), audioPath, c.pos, c.trigger || c.text).then(mixDone), snRenderCues); });
+    host.querySelectorAll('[data-snlk]').forEach(x => x.onclick = () => { snSnap(); const c = SNW.cues[+x.dataset.snlk]; c.lock = !c.lock; snRenderCues(); });
     host.querySelectorAll('[data-svp]').forEach(x => x.onclick = () => { snSnap(); const [i, d] = x.dataset.svp.split('|'), c = SNW.cues[+i]; c.vol = snPreVol(c, +d); snRenderCues(); });
     host.querySelectorAll('[data-snpl]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snpl]; snPlay(c.sound, c, x); });
     host.querySelectorAll('[data-snre]').forEach(x => x.onclick = () => snAnother(+x.dataset.snre));
@@ -5240,9 +5242,14 @@ function atMusicOver(x, segs) {
   if (!NOISY_RE.test((am ? am.ru : '') + ' ' + atBase(x.kind))) return false;
   return (MXV.segs || []).some(s => s.on !== false && s.track && (s.gain || 0) > -2.5 && x.pos < s.b && nx > s.a);
 }
+const LOCK_SVG = on => on ? '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+const lockBtn = (attr, i, on) => `<button type="button" class="lockb${on ? ' on' : ''}" ${attr}="${i}" title="${on ? pt('Закреплена: общие кнопки и ползунок её не меняют. Нажмите, чтобы открепить.', 'Locked') : pt('Закрепить громкость: общие кнопки и ползунок эту карточку менять не будут', 'Lock the volume')}" aria-label="${pt('Закрепить громкость', 'Lock')}">${LOCK_SVG(on)}</button>`;
+let SNSNAPT = 0;
+function snSnapOnce() { const t = Date.now(); if (t - SNSNAPT > 1500) snSnap(); SNSNAPT = t; }
+function atApplyAll(v) { const a = SNW.atm; a.vol = v; a.segs.forEach(s => { if (!s.lock) s.vol = null; }); }
 function atSyncCards() {  // общий ползунок двигает и ползунки карточек, у которых нет своей громкости
   const a = SNW.atm, L = $('sn_a_list'); if (!L) return;
-  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.vol != null) return; r.value = a.vol; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.lock) return; r.value = a.vol; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
 }
 let ATBUSY = null;
 function atRepeats(segs) {  // участки, где тот же фон идёт подряд: индексы вторых и последующих (положительные) и предыдущих (−i−1)
@@ -5307,7 +5314,7 @@ function snAtmRender() {
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(atBase(x.kind))}</select>`
       + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div>`
       + chips
-      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><b data-atvv="${i}">${atVolText(volv)}</b>${x.vol != null ? `<a class="lk" data-atvr="${i}" style="font-size:11px;text-align:center" title="${pt('вернуть общую громкость фона', 'use the common volume')}">${pt('своя · вернуть общую', 'own · reset')}</a>` : ''}</span><span style="flex:1"></span>`
+      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><span class="vr"><b data-atvv="${i}">${atVolText(volv)}</b>${lockBtn('data-atlk', i, !!x.lock)}</span></span><span style="flex:1"></span>`
         + `<span class="acts"><button type="button" class="scn" data-snas="${i}" data-scn="a${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('a' + x.id)}</button>`
         + `<button type="button" class="scn" data-atmx="${i}" data-scn="y${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('y' + x.id)}</button>`
         + `<button type="button" class="snround" data-atopen="${i}" title="${pt('Открыть фон: послушать целиком и выбрать часть', 'Open')}" aria-label="${pt('Открыть', 'Open')}">⚙</button>`
@@ -5316,7 +5323,7 @@ function snAtmRender() {
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
-  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = atVolText(a.vol);
+  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = atVolText(a.vol); $('sn_a_back').textContent = '↶ ' + pt('вернуть как было', 'undo');
   $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${Math.round(atDb(v))}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
@@ -5324,13 +5331,13 @@ function snAtmRender() {
   L.querySelectorAll('[data-snak]').forEach(c => c.onchange = () => { const sg = a.segs[+c.dataset.snak]; sg.kind = c.value; sg.vars = []; snAtmRender(); });
   L.querySelectorAll('[data-snad]').forEach(c => c.onclick = () => { snSnap(); a.segs.splice(+c.dataset.snad, 1); snAtmRender(); });
   $('sn_a_filt').querySelectorAll('[data-atf]').forEach(b => b.onclick = () => { SNAFILT = b.dataset.atf; snAtmRender(); });
-  $('sn_a_pre').querySelectorAll('[data-atv]').forEach(b => b.onclick = () => { a.vol = +b.dataset.atv; snAtmRender(); });
+  $('sn_a_pre').querySelectorAll('[data-atv]').forEach(b => b.onclick = () => { snSnap(); atApplyAll(+b.dataset.atv); snAtmRender(); });
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
   L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = +r.value; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); }; r.onchange = () => snAtmRender(); });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
-  L.querySelectorAll('[data-atvr]').forEach(b => b.onclick = () => { snSnap(); a.segs[+b.dataset.atvr].vol = null; snAtmRender(); });
+  L.querySelectorAll('[data-atlk]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atlk]; snSnap(); sg.lock = !sg.lock; if (sg.lock && sg.vol == null) sg.vol = a.vol; snAtmRender(); });
   L.querySelectorAll('[data-atopen]').forEach(b => b.onclick = () => atOpen(+b.dataset.atopen));
   L.querySelectorAll('[data-atmx]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atmx]; sceneGo(b, 'y' + sg.id, sg.ru || pt('Фон', 'Background'), () => pywebview.api.mix_scene_preview(snClean(SNW), snMusicSpec(), audioPath, sg.pos, sg.from_text).then(mixDone), snAtmRender); });
   L.querySelectorAll('[data-atcmp]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atcmp], v = sg.vars || [], base = atBase(sg.kind), cur = sg.kind, other = cur !== base ? base : v[v.length - 1]; sceneGo(b, 'c' + sg.id, pt('Сравнение: обычный и вариант', 'Compare'), () => pywebview.api.atmos_compare(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath, [base, cur !== base ? cur : other]).then(r => { if (r && r.ok) toast(pt('Сначала обычный фон (10 с), потом вариант.', 'First default, then the variant.'), 6000); return r; }), snAtmRender); });
@@ -5370,7 +5377,9 @@ function snAtmAdd() {
   $('sn_a_addbtn').onclick = () => { $('sn_a_addrow').style.display = $('sn_a_addrow').style.display === 'none' ? '' : 'none'; $('sn_a_new').focus(); };
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
   $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
-  $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); };
+  $('sn_a_vol').onpointerdown = snSnapOnce; $('sn_a_vol').onkeydown = snSnapOnce;
+  $('sn_a_vol').oninput = () => { atApplyAll(+$('sn_a_vol').value); $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); snUndoBtn(); };
+  $('sn_a_back').onclick = snUndo;
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
 let SNKIND = {}, SNLTAB = 'built', SNLCAT = 'all', SNLQ = '', SNWV = {}, SNORIG = '', SNSNAP = '', SNTR = null;
