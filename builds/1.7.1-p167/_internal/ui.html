@@ -1617,7 +1617,7 @@
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
-        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
+        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
         <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
@@ -5147,15 +5147,19 @@ const AT_G = {interior: ['В помещении', 'Indoors', '#5b8def', '#16233a
 const AT_ICO = {interior: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', street: '<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>', nature: '<path d="M12 3v18M12 8c-3 0-5-2-5-5 3 0 5 2 5 5zm0 6c3 0 5-2 5-5-3 0-5 2-5 5zM12 19c-3 0-5-2-5-5 3 0 5 2 5 5z"/>'};
 let SNAFILT = 'all', SNAMAKE = null;
 const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
-const atDb = v => Math.round(v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2);
-const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v) + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
+const atDb = v => Math.round((v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2) * 10) / 10;  // дБ ниже голоса, с десятыми
+const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
 let ATBUSY = null;
 function atRepeats(segs) {  // участки, где тот же фон идёт подряд: индексы вторых и последующих (положительные) и предыдущих (−i−1)
   const so = segs.map((s, i) => ({s, i})).filter(o => o.s.on && o.s.kind && o.s.pos != null).sort((p, q) => p.s.pos - q.s.pos), out = new Set();
   for (let k = 1; k < so.length; k++) if (so[k].s.kind === so[k - 1].s.kind) { out.add(so[k].i); out.add(-so[k - 1].i - 1); }
   return out;
 }
-function atNeedVar(segs) { return [...atRepeats(segs)].filter(i => i >= 0); }
+function atNeedVar(segs) {  // варианты только через один: A, A~, A — соседи всё равно разные
+  const so = segs.map((s, i) => ({s, i})).filter(o => o.s.on && o.s.kind && o.s.pos != null).sort((p, q) => p.s.pos - q.s.pos), kinds = so.map(o => o.s.kind), need = [];
+  for (let k = 1; k < so.length; k++) if (kinds[k] === kinds[k - 1]) { need.push(so[k].i); kinds[k] += '~x'; }
+  return need;
+}
 async function atMakeVar(i) {
   const a = SNW.atm, x = a.segs[i]; if (!x || !x.kind || ATBUSY) return false;
   ATBUSY = {key: x.id}; SNAMSG = ''; snAtmRender();
@@ -5208,15 +5212,15 @@ function snAtmRender() {
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(atBase(x.kind))}</select>`
       + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div>`
       + chips
-      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><b data-atvv="${i}">${atVolText(volv)}</b></span><span style="flex:1"></span>`
+      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><b data-atvv="${i}">${atVolText(volv)}</b></span><span style="flex:1"></span>`
         + `<button type="button" class="scn" data-snas="${i}" data-scn="a${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('a' + x.id)}</button>`
         + (SLIB.voicer ? `<button type="button" class="scn plain" data-atre="${i}"${ATBUSY ? ' disabled' : ''}>${busy ? pt('Делаю…', 'Making…') : '↻ ' + pt('другой фон', 'another')}</button>` : '')
-        + (isV ? `<button type="button" class="scn plain" data-atback="${i}">${pt('Вернуть обычный', 'Back to default')}</button>` : '') + `</div>` : '') + `</div></div>`; }).join('')
+        + (vars.length ? `<button type="button" class="scn plain" data-atcmp="${i}" data-scn="c${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}>${sceneLbl('c' + x.id).replace('▶ ' + pt('в сцене', 'in scene'), '⇄ ' + pt('Сравнить', 'Compare'))}</button>` : '') + (isV ? `<button type="button" class="scn plain" data-atback="${i}">${pt('Вернуть обычный', 'Back to default')}</button>` : '') + `</div>` : '') + `</div></div>`; }).join('')
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
   $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = atVolText(a.vol);
-  $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${atDb(v)}</button>`).join('');
+  $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${Math.round(atDb(v))}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
   L.querySelectorAll('[data-snaon]').forEach(c => c.onclick = () => { a.segs[+c.dataset.snaon].on = !a.segs[+c.dataset.snaon].on; snAtmRender(); });
@@ -5229,6 +5233,7 @@ function snAtmRender() {
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
   L.querySelectorAll('[data-atvol]').forEach(r => r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = +r.value; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
+  L.querySelectorAll('[data-atcmp]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atcmp], v = sg.vars || [], base = atBase(sg.kind), cur = sg.kind, other = cur !== base ? base : v[v.length - 1]; sceneGo(b, 'c' + sg.id, pt('Сравнение: обычный и вариант', 'Compare'), () => pywebview.api.atmos_compare(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath, [base, cur !== base ? cur : other]).then(r => { if (r && r.ok) toast(pt('Сначала обычный фон (10 с), потом вариант.', 'First default, then the variant.'), 6000); return r; }), snAtmRender); });
   L.querySelectorAll('[data-atback]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atback]; sg.kind = atBase(sg.kind); snAtmRender(); });
   L.querySelectorAll('.atv').forEach(el => el.onclick = e => { if (e.target.closest('[data-atvp]')) return; a.segs[+el.dataset.atvi].kind = el.dataset.atvk; snAtmRender(); });
   L.querySelectorAll('[data-atvp]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (AUDBTN === b) { audStop(); return; } audStop(); b.classList.add('busy'); const r = await pywebview.api.atmos_preview(b.dataset.atvp); b.classList.remove('busy'); if (r && r.ok) { SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, b); } else toast(esc((r && r.error) || ''), 6000); });

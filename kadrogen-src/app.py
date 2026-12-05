@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p166"
+VERSION = "1.7.1-p167"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3455,7 +3455,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def atmos_scene_preview(self, seg, atm, audio):
+    def atmos_scene_preview(self, seg, atm, audio, length=15.0, before=2.0, out_name="scene_atm.wav"):
         """Фон участка вместе с озвучкой: громкость и приглушение под диктора — как при сборке (место по тексту примерное)."""
         import base64
         try:
@@ -3472,7 +3472,7 @@ class Api:
                     return {"ok": False, "error": "Этого фона нет в библиотеке: его делает Voicer (нужен ключ в настройках)."}
                 _clear_stale_stop()
                 bed = pipeline.gen_ambience(cfg, kind)
-            voice, ws, at, ln, exact = self._scene_voice(audio, seg.get("pos"), 2.0, 15.0, seg.get("from_text"))
+            voice, ws, at, ln, exact = self._scene_voice(audio, seg.get("pos"), float(before), float(length), seg.get("from_text"))
             db = sf.atm_gain_db(float(seg.get("vol") if seg.get("vol") is not None else atm.get("vol", 50)), kind)
             duck = atm.get("duck", True) is not False
             dk = max(3.0, min(10.5, float(atm.get("duck_db") or 6.0)))
@@ -3480,12 +3480,44 @@ class Api:
             fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln + 0.5:.2f},afade=t=in:d=1.0,volume={db:.1f}dB[b];"
                   + (f"[0:a]asplit=2[v][sc];[b][sc]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[v][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
                      if duck else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
-            out = os.path.join(data_dir(), "jobs", "_trans_preview", "scene_atm.wav")
+            out = os.path.join(data_dir(), "jobs", "_trans_preview", out_name)
             pipeline.run_ffmpeg(["-i", voice, "-stream_loop", "-1", "-i", bed, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])
             with open(out, "rb") as fh:
                 return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "start": round(ws, 1), "exact": exact}
         except ValueError as e:
             return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_compare(self, seg, atm, audio, kinds):
+        """Сравнить фоны одного участка на слух: один и тот же кусок озвучки (~10 с) с каждым фоном подряд, между ними короткая пауза."""
+        import base64
+        try:
+            kinds = [k for k in (kinds or []) if k][:3]
+            if len(kinds) < 2:
+                return {"ok": False, "error": "Для сравнения нужно хотя бы два фона."}
+            files, exact = [], True
+            for n, k in enumerate(kinds):
+                r = self.atmos_scene_preview(dict(seg, kind=k), atm, audio, 10.0, 1.0, f"cmp_{n}.wav")
+                if not r.get("ok"):
+                    return r
+                exact = exact and r.get("exact", True)
+                files.append(os.path.join(data_dir(), "jobs", "_trans_preview", f"cmp_{n}.wav"))
+            out = os.path.join(data_dir(), "jobs", "_trans_preview", "cmp_all.wav")
+            args, parts = [], []
+            for n, f in enumerate(files):
+                args += ["-i", f]
+                parts.append(f"[{n}:a]aresample=44100,aformat=channel_layouts=stereo[a{n}]")
+            chain, lab = [], []
+            for n in range(len(files)):
+                lab.append(f"[a{n}]")
+                if n < len(files) - 1:
+                    chain.append(f"anullsrc=r=44100:cl=stereo,atrim=0:0.8[g{n}]")
+                    lab.append(f"[g{n}]")
+            fl = ";".join(parts + chain) + ";" + "".join(lab) + f"concat=n={len(lab)}:v=0:a=1[o]"
+            pipeline.run_ffmpeg([*args, "-filter_complex", fl, "-map", "[o]", "-ar", "44100", out])
+            with open(out, "rb") as fh:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "exact": exact}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
