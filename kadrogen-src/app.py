@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p180"
+VERSION = "1.7.1-p181"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3603,7 +3603,7 @@ class Api:
                 fl.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo[b0];[b0]{''.join(outs)}amix=inputs={len(outs) + 1}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
                 pipeline.run_ffmpeg([*args, "-filter_complex", ";".join(fl), "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])
             with open(out, "rb") as fh:
-                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "exact": exact, "used": used, "start": round(ws, 1)}
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "exact": (exact if phrase else True), "used": used, "start": round(ws, 1)}  # без фразы (блок музыки) место берётся по доле, как у музыки в ролике: предупреждать «примерное» не о чем
         except ValueError as e:
             return {"ok": False, "error": str(e)}
         except Exception as e:
