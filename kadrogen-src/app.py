@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p175"
+VERSION = "1.7.1-p176"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2947,12 +2947,14 @@ class Api:
                     if cur and cur.get("on", True) is not False and cur.get("kind"):
                         bed = sf.amb_any(cur["kind"])
                         if bed:
-                            db = sf.atm_gain_db(float(cur.get("vol") if cur.get("vol") is not None else a.get("vol", 50)), cur["kind"])
+                            vlu = self._voice_lufs(audio)
+                            db = sf.atm_gain_db(float(cur.get("vol") if cur.get("vol") is not None else a.get("vol", 50)), cur["kind"]) + sf.voice_corr_db(vlu)
+                            thr = sf.sc_threshold(vlu)
                             dk = max(3.0, min(10.5, float(a.get("duck_db") or 6.0)))
                             ratio = 1.0 / (1.0 - dk / 12.0)
                             out2 = os.path.join(work, "scene_mix_atm.m4a")
                             fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln + 0.5:.2f},afade=t=in:d=1.0,volume={db:.1f}dB[b];"
-                                  + (f"[b][2:a]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[0:a][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
+                                  + (f"[b][2:a]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[0:a][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
                                      if a.get("duck", True) is not False else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
                             pipeline.run_ffmpeg(["-i", out, "-stream_loop", "-1", "-i", bed, "-i", voice, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-c:a", "aac", "-b:a", "192k", out2])
                             out, atm_used = out2, True
@@ -3460,7 +3462,9 @@ class Api:
                 k0, n0 = sf.effective_kind(cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single", cue.get("prompt"), cue.get("ru"), int(cue.get("count") or 1))
                 f = sf.prepared(src, k0, n0, float(cue.get("dur") or 4.0))
             ms = int(round(max(0.0, at - 0.05) * 1000))
-            db = sf.vol_to_db(cue.get("vol", 55))
+            vlu = self._voice_lufs(audio)
+            db = sf.vol_to_db(cue.get("vol", 55)) + sf.voice_corr_db(vlu)
+            thr = sf.sc_threshold(vlu)
             out = os.path.join(data_dir(), "jobs", "_trans_preview", "scene_sound.wav")
             kind0 = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop") else (cue.get("etype") or "single")
             if kind0 == "auto":
@@ -3468,7 +3472,7 @@ class Api:
             if kind0 == "loop":  # как в ролике: протяжённый звук прижимается, пока говорит диктор
                 ratio = 1.0 / (1.0 - sf.SOUND_DUCK_DB / 12.0)
                 fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume={db:.1f}dB[s];[0:a]asplit=2[v][sc];"
-                      f"[s][sc]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[sd];[v][sd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
+                      f"[s][sc]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[sd];[v][sd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
             else:
                 fl = f"[1:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume={db:.1f}dB[s];[0:a][s]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
             pipeline.run_ffmpeg(["-i", voice, "-i", f, "-filter_complex", fl, "-map", "[o]", "-ar", "44100", out])
@@ -3478,6 +3482,24 @@ class Api:
             return {"ok": False, "error": str(e)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
+
+    def _voice_lufs(self, audio):
+        """Громкость вашей озвучки (LUFS по первым 10 минутам), кэш на файл: звуки и фон подстраиваются под неё так же, как при сборке ролика."""
+        audio = str(audio or "").strip().strip('"')
+        cache = getattr(self, "_vlu_cache", None)
+        if cache is None:
+            cache = self._vlu_cache = {}
+        try:
+            key = (os.path.abspath(audio), int(os.path.getmtime(audio)))
+        except OSError:
+            return None
+        if key not in cache:
+            try:
+                v = pipeline._lufs(audio, 600)
+                cache[key] = None if v <= -69 else v
+            except Exception:
+                cache[key] = None
+        return cache[key]
 
     def _cue_layer(self, sf, c, user_lib):
         """Готовый к наложению файл звука карточки и его тип (single / repeat / loop) — как при сборке; None, если звука нет."""
@@ -3550,6 +3572,10 @@ class Api:
                             layers.append({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(cur["vol"] if cur.get("vol") is not None else a["vol"], cur["kind"]),
                                            "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True})
                             used.append("фон")
+            vlu = self._voice_lufs(audio)
+            for L in layers:
+                L["db"] = L["db"] + sf.voice_corr_db(vlu)
+            thr = sf.sc_threshold(vlu)
             if not layers and not m:
                 return {"ok": False, "error": "Здесь нет других слоёв: включите звук, фон или музыку на этом месте."}
             out = os.path.join(work, "mix_all.wav")
@@ -3569,7 +3595,7 @@ class Api:
                     fl.append(f"[1:a]aresample=44100,aformat=channel_layouts=stereo,asplit={len(scs)}" + "".join(f"[v{j}]" for j in range(len(scs))))
                     for j, (i, L) in enumerate(scs):
                         dk = max(3.0, min(10.5, float(L["duck"] or 6.0)))
-                        fl.append(f"[l{i}][v{j}]sidechaincompress=threshold=0.04:ratio={1.0 / (1.0 - dk / 12.0):.2f}:attack=30:release=500:makeup=1:detection=rms[d{i}]")
+                        fl.append(f"[l{i}][v{j}]sidechaincompress=threshold={thr:.4f}:ratio={1.0 / (1.0 - dk / 12.0):.2f}:attack=30:release=500:makeup=1:detection=rms[d{i}]")
                         outs.append(f"[d{i}]")
                 fl.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo[b0];[b0]{''.join(outs)}amix=inputs={len(outs) + 1}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
                 pipeline.run_ffmpeg([*args, "-filter_complex", ";".join(fl), "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])
@@ -3601,12 +3627,14 @@ class Api:
             if tr and kind == seg.get("kind"):
                 bed = sf.amb_trim(bed, tr[0], tr[1])
             voice, ws, at, ln, exact = self._scene_voice(audio, seg.get("pos"), float(before), float(length), seg.get("from_text"))
-            db = sf.atm_gain_db(float(seg.get("vol") if seg.get("vol") is not None else atm.get("vol", 50)), kind)
+            vlu = self._voice_lufs(audio)
+            db = sf.atm_gain_db(float(seg.get("vol") if seg.get("vol") is not None else atm.get("vol", 50)), kind) + sf.voice_corr_db(vlu)
+            thr = sf.sc_threshold(vlu)
             duck = atm.get("duck", True) is not False
             dk = max(3.0, min(10.5, float(atm.get("duck_db") or 6.0)))
             ratio = 1.0 / (1.0 - dk / 12.0)
             fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln + 0.5:.2f},afade=t=in:d=1.0,volume={db:.1f}dB[b];"
-                  + (f"[0:a]asplit=2[v][sc];[b][sc]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[v][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
+                  + (f"[0:a]asplit=2[v][sc];[b][sc]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bd];[v][bd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"
                      if duck else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
             out = os.path.join(data_dir(), "jobs", "_trans_preview", out_name)
             pipeline.run_ffmpeg(["-i", voice, "-stream_loop", "-1", "-i", bed, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])

@@ -912,6 +912,25 @@ def find_atmos(llm, text, duration_s=None, limit=None):
     return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
 
 
+VOICE_REF_LUFS = -16.0  # на этот уровень голоса рассчитаны громкости звуков и фона; у вашей озвучки он может быть другим
+
+
+def voice_corr_db(vl):
+    """Поправка громкости звуков и фона под настоящий уровень голоса (LUFS): голос тише эталона — звуки и фон тише на столько же."""
+    try:
+        return 0.0 if vl is None else max(-30.0, min(30.0, float(vl) - VOICE_REF_LUFS))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def sc_threshold(vl):
+    """Порог приглушения по голосу: у тихого голоса ниже, иначе фон не прижимался бы вовсе."""
+    try:
+        return 0.04 if vl is None else max(0.002, min(0.3, 10 ** ((float(vl) - 12.0) / 20.0)))
+    except (TypeError, ValueError):
+        return 0.04
+
+
 SOUND_DUCK_DB = 9.0  # насколько прижимаются протяжённые звуки по сюжету, пока говорит диктор
 
 

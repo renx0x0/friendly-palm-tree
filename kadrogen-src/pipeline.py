@@ -4087,12 +4087,13 @@ def _audio_channels(path):
         return 2
 
 
-def apply_extras(path, bars, overlays, progress=None, sounds=None):
+def apply_extras(path, bars, overlays, progress=None, sounds=None, voice_lufs=None):
     """Кино-полосы и вставки из пакета (+ их звуки) на готовый ролик — одним проходом, на месте.
     Полосы идут первыми, вставки поверх них: текст плашки не прячется под чёрной полосой. Ошибка — ролик остаётся как был."""
     bi, bfr, cur, nb = bars_graph(bars, "[0:v]", 1)
     ovs = [o for o in (overlays or []) if os.path.isfile(o["file"])]
     extra_snd = [x for x in (sounds or []) if os.path.isfile(x["file"])]
+    v_corr, sc_thr = sfx.voice_corr_db(voice_lufs), sfx.sc_threshold(voice_lufs)  # звуки и фон — относительно настоящего уровня голоса
     if not bfr and not ovs and not extra_snd:
         return path
     inputs, frags, idx = list(bi), list(bfr), 1 + nb
@@ -4104,7 +4105,7 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None):
     layout = "mono" if _audio_channels(path) == 1 else "stereo"  # озвучку не «раздваиваем»: громкость голоса остаётся прежней
     snd, beds = [], {}  # beds: сила прижатия (дБ) → фоны и протяжённые звуки на этой шине
     for o in [{"sound": o["sound"], "t0": o["t0"], "sound_db": o.get("sound_db", -12)} for o in ovs if o.get("sound")] + [
-            {"sound": x["file"], "t0": x["t0"], "sound_db": x["db"], "loop": x.get("loop"), "dur": x.get("dur"), "fade": x.get("fade"), "duck": x.get("duck"), "sc": x.get("sc")} for x in extra_snd]:
+            {"sound": x["file"], "t0": x["t0"], "sound_db": x["db"] + v_corr, "loop": x.get("loop"), "dur": x.get("dur"), "fade": x.get("fade"), "duck": x.get("duck"), "sc": x.get("sc")} for x in extra_snd]:
         fade = ""
         if o.get("loop") and o.get("dur"):  # атмосфера: петля нужной длины с плавным входом и выходом
             inputs += ["-stream_loop", "-1", "-t", f"{float(o['dur']):.2f}", "-i", o["sound"]]
@@ -4129,7 +4130,7 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None):
             for j, dk in enumerate(keys):
                 ratio = 1.0 / (1.0 - dk / 12.0)
                 frags.append(f"{''.join(beds[dk])}amix=inputs={len(beds[dk])}:normalize=0:duration=longest:dropout_transition=0[bedraw{j}]")
-                frags.append(f"[bedraw{j}][vsc{j}]sidechaincompress=threshold=0.04:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bedd{j}]")
+                frags.append(f"[bedraw{j}][vsc{j}]sidechaincompress=threshold={sc_thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bedd{j}]")
                 snd.append(f"[bedd{j}]")
         else:
             frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0]")
@@ -6609,13 +6610,23 @@ def finish_video(spec, progress):
     scenes, img_dir, job_dir, out_mp4 = spec["scenes"], spec["img_dir"], spec["job_dir"], spec["out_mp4"]
     videos = {int(k): v for k, v in (spec.get("videos") or {}).items()}
     audio_path, motion = spec["audio_path"], spec.get("motion")
+    voice_lu = None
+    if spec.get("sounds"):  # громкость голоса нужна, чтобы звуки и фон были «тише голоса на N дБ» по-настоящему, а не от эталона
+        try:
+            voice_lu = _lufs(audio_path, 600)
+            if voice_lu <= -69:
+                voice_lu = None
+            else:
+                log(f"звуки и фон: голос {voice_lu:.1f} LUFS, поправка {sfx.voice_corr_db(voice_lu):+.1f} дБ к эталону {sfx.VOICE_REF_LUFS:.0f}")
+        except Exception:
+            voice_lu = None
     audio_path = mix_music(spec, audio_path, job_dir, progress)  # фоновая музыка под озвучку (если включена)
     t_asm = time.time()
     if spec.get("subtitles"):
         raw_mp4 = os.path.join(job_dir, "nosubs.mp4")
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, raw_mp4, progress, motion=motion)
         ensure_full_length(raw_mp4, audio_path, scenes)
-        apply_extras(raw_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"))  # кино-полосы и вставки из пакета — до субтитров, чтобы текст остался поверх
+        apply_extras(raw_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"), voice_lu)  # кино-полосы и вставки из пакета — до субтитров, чтобы текст остался поверх
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
         t_sub = time.time()
         check_cancel()
@@ -6641,7 +6652,7 @@ def finish_video(spec, progress):
     else:
         assemble_video(scenes, img_dir, videos, audio_path, job_dir, out_mp4, progress, motion=motion)
         ensure_full_length(out_mp4, audio_path, scenes)
-        apply_extras(out_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"))
+        apply_extras(out_mp4, spec.get("bars"), spec.get("overlays"), progress, spec.get("sounds"), voice_lu)
         log(f"время: сборка (клипы, переходы, звук) — {_dur(time.time() - t_asm)}" + (" · кодирование: видеокарта" if (HW_ON and not HW_BAD and hw_encoder()) else " · кодирование: процессор"))
     try:  # контроль: ролик не должен быть короче озвучки
         got, want = audio_duration(out_mp4), audio_duration(audio_path)
