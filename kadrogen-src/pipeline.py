@@ -4629,6 +4629,8 @@ def sfx_resolve(raw, cfg, words, total, overlays, bars):
     """Звуки ролика → [{"file", "t0", "db"}]: сюжетные по фразам (недостающие делаются в Voicer), атмосфера по участкам, звуки графики (вставки пакета и кино-полосы)."""
     st = sfx.settings(raw)
     if not st["on"] or not (st["cues"] or st["gfx"]["on"] or st["atm"]["on"]):
+        if raw and not st["on"]:
+            log("звуки: выключены целиком (кнопка «Выключить все звуки» в окне «Звуки») — в ролике только голос и музыка")
         return []
     sfx_setup()
     user = list((cfg or {}).get("sound_lib") or [])
@@ -6478,7 +6480,7 @@ def music_resolve(cfg, ui):
         dk = max(3.0, min(10.5, float(ui.get("duck_db", 9))))
     except (TypeError, ValueError):
         dk = 9.0
-    return {"segs": segs, "rel": rel, "duck": ui.get("duck", True) is not False, "duck_db": dk, "atm": ui.get("atm") if ui.get("atm") in ("off", "low", "keep") else "off"}
+    return {"segs": segs, "rel": rel, "duck": ui.get("duck", True) is not False, "duck_db": dk, "atm": ("low" if (ui.get("atm") == "off" and not ui.get("atm_set")) else ui.get("atm")) if ui.get("atm") in ("off", "low", "keep") else "low"}
 
 
 def _lufs(path, seconds=None):
@@ -6623,11 +6625,11 @@ def finish_video(spec, progress):
             voice_lu = None
     atm_ranges, atm_depth = None, 1.0
     _m = spec.get("music")
-    if _m and _m.get("segs") and spec.get("sounds") and _m.get("atm", "off") != "keep":  # музыка играет — фон под ней выключается или едва слышен, потом плавно возвращается
+    if _m and _m.get("segs") and spec.get("sounds") and _m.get("atm", "low") != "keep":  # музыка играет — фон под ней выключается или едва слышен, потом плавно возвращается
         try:
             _tot = audio_duration(audio_path)
             atm_ranges = [(float(s["a"]) * _tot, float(s["b"]) * _tot) for s in _m["segs"]]
-            atm_depth = sfx.ATM_UNDER_MUSIC.get(_m.get("atm", "off"), 0.0)
+            atm_depth = sfx.ATM_UNDER_MUSIC.get(_m.get("atm", "low"), 0.08)
         except Exception:
             atm_ranges = None
     audio_path = mix_music(spec, audio_path, job_dir, progress)  # фоновая музыка под озвучку (если включена)

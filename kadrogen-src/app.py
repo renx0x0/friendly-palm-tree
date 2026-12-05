@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p182"
+VERSION = "1.7.1-p183"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3570,8 +3570,8 @@ class Api:
                             bed = sf.amb_trim(bed, cur["trim"][0], cur["trim"][1])
                         if bed:
                             vexpr = ""
-                            if m and m.get("atm", "off") != "keep":  # на блоках музыки фон выключается или едва слышен
-                                vexpr = sf.atm_music_expr([(float(sg["a"]) * total - ws, float(sg["b"]) * total - ws) for sg in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "off"), 0.0))
+                            if m and m.get("atm", "low") != "keep":  # на блоках музыки фон выключается или едва слышен
+                                vexpr = sf.atm_music_expr([(float(sg["a"]) * total - ws, float(sg["b"]) * total - ws) for sg in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "low"), 0.08))
                             layers.append({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(cur["vol"] if cur.get("vol") is not None else a["vol"], cur["kind"]),
                                            "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True, "vexpr": vexpr})
                             used.append("фон")
