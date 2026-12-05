@@ -1282,6 +1282,12 @@
   /* цвет и свет */
   #color_dlg { position:fixed; inset:0; z-index:64; display:none; place-items:stretch end; background:rgba(0,0,0,.3); } #color_dlg.show { display:grid; }
   #color_dlg .box { width:min(600px, 100%); box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:22px 26px 16px; background:var(--side); border-left:1px solid var(--line); box-shadow:-18px 0 50px rgba(0,0,0,.35); animation:panelin .22s ease; min-height:0; overflow:hidden; }
+  .clL, .clR { display:contents; }
+  #color_dlg.wide .clbody { display:grid; grid-template-columns:minmax(0, 1.35fr) minmax(380px, 1fr); gap:24px; align-items:start; overflow:hidden; }
+  #color_dlg.wide .clL { display:flex; flex-direction:column; gap:14px; position:static; }
+  #color_dlg.wide .clR { display:flex; flex-direction:column; gap:18px; overflow-y:auto; max-height:100%; padding-right:6px; }
+  #color_dlg.wide .clpv { height:auto; aspect-ratio:16 / 9; }
+  #color_dlg.wide .cltiles { grid-template-columns:repeat(3, 1fr); }
   .clbody { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:18px; padding-right:4px; }
   .clpv { position:relative; flex:none; height:220px; border-radius:12px; overflow:hidden; background:var(--bg3); cursor:ew-resize; touch-action:none; user-select:none; }
   .clpv img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
@@ -1556,11 +1562,11 @@
 <div id="color_dlg"><div class="box">
   <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="cl_title"></div><div class="mxh2" id="cl_sub"></div></div><button class="jdx" onclick="clClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="clbody">
-    <div class="clpv" id="cl_pv"><img id="cl_before" alt=""><img id="cl_after" alt=""><div class="clb" id="cl_bt" style="top:0"></div><div class="clb" id="cl_bb" style="bottom:0"></div><span class="clt" style="left:12px" id="cl_lb"></span><span class="clt" style="right:12px" id="cl_la"></span><div class="clh" id="cl_h"><span class="clk">⇄</span></div><span class="clbusy" id="cl_busy"></span></div>
-    <div class="mxnote" id="cl_note"></div><div class="mxnote" id="cl_pvn" style="margin-top:-12px"></div>
-    <section class="clsec"><div class="clst"><b id="cl_t1"></b><small id="cl_d1"></small></div><div class="cltiles" id="cl_tiles"></div><div id="cl_str"></div><div class="mxnote" id="cl_lutn"></div></section>
+    <div class="clL"><div class="clpv" id="cl_pv"><img id="cl_before" alt=""><img id="cl_after" alt=""><div class="clb" id="cl_bt" style="top:0"></div><div class="clb" id="cl_bb" style="bottom:0"></div><span class="clt" style="left:12px" id="cl_lb"></span><span class="clt" style="right:12px" id="cl_la"></span><div class="clh" id="cl_h"><span class="clk">⇄</span></div><span class="clbusy" id="cl_busy"></span></div>
+    <div class="mxnote" id="cl_note"></div><div class="mxnote" id="cl_pvn" style="margin-top:-12px"></div></div>
+    <div class="clR"><section class="clsec"><div class="clst"><b id="cl_t1"></b><small id="cl_d1"></small></div><div class="cltiles" id="cl_tiles"></div><div id="cl_str"></div><div class="mxnote" id="cl_lutn"></div></section>
     <section class="clsec"><div class="clst"><b id="cl_t2"></b><small id="cl_d2"></small></div><div class="clmodes" id="cl_modes"></div><div class="clsec" id="cl_bars"></div></section>
-    <div class="mxcard" id="cl_glow"></div>
+    <div class="mxcard" id="cl_glow"></div></div>
   </div>
   <div class="mxfoot"><a class="lk" id="cl_reset"></a><span style="flex:1"></span><button class="ghost" id="cl_x"></button><button class="primary" id="cl_save"></button></div>
 </div></div>
@@ -2361,7 +2367,7 @@ function heroSelUi() {
 function wideInit() {
   ['sn_dlg', 'music_dlg', 'color_dlg', 'ov_dlg'].forEach(id => {
     const d = $(id); if (!d || d.querySelector('.xpbtn')) return;
-    if (id === 'sn_dlg') { d.classList.add('wide'); return; }  // окно «Звуки» всегда на всю ширину: карточек много, в узкой панели настраивать неудобно
+    if (id === 'sn_dlg' || id === 'music_dlg') { d.classList.add('wide'); return; }  // окно «Звуки» всегда на всю ширину: карточек много, в узкой панели настраивать неудобно
     const close = d.querySelector('.jdx'); if (!close || !close.parentNode) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'xpbtn';
     const ico = w => w ? '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg>' : '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
