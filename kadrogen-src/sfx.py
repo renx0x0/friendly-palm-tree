@@ -474,7 +474,7 @@ def settings(raw):
             sv = None
         vars_ = [str(x)[:40] for x in (sg.get("vars") or []) if isinstance(x, str) and "~" in x][:6]  # сделанные для участка варианты фона
         segs.append({"id": str(sg.get("id") or f"a{i + 1}")[:30], "from_text": " ".join(str(sg.get("from_text") or "").split())[:200], "kind": str(sg.get("kind") or "")[:40],
-                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False, "vol": sv, "vars": vars_})
+                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False, "vol": sv, "vars": vars_, "trim": _trim_of(sg.get("trim"))})
     try:
         av = max(0.0, min(100.0, float(a.get("vol", 50))))
     except (TypeError, ValueError):
@@ -816,6 +816,31 @@ def make_seamless(src, out, xf=2.0):
     return out
 
 
+def amb_trim(src, a, b):
+    """Часть петли фона [a, b] секунд как новая бесшовная петля (кэш data/sounds_gen); громкость −30 LUFS как у остальных."""
+    import hashlib
+    a, b = max(0.0, float(a)), float(b)
+    if b - a < 5.0:
+        b = a + 5.0
+    h = hashlib.md5(f"{os.path.abspath(src)}|{int(os.path.getmtime(src))}|{a:.2f}|{b:.2f}".encode("utf-8")).hexdigest()[:10]
+    d = os.path.join(DATA, "sounds_gen")
+    os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, f"amb_trim_{h}.wav")
+    if os.path.isfile(out) and os.path.getsize(out) > 1000:
+        return out
+    raw = out + ".cut.wav"
+    _run(["-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", src, "-ar", "44100", "-ac", "2", raw])
+    try:
+        make_seamless(raw, out, xf=min(2.0, (b - a) / 4.0))
+        normalize_lufs(out, -30.0)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+    return out
+
+
 def amb_catalog():
     return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items()]
 
@@ -932,6 +957,11 @@ def atmos_resolve(st, words, total, locate, gen=None, log=print):
         if t1 - t0 < 3.0:
             continue
         f = amb_any(sg["kind"])
+        if f and sg.get("trim"):  # участок использует только выбранную часть петли
+            try:
+                f = amb_trim(f, sg["trim"][0], sg["trim"][1])
+            except Exception as e:
+                log(f"атмосфера: обрезка «{sg['ru']}» не вышла ({str(e)[:100]}) — беру весь фон")
         if not f and gen:
             try:
                 f = gen(sg["kind"]) or ""

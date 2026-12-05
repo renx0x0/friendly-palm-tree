@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p167"
+VERSION = "1.7.1-p168"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3472,6 +3472,9 @@ class Api:
                     return {"ok": False, "error": "Этого фона нет в библиотеке: его делает Voicer (нужен ключ в настройках)."}
                 _clear_stale_stop()
                 bed = pipeline.gen_ambience(cfg, kind)
+            tr = sf._trim_of(seg.get("trim"))
+            if tr and kind == seg.get("kind"):
+                bed = sf.amb_trim(bed, tr[0], tr[1])
             voice, ws, at, ln, exact = self._scene_voice(audio, seg.get("pos"), float(before), float(length), seg.get("from_text"))
             db = sf.atm_gain_db(float(seg.get("vol") if seg.get("vol") is not None else atm.get("vol", 50)), kind)
             duck = atm.get("duck", True) is not False
@@ -3629,6 +3632,21 @@ class Api:
             return {"ok": True, "segs": segs}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def atmos_info(self, kind):
+        """Окно «Фон участка»: фон целиком (до 45 с) для прослушивания с любого места, волна и длина."""
+        try:
+            sf = self._sfx()
+            src = sf.amb_any(kind)
+            if not src:
+                return {"ok": False, "error": "Этого фона ещё нет: нажмите ▶ на карточке, чтобы Voicer его сделал."}
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            out = os.path.join(work, "amb_listen.m4a")
+            pipeline.run_ffmpeg(["-i", src, "-t", "45", "-vn", "-ac", "1", "-ar", "22050", "-c:a", "aac", "-b:a", "96k", out])
+            return {"ok": True, "dur": round(min(45.0, sf.duration(src)), 2), "wave": self._wave_of(src, 110), "uri": self._audio_uri(out)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
