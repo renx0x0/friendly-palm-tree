@@ -1400,6 +1400,7 @@
   .atc .svol .vr { display:flex; align-items:center; justify-content:center; gap:6px; } .lockb { width:24px; height:24px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink2); display:grid; place-items:center; cursor:pointer; padding:0; } .lockb.on { background:var(--acc); border-color:var(--acc); color:var(--onacc); }
   #mxl_cur .mxl.cur { border:1px solid var(--acc); border-radius:12px; background:rgba(59,130,246,.10); margin-bottom:10px; }
   #mx_atm button { height:30px; padding:0 12px; border-radius:15px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:12.5px; letter-spacing:0; text-transform:none; cursor:pointer; } #mx_atm button.on { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; } #mx_atm { display:flex; gap:6px; flex-wrap:wrap; }
+  .svol.locked input, .svol.locked > b, .svol.locked .vr > b, .svol.locked .svp { opacity:.4; filter:grayscale(1); } .svol.locked input[type=range] { cursor:not-allowed; } .svp button:disabled { cursor:not-allowed; }
   .stdots { height:30px; } .stdots > i { position:absolute; top:50%; width:11px; height:11px; margin:-5px 0 0 -5px; border-radius:50%; border:2px solid var(--bg2); cursor:pointer; box-sizing:border-box; } .stdots > i.x { opacity:.45; width:8px; height:8px; margin:-4px 0 0 -4px; }
   .stopt { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px dashed var(--line); border-radius:12px; background:var(--bg); cursor:pointer; flex:none; }
   .atc .pl .kb { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:10px; background:var(--bg3); color:var(--ink2); font-size:11.5px; white-space:nowrap; vertical-align:1px; } .atc .pl .tg { color:#fff; background:rgba(110,168,255,.22); padding:0 3px; border-radius:3px; font-weight:700; }
@@ -1632,7 +1633,7 @@
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
-        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span><a class="lk" id="sn_a_back" style="font-size:12px;margin-left:10px;white-space:nowrap"></a></div>
+        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="-45" max="-10" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span><a class="lk" id="sn_a_back" style="font-size:12px;margin-left:10px;white-space:nowrap"></a></div>
         <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
@@ -4984,6 +4985,7 @@ function audPlay(el, btn) {
   el.play().catch(() => { if (AUDEL === el) audStop(); });
   return done;
 }
+const svDbToVol = d => Math.max(0, Math.min(100, d >= -34.2 ? (d + 36) / 0.36 : (d + 66) / 6.36));  // обратно: ползунок звука считает в дБ
 const svDbNum = v => v <= 0 ? -90 : -36 + v * 0.36 - Math.max(0, 5 - v) * 6;  // как sfx.vol_to_db: 100 → 0 дБ, 55 → −16,2 дБ
 const svDbText = v => v <= 0 ? pt('выключен', 'off') : (svDbNum(v) >= -0.05 ? '0,0' : svDbNum(v).toFixed(1).replace('.', ',').replace('-', '−')) + ' ' + pt('дБ', 'dB');
 const mixLbl = key => SCENEBUSY && SCENEBUSY.key === key ? pt('Готовлю…', 'Preparing…') : '▶ ' + pt('Итог', 'Mix');
@@ -5045,7 +5047,7 @@ function snCardHtml(c, i) {
     + `<div class="nm"><b${need ? ' style="color:#f0c674"' : ''}>${need ? pt('Звука пока нет', 'No sound yet') : esc(snName(c))}</b><span>${badge}</span></div>`
     + (need ? `<span style="flex:1"></span><button type="button" class="primary snbtn" data-snmk="${i}"${SNQUICK ? ' disabled' : ''}>${SNQUICK === c.id ? pt('Делаю…', 'Making…') : SLIB.voicer ? pt('Сделать звук', 'Make a sound') : pt('Сделать звук…', 'Make a sound…')}</button></div>`
       : `<span class="wv">${swBars(wv, 20, T[2])}</span></div>`
-      + `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${c.vol}" data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><span class="vr"><b data-snvv="${i}">${svDbText(c.vol)}</b>${lockBtn('data-snlk', i, !!c.lock)}</span><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
+      + `<div class="atfoot"><span class="svol${c.lock ? ' locked' : ''}"><input type="range" min="-45" max="0" step="0.1" value="${svDbNum(c.vol).toFixed(1)}"${c.lock ? ' disabled' : ''} data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><span class="vr"><b data-snvv="${i}">${svDbText(c.vol)}</b>${lockBtn('data-snlk', i, !!c.lock)}</span><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${c.lock ? ' disabled' : ''}${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
     + `</div></div></div>`;
 }
 const SN_DENS = [['Минимум', 'Min'], ['Меньше', 'Fewer'], ['Средне', 'Medium'], ['Больше', 'More'], ['Максимум', 'Max']];
@@ -5084,7 +5086,7 @@ function snRenderCues() {
   $('sn_dots').querySelectorAll('[data-sndot]').forEach(dt => dt.onclick = () => { const el = document.querySelector(`[data-snc="${dt.dataset.sndot}"]`); if (el) { if (el.parentNode.id === 'sn_cues_x' && !SNOPT) { SNOPT = true; snRenderCues(); } el.scrollIntoView({block: 'center', behavior: 'smooth'}); } });
   for (const host of [$('sn_cues'), ox]) {
     host.querySelectorAll('[data-snon]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snon]; c.on = !c.on; snRenderCues(); });
-    host.querySelectorAll('[data-snvol]').forEach(x => x.oninput = () => { SNW.cues[+x.dataset.snvol].vol = +x.value; const t = host.querySelector(`[data-snvv="${x.dataset.snvol}"]`); if (t) t.textContent = svDbText(+x.value); });
+    host.querySelectorAll('[data-snvol]').forEach(x => x.oninput = () => { SNW.cues[+x.dataset.snvol].vol = svDbToVol(+x.value); const t = host.querySelector(`[data-snvv="${x.dataset.snvol}"]`); if (t) t.textContent = svDbText(SNW.cues[+x.dataset.snvol].vol); });
     host.querySelectorAll('[data-snmx]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snmx]; sceneGo(x, 'x' + c.id, c.ru || pt('Звук', 'Sound'), () => pywebview.api.mix_scene_preview(snClean(SNW), snMusicSpec(), audioPath, c.pos, c.trigger || c.text).then(mixDone), snRenderCues); });
     host.querySelectorAll('[data-snlk]').forEach(x => x.onclick = () => { snSnap(); const c = SNW.cues[+x.dataset.snlk]; c.lock = !c.lock; snRenderCues(); });
     host.querySelectorAll('[data-svp]').forEach(x => x.onclick = () => { snSnap(); const [i, d] = x.dataset.svp.split('|'), c = SNW.cues[+i]; c.vol = snPreVol(c, +d); snRenderCues(); });
@@ -5189,7 +5191,9 @@ const AT_G = {interior: ['В помещении', 'Indoors', '#5b8def', '#16233a
 const AT_ICO = {interior: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', street: '<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>', nature: '<path d="M12 3v18M12 8c-3 0-5-2-5-5 3 0 5 2 5 5zm0 6c3 0 5-2 5-5-3 0-5 2-5 5zM12 19c-3 0-5-2-5-5 3 0 5 2 5 5z"/>'};
 let SNAFILT = 'all', SNAMAKE = null;
 const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
-const atDb = v => Math.round((v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2) * 10) / 10;  // дБ ниже голоса, с десятыми
+const atDbRaw = v => v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2;  // дБ ниже голоса
+const atDb = v => Math.round(atDbRaw(v) * 10) / 10;  // с десятыми
+const atDbToVol = d => Math.max(0, Math.min(100, d <= 28 ? 50 - (d - 20) * 5 : 10 - (d - 28) / 3));  // обратно: ползунок считает в дБ, шаг 0,1 дБ
 const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
 // --- окно «Фон участка»: послушать весь фон с любого места и выбрать, какую часть брать
 let ATD = null, ATDAU = null, ATDRAF = 0;
@@ -5253,7 +5257,7 @@ function snSnapOnce() { const t = Date.now(); if (t - SNSNAPT > 1500) snSnap(); 
 function atApplyAll(v) { const a = SNW.atm; a.vol = v; a.segs.forEach(s => { if (!s.lock) s.vol = null; }); }
 function atSyncCards() {  // общий ползунок двигает и ползунки карточек, у которых нет своей громкости
   const a = SNW.atm, L = $('sn_a_list'); if (!L) return;
-  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.lock) return; r.value = a.vol; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.lock) return; r.value = (-atDbRaw(a.vol)).toFixed(1); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
 }
 let ATBUSY = null;
 function atRepeats(segs) {  // участки, где тот же фон идёт подряд: индексы вторых и последующих (положительные) и предыдущих (−i−1)
@@ -5318,7 +5322,7 @@ function snAtmRender() {
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(atBase(x.kind))}</select>`
       + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div>`
       + chips
-      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><span class="vr"><b data-atvv="${i}">${atVolText(volv)}</b>${lockBtn('data-atlk', i, !!x.lock)}</span></span><span style="flex:1"></span>`
+      + (x.kind ? `<div class="atfoot"><span class="svol${x.lock ? ' locked' : ''}"><input type="range" min="-45" max="-10" step="0.1" value="${(-atDbRaw(volv)).toFixed(1)}"${x.lock ? ' disabled' : ''} data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><span class="vr"><b data-atvv="${i}">${atVolText(volv)}</b>${lockBtn('data-atlk', i, !!x.lock)}</span></span><span style="flex:1"></span>`
         + `<span class="acts"><button type="button" class="scn" data-snas="${i}" data-scn="a${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('a' + x.id)}</button>`
         + `<button type="button" class="scn" data-atmx="${i}" data-scn="y${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('y' + x.id)}</button>`
         + `<button type="button" class="snround" data-atopen="${i}" title="${pt('Открыть фон: послушать целиком и выбрать часть', 'Open')}" aria-label="${pt('Открыть', 'Open')}">⚙</button>`
@@ -5327,7 +5331,7 @@ function snAtmRender() {
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
-  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = atVolText(a.vol); $('sn_a_back').textContent = '↶ ' + pt('вернуть как было', 'undo');
+  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = (-atDbRaw(a.vol)).toFixed(1); $('sn_a_vv').textContent = atVolText(a.vol); $('sn_a_back').textContent = '↶ ' + pt('вернуть как было', 'undo');
   $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${Math.round(atDb(v))}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
@@ -5339,7 +5343,7 @@ function snAtmRender() {
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
-  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = +r.value; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); }; r.onchange = () => snAtmRender(); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = atDbToVol(-r.value); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); }; });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
   L.querySelectorAll('[data-atlk]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atlk]; snSnap(); sg.lock = !sg.lock; if (sg.lock && sg.vol == null) sg.vol = a.vol; snAtmRender(); });
   L.querySelectorAll('[data-atopen]').forEach(b => b.onclick = () => atOpen(+b.dataset.atopen));
@@ -5382,7 +5386,7 @@ function snAtmAdd() {
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
   $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
   $('sn_a_vol').onpointerdown = snSnapOnce; $('sn_a_vol').onkeydown = snSnapOnce;
-  $('sn_a_vol').oninput = () => { atApplyAll(+$('sn_a_vol').value); $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); snUndoBtn(); };
+  $('sn_a_vol').oninput = () => { atApplyAll(atDbToVol(-$('sn_a_vol').value)); $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); snUndoBtn(); };
   $('sn_a_back').onclick = snUndo;
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
@@ -5682,9 +5686,10 @@ function mxRender() {
   $('mx_segs').innerHTML = W.segs.map((s, i) => mxCard(s, i, total)).join('');
   { const miss = W.segs.filter(s => s.on !== false && s.mood && (!s.track || mxIsV(s.track))).length, a = $('mx_mkall');
     a.style.display = MXKEY && (miss || MXBLKBUSY) ? '' : 'none'; a.style.opacity = MXBLKBUSY ? '.6' : '';
-    a.textContent = MXBLKBUSY ? pt(`Делаю музыку ${MXBLKBUSY.i} из ${MXBLKBUSY.n}…`, `Making ${MXBLKBUSY.i}/${MXBLKBUSY.n}…`) : pt(`Сделать под все недостающие (${miss})`, `Make for all missing (${miss})`);
-    a.onclick = () => mxMakeBlocks(true); }
-  $('mx_addseg').textContent = pt('+ Добавить блок', '+ Add a block'); $('mx_bt').textContent = pt('Блоки сценария', 'Script blocks'); $('mx_bn').textContent = W.segs.length ? pt(`блоков: ${W.segs.length}; нажатие на блок на дорожке выбирает его здесь${Object.keys(MXCONF).length ? ' · мест для проверки: ' + Object.keys(MXCONF).length : ''}`, `${W.segs.length} blocks`) : pt('пока нет: нажмите «Подобрать» или «+ Добавить блок»', 'none yet'); mxMoodsRender();
+    a.textContent = MXBLKBUSY ? pt(`Делаю музыку ${MXBLKBUSY.i} из ${MXBLKBUSY.n}…`, `Making ${MXBLKBUSY.i}/${MXBLKBUSY.n}…`) : pt(`Сделать под ВСЕ остальные блоки (${miss})`, `Make for ALL remaining blocks (${miss})`);
+    a.title = pt('Кнопка «Подобрать» делает отдельные треки только для главных блоков (до 6). Эта ссылка делает их для всех остальных.', 'Makes own tracks for every remaining block');
+    a.onclick = () => { if (confirm(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4))} мин.`, `Make ${miss} tracks?`))) mxMakeBlocks(true); }; }
+  $('mx_addseg').textContent = pt('+ Добавить блок', '+ Add a block'); $('mx_bt').textContent = pt('Блоки сценария', 'Script blocks'); $('mx_bn').textContent = W.segs.length ? pt(`блоков: ${W.segs.length} (отдельный трек под блок: ${W.segs.filter(s => mxIsB(s.track)).length}); нажатие на блок на дорожке выбирает его здесь${Object.keys(MXCONF).length ? ' · мест для проверки: ' + Object.keys(MXCONF).length : ''}`, `${W.segs.length} blocks`) : pt('пока нет: нажмите «Подобрать» или «+ Добавить блок»', 'none yet'); mxMoodsRender();
   $('mx_rel').value = W.rel; $('mx_rel_v').textContent = `${W.rel} ${pt('дБ', 'dB')}`; $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = `${W.duck_db} ${pt('дБ', 'dB')}`;
   $('mx_dkrow').style.display = W.duck ? '' : 'none';
   { const am = W.atm || 'off'; $('mx_l_atm').textContent = pt('Атмосфера под музыкой', 'Ambience under music');
@@ -5719,6 +5724,7 @@ function mxOpenTrack(i) {
     hint: pt('Нажмите на волну, чтобы слушать с любого места. Границы можно подвинуть: на этом блоке будет играть только выбранная часть трека (не короче 5 секунд), по кругу. «Заменить» выбирает другой трек.', 'Click the wave to listen; drag edges to choose the part of the track.'),
     onOk: tr => { mxSnap(); s.trim = tr; mxRender(); }, onSwap: () => mxChange(i)});
 }
+function mxGainDone(i) { mxRender(); const r = document.querySelector(`.mxgain input[data-gi="${i}"]`); if (r) r.focus(); }
 function mxGain(i, v) { MXW.segs[i].gain = Math.round(+v * 10) / 10; const t = document.getElementById('mxgv' + i); if (t) t.textContent = mxGainText(MXW.segs[i].gain); }
 const mxGainText = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g || 0).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
 function mxDuck(i, d) { mxSnap(); const s = MXW.segs[i]; s.gain = Math.max(-36, Math.min(12, Math.round(((s.gain || 0) + d) * 10) / 10)); mxRender(); }
@@ -5772,7 +5778,7 @@ function mxCard(s, i, total) {
     + (s.from_text ? `<div class="qt">«${esc(s.from_text)}»</div>` : '')
     + (s.prev ? `<div class="cwarn ok"><span>${pt('Трек заменён. Было: ', 'Replaced. Was: ')}<b>${esc(mxName(s.prev))}</b></span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxClipAny('${esc(s.prev)}', this)">▶ ${pt('Послушать старый', 'Play old')}</button><button type="button" class="scn plain" onclick="event.stopPropagation(); mxSwapPrev(${i})">${pt('Вернуть старый', 'Restore old')}</button></div>` : '')
     + (MXCONF[i] ? `<div class="cwarn"><span>⚠ ${pt('Проверить: поверх музыки идёт ', 'Check: over this music plays ')}${esc(MXCONF[i].join(', '))}. ${pt('Может навалиться на голос.', 'May overpower the voice.')}</span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxDuck(${i}, -3)">${pt('Убавить музыку на 3 дБ тут', 'Lower music 3 dB here')}</button></div>` : '')
-    + `<div class="mxgain"><span class="gl">${pt('Громкость блока', 'Block volume')}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" oninput="mxGain(${i}, this.value)" onchange="mxRender()" onclick="event.stopPropagation()"><b id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Обычно', 'Normal', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button" onclick="event.stopPropagation(); mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
+    + `<div class="mxgain"><span class="gl">${pt('Громкость блока', 'Block volume')}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" data-gi="${i}" oninput="mxGain(${i}, this.value)" onchange="mxGainDone(${i})" onclick="event.stopPropagation()"><b id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Обычно', 'Normal', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button" onclick="event.stopPropagation(); mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
     + `<div class="tr"><button type="button" class="snround" aria-label="${pt('Прослушать', 'Play')}" onclick="event.stopPropagation(); mxPlaySeg(${i}, this)">▶</button>`
     + `<span class="nm"><b>${esc(B ? pt('Под этот блок', 'For this block') : V ? pt('Сделает Voicer', 'Voicer makes it') : mxName(s.track))}</b><span>${B ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '»' + (s.dur ? ' · ' + Math.round(s.dur) + ' с' : ''), 'music')) : V ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '», по кругу', 'music, looped')) : t ? esc(pt('ваш трек', 'your track') + (t.dur ? ' · ' + mxFmt(t.dur) : '')) : ''}</span></span>`
     + `<span class="wv">${swBars(B && MXLIB_BLK[s.track] && MXLIB_BLK[s.track].wave.length ? MXLIB_BLK[s.track].wave : mxWaveOf(s.track), 24, col)}</span>${badge}${same ? `<span class="swbadge warn">${pt('как у соседнего', 'same as neighbour')}</span>` : ''}</div>`
