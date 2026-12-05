@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p158"
+VERSION = "1.7.1-p159"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3394,7 +3394,7 @@ class Api:
                     break
                 if ws <= 0 and ws + ln >= total - 0.5:
                     break
-        except Exception:
+        except (Exception, SystemExit):  # нет ключа распознавания (SystemExit) или сервис не ответил — остаётся оценка по доле текста
             res = None
         cache[key] = res
         return res

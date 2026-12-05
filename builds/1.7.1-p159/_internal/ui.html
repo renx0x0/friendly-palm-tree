@@ -4974,7 +4974,8 @@ async function snPlay(id, cue, btn) {
   const r = await pywebview.api.sound_preview(id, cue || {});
   if (btn) btn.classList.remove('busy');
   if (!r || !r.ok) { toast(esc((r && r.error) || pt('Не получилось проиграть', 'Could not play')), 5000); return null; }
-  SNAUD = new Audio(r.uri); SNAUD.volume = Math.max(0.1, Math.min(1, (cue && cue.vol != null ? cue.vol : 60) / 100 * 0.9 + 0.1));
+  SNAUD = new Audio(r.uri); { const vv = cue && cue.vol != null ? +cue.vol : 55, db = x => x <= 0 ? -90 : -36 + x * 0.36;  // те же децибелы, что в ролике: 55 → середина, −7 дБ на каждые −20 пунктов
+    SNAUD.volume = vv <= 0 ? 0 : Math.min(1, 0.5 * Math.pow(10, (db(vv) - db(55)) / 20)); }
   return audPlay(SNAUD, btn);
 }
 async function snPlayAll() {
