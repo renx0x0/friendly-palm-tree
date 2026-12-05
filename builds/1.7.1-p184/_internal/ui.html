@@ -1464,6 +1464,85 @@
   .qdfoot { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .qdfoot button { height:38px; padding:0 16px !important; letter-spacing:0 !important; text-transform:none !important; font-size:14px !important; }
   .qdchips { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px; } .qdchips span { padding:4px 10px; border-radius:12px; background:var(--bg3); font-size:13px; }
   .qdwhy { padding:12px 16px; border:1px solid #7a3a3a; border-radius:12px; color:var(--ink); font-size:13px; line-height:1.5; }
+
+  /* p184: одна семья карточек — звуки (янтарный), атмосфера (голубой), музыка (фиолетовый) */
+  .sec-snd { --sec:#e0a050; } .sec-atm { --sec:#4fa3e0; } #music_dlg { --sec:#9b87f5; }
+  #sn_dlg .sncard.sec-snd, #sn_dlg .sncard.sec-atm { border-radius:18px; background:linear-gradient(180deg, color-mix(in srgb, var(--sec) 7%, transparent), transparent 140px), var(--bg2); }
+  #sn_dlg .sncard.sec-snd > .snhd b#sn_title2, #sn_dlg .sncard.sec-atm > .snhd b { color:var(--sec); }
+  #sn_dlg .sticon { background:color-mix(in srgb, var(--sec) 22%, transparent) !important; border:1px solid color-mix(in srgb, var(--sec) 50%, transparent); } #sn_dlg .sticon svg { stroke:var(--sec); }
+  #sn_dlg .atc, #music_dlg .mxcd { border-radius:18px; border:1px solid color-mix(in srgb, var(--ink) 9%, transparent); background:radial-gradient(110% 70% at 0% 0%, color-mix(in srgb, var(--sec) 13%, transparent) 0%, transparent 52%), var(--bg2); box-shadow:0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.035); }
+  #sn_dlg .atc:nth-child(even), #music_dlg .mxcd:nth-child(even) { background:radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--sec) 13%, transparent) 0%, transparent 52%), var(--bg2); }
+  #music_dlg .mxcd { background:radial-gradient(110% 70% at 0% 100%, color-mix(in srgb, var(--sec) 13%, transparent) 0%, transparent 52%), var(--bg2); }
+  #music_dlg .mxcd.sel { border-color:color-mix(in srgb, var(--sec) 70%, transparent); }
+  #sn_dlg .atc .rail, #music_dlg .mxcd .rail { display:none; }
+  #sn_dlg .atc .bd, #music_dlg .mxcd .bd { padding:15px 16px; gap:12px; }
+  #sn_dlg .atc .gi { width:38px; height:38px; border-radius:12px; background:color-mix(in srgb, var(--sec) 16%, transparent) !important; border:1px solid color-mix(in srgb, var(--sec) 45%, transparent); }
+  #sn_dlg .atc .gi svg { stroke:var(--sec); }
+  #sn_dlg .atc .pl b { font-size:14.5px; } #sn_dlg .atc .pl small { color:var(--ink2); }
+  #sn_dlg .atc .pl .kb { font-weight:600; }
+  #sn_dlg .atc .tr, #music_dlg .mxcd .tr:not([style]) { padding:10px 12px; border-radius:13px; background:color-mix(in srgb, var(--bg) 82%, black); border:1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+  #sn_dlg .atc.need .tr { border:1.5px dashed color-mix(in srgb, var(--sec) 45%, transparent); background:color-mix(in srgb, var(--sec) 6%, transparent); }
+  #sn_dlg .atc .tr > .snround, #music_dlg .mxcd .tr > .snround:first-child { width:40px; height:40px; border:0; background:var(--sec); color:#0f1218; font-size:13px; box-shadow:0 0 0 5px color-mix(in srgb, var(--sec) 16%, transparent); }
+  #sn_dlg .sec-atm .atc .tr > .snround { border-radius:12px; }
+  #sn_dlg .atc .tr > .snround.playing, #music_dlg .mxcd .tr > .snround.playing { background:#fff; color:#0f1218; }
+  #sn_dlg .atc select.atpill { border-color:color-mix(in srgb, var(--sec) 60%, transparent) !important; background:color-mix(in srgb, var(--sec) 12%, var(--bg2)) !important; border-radius:10px; }
+  /* громкость в одну строку: подпись, ползунок, − +, число, замок; ниже пресеты и кнопки */
+  #sn_dlg .atc .atfoot { display:grid; grid-template-columns:auto minmax(90px, 1fr) auto auto; grid-template-areas:"vl rng pm vr" "pre pre act act"; align-items:center; gap:10px 10px; }
+  #sn_dlg .atc .atfoot .svol { display:contents; }
+  #sn_dlg .atc .atfoot .svol .vl { grid-area:vl; font-size:12px; color:var(--ink2); white-space:nowrap; }
+  #sn_dlg .atc .atfoot .svol input[type=range] { grid-area:rng; width:100%; max-width:none; min-width:0; accent-color:var(--sec); }
+  #sn_dlg .atc .atfoot .svol .pmg { grid-area:pm; justify-self:start; } #sn_dlg .atc .atfoot .svol .svp { justify-self:start; }
+  #sn_dlg .sec-atm #sn_a_pre button.on { background:var(--sec) !important; border-color:var(--sec) !important; color:#0f1218 !important; }
+  #sn_dlg .atc .atfoot .svol .vr { grid-area:vr; justify-content:flex-end; }
+  #sn_dlg .atc .atfoot .svol .svp { grid-area:pre; margin:0; justify-content:flex-start; }
+  #sn_dlg .atc .atfoot .acts { grid-area:act; justify-self:end; margin:0; }
+  #sn_dlg .atc .atfoot .svol .vr b, #music_dlg .mxgain b.dbv, .mxv.dbv, #sn_vbar b.dbv { padding:3px 9px; border-radius:9px; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--ink); font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; cursor:text; width:auto; min-width:0 !important; }
+  .dbv:hover { outline:1px solid color-mix(in srgb, var(--sec, var(--acc)) 60%, transparent); }
+  .dbv input.dbin { width:64px; height:22px; padding:0 6px; border-radius:6px; border:1px solid var(--sec, var(--acc)); background:var(--bg); color:var(--ink); font:inherit; font-size:12px; text-align:center; }
+  .svol.locked .dbv, .mxgain.locked .dbv { cursor:not-allowed; }
+  /* пресеты сегментом */
+  #sn_dlg .atc .svp, #music_dlg .mxgain .gp { display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:color-mix(in srgb, var(--bg) 75%, black); }
+  #sn_dlg .atc .svp button, #music_dlg .mxgain .gp button { height:24px; padding:0 9px; border:0 !important; border-radius:7px; background:transparent; color:var(--ink2); font-size:11.5px; }
+  #sn_dlg .atc .svp button.on, #music_dlg .mxgain .gp button.on { background:var(--sec) !important; color:#0f1218 !important; font-weight:700; }
+  #sn_dlg .atc .svp button:disabled, #music_dlg .mxgain .gp button:disabled { opacity:.4; }
+  /* кнопки − + */
+  .pmg { display:inline-flex; gap:2px; padding:2px; border-radius:9px; background:color-mix(in srgb, var(--bg) 70%, black); flex:none; }
+  .pmb { width:26px; height:26px; padding:0 !important; border-radius:7px; border:1px solid color-mix(in srgb, var(--ink) 10%, transparent); background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--ink); font-size:15px; font-weight:700; line-height:1; display:grid; place-items:center; cursor:pointer; user-select:none; touch-action:none; }
+  .pmb:hover:not(:disabled) { border-color:var(--sec, var(--acc)); } .pmb:active:not(:disabled) { background:color-mix(in srgb, var(--sec, var(--acc)) 30%, transparent); }
+  .pmb:disabled { opacity:.35; cursor:not-allowed; }
+  /* замок: открыт — серый, закрыт — жёлтый */
+  .lockb { width:28px !important; height:28px !important; border-radius:9px !important; border:1px solid color-mix(in srgb, var(--ink) 9%, transparent) !important; background:color-mix(in srgb, var(--ink) 5%, transparent) !important; color:#8a909c !important; }
+  .lockb.on { border-color:rgba(240,198,116,.55) !important; background:rgba(240,198,116,.14) !important; color:#f0c674 !important; }
+  .lockb svg { width:15px; height:15px; }
+  /* кнопки внизу карточек: «в сцене» главная, «Итог» вторая */
+  #sn_dlg .atc .acts .scn, #music_dlg .mxcd .scn { height:34px !important; padding:0 13px !important; border-radius:11px !important; font-size:12.5px !important; font-weight:600; }
+  #sn_dlg .atc .acts .scn[data-snsc], #sn_dlg .atc .acts .scn[data-snas], #music_dlg .mxcd .scn[data-scn^="m"] { background:var(--acc) !important; border-color:var(--acc) !important; color:var(--onacc) !important; }
+  #sn_dlg .atc .acts .scn[data-snmx], #sn_dlg .atc .acts .scn[data-atmx], #music_dlg .mxcd .scn[data-scn^="z"] { background:color-mix(in srgb, var(--acc) 15%, transparent) !important; border-color:transparent !important; }
+  #sn_dlg .atc .acts .snround { width:34px; height:34px; border-radius:11px; background:color-mix(in srgb, var(--ink) 5%, transparent); border-color:transparent; }
+  /* музыка: блок */
+  #music_dlg .mxcd .no { width:30px; height:30px; font-size:13px; font-weight:800; }
+  #music_dlg .mxcd select.mood { border-radius:10px !important; }
+  #music_dlg .mxgain { display:grid; grid-template-columns:auto minmax(90px, 1fr) auto auto auto; grid-template-areas:"gl rng pm v lk" "gp gp gp gp gp"; align-items:center; gap:10px; }
+  #music_dlg .mxgain .gl { grid-area:gl; } #music_dlg .mxgain input[type=range] { grid-area:rng; width:100%; min-width:0; accent-color:var(--sec); } #music_dlg .mxgain .pmg { grid-area:pm; } #music_dlg .mxgain b.dbv { grid-area:v; text-align:center; } #music_dlg .mxgain .lockb { grid-area:lk; } #music_dlg .mxgain .gp { grid-area:gp; justify-self:start; }
+  #music_dlg .mxgain.locked input[type=range], #music_dlg .mxgain.locked b.dbv, #music_dlg .mxgain.locked .gp { opacity:.4; filter:grayscale(1); }
+  #music_dlg .mxcard.sec-mus { border-radius:18px; background:linear-gradient(180deg, color-mix(in srgb, var(--sec) 8%, transparent), transparent 120px), var(--bg2); }
+  #music_dlg .mxcard.sec-mus #mx_vol_t { color:var(--sec); letter-spacing:.06em; text-transform:uppercase; font-size:12.5px; }
+  #music_dlg .mxcard .mxrow input[type=range], #sn_dlg .sec-atm .mxrow input[type=range], #sn_vbar input[type=range] { accent-color:var(--sec); }
+  #sn_vbar { align-items:center; } #sn_vbar input[type=range] { flex:1; min-width:120px; max-width:420px; } #sn_vbar .vl { width:auto !important; white-space:nowrap; }
+  /* свой выпадающий список */
+  .kgdd { position:fixed; z-index:9999; border-radius:14px; background:var(--bg3, var(--bg2)); border:1px solid color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:0 18px 50px rgba(0,0,0,.55); padding:6px; overflow:auto; display:flex; flex-direction:column; gap:2px; font-size:13px; color:var(--ink); }
+  .kgdd .kgsr { display:flex; align-items:center; gap:8px; padding:0 10px; height:34px; margin-bottom:4px; border-radius:10px; background:color-mix(in srgb, var(--bg) 70%, black); border:1px solid color-mix(in srgb, var(--sec) 50%, transparent); color:var(--ink2); position:sticky; top:0; z-index:1; }
+  .kgdd .kgsr input { flex:1; height:30px; border:0 !important; outline:0; background:transparent !important; color:var(--ink); font:inherit; padding:0 !important; box-shadow:none !important; }
+  .kgdd .kgh { font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); padding:8px 10px 3px; opacity:.8; }
+  .kgdd .kgo { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:10px; cursor:pointer; }
+  .kgdd .kgo:hover, .kgdd .kgo.act { background:color-mix(in srgb, var(--ink) 7%, transparent); }
+  .kgdd .kgo.on { background:color-mix(in srgb, var(--sec) 20%, transparent); } .kgdd .kgo.on b { font-weight:700; }
+  .kgdd .kgo.dis { opacity:.45; cursor:default; }
+  .kgdd .kgt { flex:1; min-width:0; } .kgdd .kgt b { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kgdd .kgt small { display:block; font-size:11.5px; color:var(--ink2); margin-top:1px; }
+  .kgdd .kgck { color:var(--sec); font-weight:700; } .kgdd .kgn { font-size:11.5px; color:var(--ink2); white-space:nowrap; }
+  .kgdd .kgdot { width:11px; height:11px; border-radius:50%; flex:none; }
+  .kgdd .kgpl { width:26px; height:26px; flex:none; padding:0 !important; border-radius:8px; border:0; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--ink); font-size:10px; display:grid; place-items:center; cursor:pointer; }
+  .kgdd .kgo.on .kgpl, .kgdd .kgpl.playing { background:var(--sec); color:#0f1218; } .kgdd .kgpl.busy { opacity:.5; }
 </style>
 </head>
 <body>
@@ -1611,7 +1690,7 @@
 <div id="sn_dlg"><div class="box">
   <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="sn_title"></div><div class="mxh2" id="sn_sub"></div></div><button class="jdx" onclick="snCloseAsk()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="clbody"><div class="cwarn" id="sn_offwarn" style="display:none"></div>
-    <div class="sncard main">
+    <div class="sncard main sec-snd">
       <div class="snhd"><span class="sticon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4M8 18V6M12 21V3M16 18V6M20 14v-4"/></svg></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><b id="sn_t1" style="font-size:15px"></b></div><small id="sn_d1"></small></div><button type="button" class="primary snbtn" id="sn_find"></button></div>
       <div class="stsum"><div class="atsum"><span id="sn_chips" style="display:contents"></span><span style="flex:1"></span><button type="button" class="swb" id="sn_makemiss" style="display:none"></button><button type="button" class="swb swp" id="sn_playall"></button></div>
         <div class="swrow"><span class="swlab2" style="width:104px;flex:none">Сколько звуков</span><div class="mxmodes" id="sn_dens"></div><span class="swlab2" id="sn_densh" style="font-size:12.5px"></span></div></div>
@@ -1625,7 +1704,7 @@
       <div class="snadd" id="sn_addrow" style="display:none"><input type="text" id="sn_new" placeholder="фраза из озвучки, на которой прозвучит звук" spellcheck="false"><input type="text" id="sn_newru" placeholder="что за звук, по-русски" spellcheck="false"><button type="button" class="primary snbtn" id="sn_add_ok">+</button></div>
       <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_addbtn"></button><button type="button" class="ghost snbtn" id="sn_libbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_hint"></span></div>
     </div>
-    <div class="sncard">
+    <div class="sncard sec-atm">
       <div class="snhd"><button type="button" class="mxsw" id="sn_a_on" role="switch" aria-label="Атмосфера"><i></i></button><div style="flex:1;min-width:0"><b id="sn_t3"></b><small id="sn_d3"></small></div><button type="button" class="ghost snbtn" id="sn_a_find"></button></div>
       <div id="sn_a_body" style="display:none;flex-direction:column;gap:10px">
         <div class="atsum" id="sn_a_sum"></div>
@@ -1635,7 +1714,7 @@
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
-        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="-40" max="-10" step="0.1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span><a class="lk" id="sn_a_back" style="font-size:12px;margin-left:10px;white-space:nowrap"></a></div>
+        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="-40" max="-10" step="0.1" id="sn_a_vol" data-neg="1"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><span class="mxv dbv" id="sn_a_vv" style="width:auto;min-width:140px"></span><a class="lk" id="sn_a_back" style="font-size:12px;margin-left:10px;white-space:nowrap"></a></div>
         <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
@@ -1718,10 +1797,10 @@
     <div class="mxsegs" id="mx_segs"></div>
     <button class="ghost mxadd" id="mx_addseg" onclick="mxAddSeg()"></button>
     <div class="mxmoodsc" id="mx_moods"></div>
-    <div class="mxcard">
+    <div class="mxcard sec-mus">
       <div class="mxrow"><b id="mx_vol_t">Громкость</b><label class="mxck"><input type="checkbox" id="mx_duck" onchange="MXW.duck = this.checked; mxRender()"><span id="mx_l_duck"></span></label></div>
-      <div class="mxrow"><span class="mxl2" id="mx_l_rel"></span><input type="range" id="mx_rel" min="-30" max="-6" step="1" oninput="MXW.rel = +this.value; $('mx_rel_v').textContent = this.value + ' ' + pt('дБ', 'dB'); mxRender()"><b id="mx_rel_v" class="mxv"></b></div>
-      <div class="mxrow" id="mx_dkrow"><span class="mxl2" id="mx_l_dk"></span><input type="range" id="mx_dk" min="3" max="10" step="1" oninput="MXW.duck_db = +this.value; $('mx_dk_v').textContent = this.value + ' ' + pt('дБ', 'dB'); mxRender()"><b id="mx_dk_v" class="mxv"></b></div>
+      <div class="mxrow"><span class="mxl2" id="mx_l_rel"></span><input type="range" id="mx_rel" min="-30" max="-6" step="0.1" oninput="MXW.rel = Math.round(this.value * 10) / 10; $('mx_rel_v').textContent = mxGainText(MXW.rel); mxRender()"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><b id="mx_rel_v" class="mxv dbv"></b></div>
+      <div class="mxrow" id="mx_dkrow"><span class="mxl2" id="mx_l_dk"></span><input type="range" id="mx_dk" min="3" max="10" step="0.1" oninput="MXW.duck_db = Math.round(this.value * 10) / 10; $('mx_dk_v').textContent = MXW.duck_db.toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB'); mxRender()"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><b id="mx_dk_v" class="mxv dbv"></b></div>
       <div class="mxlv"><div><span>Голос</span><div class="mxlb"><i style="width:85%;background:#7fd6a8"></i></div></div><div><span>Музыка</span><div class="mxlb"><i id="mx_bar_m" style="background:#6ea8ff"></i></div></div></div>
       <div class="mxrow" id="mx_atmrow" style="flex-wrap:wrap;gap:8px"><span class="mxl2" id="mx_l_atm" style="min-width:150px"></span><div class="mxmodes" id="mx_atm"></div></div>
       <div class="mxnote" id="mx_atmn"></div>
@@ -5031,7 +5110,7 @@ const snPreVol = (c, d) => Math.max(0, Math.min(100, Math.round((snSmartVol(c) +
 let SNUNDO = [];
 function snSnap() { try { SNUNDO.push(JSON.stringify(SNW)); if (SNUNDO.length > 20) SNUNDO.shift(); } catch (e) {} snUndoBtn(); }
 function snUndoBtn() { const b = $('sn_undo'); if (!b) return; const rc = $('sn_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.title = pt('Вернуть громкости звуков и фона к рекомендуемым (закреплённые не трогаются)', ''); } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !SNUNDO.length; b.title = pt('вернуть настройки до последнего массового действия', 'undo the last bulk action'); $('sn_reset').textContent = pt('Вернуть как при открытии', 'Reset to opening state'); }
-function snUndo() { if (!SNUNDO.length) return; SNW = JSON.parse(SNUNDO.pop()); snRenderAll(); snUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
+function snUndo() { if (!SNUNDO.length) return; SNW = JSON.parse(SNUNDO.pop()); SNALL = 0; snRenderAll(); snUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
 function snResetAll() { if (!SNBASE || JSON.stringify(SNW) === SNBASE) { toast(pt('Всё и так как при открытии.', 'Nothing changed.'), 2500); return; } snSnap(); SNW = JSON.parse(SNBASE); snRenderAll(); toast(pt('Возвращено как при открытии. Можно отменить кнопкой «Отменить».', 'Reset.'), 4000); }
 let SNOPT = false, SNMAKING = null, SNQUICK = '';
 const snEt = c => (c.kind && c.kind !== 'auto' ? c.kind : c.etype) || 'single';
@@ -5042,14 +5121,14 @@ function snCardHtml(c, i) {
   const q = snQuote(c).replace('class="sntrig"', 'class="tg"'), wv = SNWV[c.sound] || [];
   return `<div class="atc${c.on ? '' : ' off'}${need ? ' need' : ''}" data-snc="${esc(c.id)}"><div class="rail" style="background:${T[2]}"></div><div class="bd"><div class="r1">`
     + `<span class="gi" style="background:${T[2]}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f1218" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${T[4]}</svg></span>`
-    + `<div class="pl"><b>${esc(c.ru || pt('Звук', 'Sound'))}</b><small> · ${snTime(c)}</small><span class="kb">${kind}</span><div class="qt">«${q}»</div></div>`
+    + `<div class="pl"><b>${esc(c.ru || pt('Звук', 'Sound'))}</b><small> · ${snTime(c)}</small><span class="kb" style="color:${T[2]};background:${T[2]}24">${kind}</span><div class="qt">«${q}»</div></div>`
     + `<button type="button" class="mxsw${c.on ? ' on' : ''}" style="margin:0" role="switch" aria-label="${pt('Ставить этот звук', 'Use this sound')}" data-snon="${i}"><i></i></button>`
     + `<button type="button" class="jdx" style="width:28px;height:28px" aria-label="${pt('Настроить', 'Edit')}" data-snset="${i}">⚙</button></div>`
     + `<div class="tr">${need ? '' : `<button type="button" class="snround" data-snpl="${i}" aria-label="${pt('Прослушать', 'Play')}">▶</button>`}`
     + `<div class="nm"><b${need ? ' style="color:#f0c674"' : ''}>${need ? pt('Звука пока нет', 'No sound yet') : esc(snName(c))}</b><span>${badge}</span></div>`
     + (need ? `<span style="flex:1"></span><button type="button" class="primary snbtn" data-snmk="${i}"${SNQUICK ? ' disabled' : ''}>${SNQUICK === c.id ? pt('Делаю…', 'Making…') : SLIB.voicer ? pt('Сделать звук', 'Make a sound') : pt('Сделать звук…', 'Make a sound…')}</button></div>`
       : `<span class="wv">${swBars(wv, 20, T[2])}</span></div>`
-      + `<div class="atfoot"><span class="svol${c.lock ? ' locked' : ''}"><input type="range" min="-34" max="0" step="0.1" value="${svDbNum(c.vol).toFixed(1)}"${c.lock ? ' disabled' : ''} data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><span class="vr"><b data-snvv="${i}">${svDbText(c.vol)}</b>${lockBtn('data-snlk', i, !!c.lock)}</span><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${c.lock ? ' disabled' : ''}${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
+      + `<div class="atfoot"><span class="svol${c.lock ? ' locked' : ''}"><span class="vl">${pt('Громкость', 'Volume')}</span><input type="range" min="-34" max="0" step="0.1" value="${svDbNum(c.vol).toFixed(1)}"${c.lock ? ' disabled' : ''} data-snvol="${i}" title="${pt('громкость звука: 0 дБ — самое громкое', 'volume')}"><span class="pmg"><button type="button" class="pmb" data-pm="-1"${c.lock ? ' disabled' : ''} aria-label="${pt('Тише на 0,1 дБ', '−0.1 dB')}">−</button><button type="button" class="pmb" data-pm="1"${c.lock ? ' disabled' : ''} aria-label="${pt('Громче на 0,1 дБ', '+0.1 dB')}">+</button></span><span class="vr"><b class="dbv" data-snvv="${i}">${svDbText(c.vol)}</b>${lockBtn('data-snlk', i, !!c.lock)}</span><span class="svp">${SN_PRE.map(([r, e, d]) => `<button type="button" data-svp="${i}|${d}"${c.lock ? ' disabled' : ''}${Math.abs(c.vol - snPreVol(c, d)) < 1.2 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span><span class="acts"><button type="button" class="snround" data-snre="${i}" title="${pt('другой вариант', 'another version')}">↻</button><button type="button" class="scn" data-snsc="${i}" data-scn="s${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('s' + c.id)}</button><button type="button" class="scn" data-snmx="${i}" data-scn="x${c.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('x' + c.id)}</button></span></div>`)
     + `</div></div></div>`;
 }
 const SN_DENS = [['Минимум', 'Min'], ['Меньше', 'Fewer'], ['Средне', 'Medium'], ['Больше', 'More'], ['Максимум', 'Max']];
@@ -5083,8 +5162,12 @@ function snRenderCues() {
   $('sn_makemiss').onclick = snMakeMissing;
   { const shift = db => { snSnap(); SNW.cues.forEach(c => { if (c.lock) return; c.vol = Math.max(0, Math.min(100, Math.round((c.vol + db / 0.36) * 10) / 10)); }); snRenderCues(); };
     $('sn_vbar').style.display = cues.length ? '' : 'none';
-    $('sn_vbar').innerHTML = `<span class="vl">${pt('Громкость всех', 'All volumes')}</span><button type="button" id="svb_dn">${pt('Тише на 3 дБ', 'Quieter 3 dB')}</button><button type="button" id="svb_up">${pt('Громче на 3 дБ', 'Louder 3 dB')}</button><button type="button" id="svb_sm">${pt('Умные уровни', 'Smart levels')}</button><span class="swlab2" style="font-size:12.5px">${pt('умные: удары громче, толпа и аплодисменты тише; закреплённые 🔒 не меняются', 'smart: hits louder, crowd quieter')}</span>`;
-    $('svb_dn').onclick = () => shift(-3); $('svb_up').onclick = () => shift(3); $('svb_sm').onclick = () => { snSnap(); SNW.cues.forEach(c => { if (!c.lock) c.vol = snSmartVol(c); }); snRenderCues(); }; }
+    $('sn_vbar').innerHTML = `<span class="vl">${pt('Громкость всех звуков', 'All sounds')}</span><input type="range" id="svb_all" min="-12" max="12" step="0.1" value="${SNALL.toFixed(1)}"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><b class="dbv" id="svb_v">${mxGainText(SNALL)}</b><button type="button" id="svb_sm">${pt('Умные уровни', 'Smart levels')}</button><span class="swlab2" style="font-size:12.5px">${pt('умные: удары громче, толпа и аплодисменты тише; закреплённые 🔒 не меняются', 'smart: hits louder, crowd quieter')}</span>`;
+    const ra = $('svb_all'); ra.onpointerdown = snSnapOnce; ra.onkeydown = snSnapOnce;
+    ra.oninput = () => { const nv = Math.round(+ra.value * 10) / 10, d = nv - SNALL; SNALL = nv; $('svb_v').textContent = mxGainText(SNALL); if (!d) return; snSnapOnce();
+      SNW.cues.forEach(c => { if (c.lock || c.vol <= 0) return; c.vol = svDbToVol(Math.max(-34, Math.min(0, svDbNum(c.vol) + d))); });
+      document.querySelectorAll('[data-snvol]').forEach(r => { const c = SNW.cues[+r.dataset.snvol]; if (!c || c.lock) return; r.value = svDbNum(c.vol).toFixed(1); const t = document.querySelector(`[data-snvv="${r.dataset.snvol}"]`); if (t) t.textContent = svDbText(c.vol); }); };
+    ra.onchange = () => snRenderCues(); $('svb_sm').onclick = () => { snSnap(); SNW.cues.forEach(c => { if (!c.lock) c.vol = snSmartVol(c); }); snRenderCues(); }; }
   $('sn_dots').querySelectorAll('[data-sndot]').forEach(dt => dt.onclick = () => { const el = document.querySelector(`[data-snc="${dt.dataset.sndot}"]`); if (el) { if (el.parentNode.id === 'sn_cues_x' && !SNOPT) { SNOPT = true; snRenderCues(); } el.scrollIntoView({block: 'center', behavior: 'smooth'}); } });
   for (const host of [$('sn_cues'), ox]) {
     host.querySelectorAll('[data-snon]').forEach(x => x.onclick = () => { const c = SNW.cues[+x.dataset.snon]; c.on = !c.on; snRenderCues(); });
@@ -5156,7 +5239,7 @@ function snRenderAll() {
   snRenderCues(); snOffWarn();
 }
 async function openSounds() {
-  SNW = snNorm(snClean(SND)); SNMSG = ''; SNUNDO = []; await snLoadLib(); snRenderAll(); snUndoBtn(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW);
+  SNW = snNorm(snClean(SND)); SNMSG = ''; SNUNDO = []; SNALL = 0; await snLoadLib(); snRenderAll(); snUndoBtn(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW);
   if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('sn_dlg').classList.contains('show')) snRenderCues(); } } catch (x) {} }
 }
 let SNBASE = '';
@@ -5203,6 +5286,8 @@ const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
 const atDbRaw = v => Math.max(10, Math.min(40, v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2));  // дБ ниже голоса (предохранитель 10…40)
 const atDb = v => Math.round(Math.max(10, Math.min(40, atDbRaw(v))) * 10) / 10;  // с десятыми; как в ролике: от 10 до 40 дБ ниже голоса
 const atDbToVol = d => Math.max(0, Math.min(100, d <= 28 ? 50 - (d - 20) * 5 : 10 - (d - 28) / 3));  // обратно: ползунок считает в дБ, шаг 0,1 дБ
+const atNumText = v => v <= 0 ? pt('выключен', 'off') : atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
+const AT_PRE = [[7, 'Едва', 'Barely'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']];
 const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
 // --- окно «Фон участка»: послушать весь фон с любого места и выбрать, какую часть брать
 let ATD = null, ATDAU = null, ATDRAF = 0;
@@ -5261,12 +5346,12 @@ function atMusicOver(x, segs) {
 }
 const LOCK_SVG = on => on ? '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
 const lockBtn = (attr, i, on) => `<button type="button" class="lockb${on ? ' on' : ''}" ${attr}="${i}" title="${on ? pt('Закреплена: общие кнопки и ползунок её не меняют. Нажмите, чтобы открепить.', 'Locked') : pt('Закрепить громкость: общие кнопки и ползунок эту карточку менять не будут', 'Lock the volume')}" aria-label="${pt('Закрепить громкость', 'Lock')}">${LOCK_SVG(on)}</button>`;
-let SNSNAPT = 0;
+let SNSNAPT = 0, SNALL = 0;  // SNALL: насколько сдвинута «Громкость всех звуков» с момента открытия окна
 function snSnapOnce() { const t = Date.now(); if (t - SNSNAPT > 1500) snSnap(); SNSNAPT = t; }
 function atApplyAll(v) { const a = SNW.atm; a.vol = v; a.segs.forEach(s => { if (!s.lock) s.vol = null; }); }
 function atSyncCards() {  // общий ползунок двигает и ползунки карточек, у которых нет своей громкости
   const a = SNW.atm, L = $('sn_a_list'); if (!L) return;
-  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.lock) return; r.value = (-atDbRaw(a.vol)).toFixed(1); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.lock) return; r.value = (-atDbRaw(a.vol)).toFixed(1); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atNumText(a.vol); });
 }
 let ATBUSY = null;
 function atRepeats(segs) {  // участки, где тот же фон идёт подряд: индексы вторых и последующих (положительные) и предыдущих (−i−1)
@@ -5331,7 +5416,7 @@ function snAtmRender() {
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(atBase(x.kind))}</select>`
       + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div>`
       + chips
-      + (x.kind ? `<div class="atfoot"><span class="svol${x.lock ? ' locked' : ''}"><input type="range" min="-40" max="-10" step="0.1" value="${(-atDbRaw(volv)).toFixed(1)}"${x.lock ? ' disabled' : ''} data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><span class="vr"><b data-atvv="${i}">${atVolText(volv)}</b>${lockBtn('data-atlk', i, !!x.lock)}</span></span><span style="flex:1"></span>`
+      + (x.kind ? `<div class="atfoot"><span class="svol${x.lock ? ' locked' : ''}"><span class="vl">${pt('Тише голоса на', 'Below voice by')}</span><input type="range" min="-40" max="-10" step="0.1" value="${(-atDbRaw(volv)).toFixed(1)}"${x.lock ? ' disabled' : ''} data-atvol="${i}" data-neg="1" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><span class="pmg"><button type="button" class="pmb" data-pm="-1"${x.lock ? ' disabled' : ''} aria-label="${pt('Тише на 0,1 дБ', '−0.1 dB')}">−</button><button type="button" class="pmb" data-pm="1"${x.lock ? ' disabled' : ''} aria-label="${pt('Громче на 0,1 дБ', '+0.1 dB')}">+</button></span><span class="vr"><b class="dbv" data-atvv="${i}">${atNumText(volv)}</b>${lockBtn('data-atlk', i, !!x.lock)}</span><span class="svp">${AT_PRE.map(([v, r, e]) => `<button type="button" data-atp="${i}|${v}"${x.lock ? ' disabled' : ''}${Math.abs(volv - v) < (v < 20 ? 4 : 10) ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></span>`
         + `<span class="acts"><button type="button" class="scn" data-snas="${i}" data-scn="a${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('a' + x.id)}</button>`
         + `<button type="button" class="scn" data-atmx="${i}" data-scn="y${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('y' + x.id)}</button>`
         + `<button type="button" class="snround" data-atopen="${i}" title="${pt('Открыть фон: послушать целиком и выбрать часть', 'Open')}" aria-label="${pt('Открыть', 'Open')}">⚙</button>`
@@ -5340,7 +5425,7 @@ function snAtmRender() {
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
-  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = (-atDbRaw(a.vol)).toFixed(1); $('sn_a_vv').textContent = atVolText(a.vol); $('sn_a_back').textContent = '↶ ' + pt('вернуть как было', 'undo');
+  $('sn_a_vl').textContent = pt('Тише голоса на', 'Below voice by'); $('sn_a_vol').value = (-atDbRaw(a.vol)).toFixed(1); $('sn_a_vv').textContent = atNumText(a.vol); $('sn_a_back').textContent = '↶ ' + pt('вернуть как было', 'undo');
   $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${Math.round(atDb(v))}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
@@ -5352,7 +5437,8 @@ function snAtmRender() {
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
-  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = atDbToVol(-r.value); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); }; });
+  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = atDbToVol(-r.value); const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atNumText(sg.vol); }; r.onchange = () => snAtmRender(); });
+  L.querySelectorAll('[data-atp]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.atp.split('|'), sg = a.segs[+i]; if (!sg || sg.lock) return; snSnap(); sg.vol = +v; snAtmRender(); });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
   L.querySelectorAll('[data-atlk]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atlk]; snSnap(); sg.lock = !sg.lock; if (sg.lock && sg.vol == null) sg.vol = a.vol; snAtmRender(); });
   L.querySelectorAll('[data-atopen]').forEach(b => b.onclick = () => atOpen(+b.dataset.atopen));
@@ -5395,7 +5481,7 @@ function snAtmAdd() {
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
   $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
   $('sn_a_vol').onpointerdown = snSnapOnce; $('sn_a_vol').onkeydown = snSnapOnce;
-  $('sn_a_vol').oninput = () => { atApplyAll(atDbToVol(-$('sn_a_vol').value)); $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); snUndoBtn(); };
+  $('sn_a_vol').oninput = () => { atApplyAll(atDbToVol(-$('sn_a_vol').value)); $('sn_a_vv').textContent = atNumText(SNW.atm.vol); atSyncCards(); snUndoBtn(); };
   $('sn_a_back').onclick = snUndo;
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
@@ -5614,7 +5700,7 @@ const mxCopy = v => JSON.parse(JSON.stringify(v));
 const MOOD = {calm: ['Спокойно', 'Calm', '#5b8def', '#16233a'], tense: ['Тревожно', 'Tense', '#e0a050', '#2e2314'], sad: ['Грустно', 'Sad', '#a08ae0', '#241f3a'], win: ['Торжественно', 'Triumphant', '#5fcf9a', '#14291f'], act: ['Действие', 'Action', '#e06a6a', '#2f1a1a']};
 let MXUNDO = [], MXBASE = '';
 function mxSnap() { try { MXUNDO.push(JSON.stringify(MXW)); if (MXUNDO.length > 20) MXUNDO.shift(); } catch (e) {} mxUndoBtn(); }
-function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -18; MXW.duck = true; MXW.duck_db = 9; MXW.atm = 'low'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = 0; }); mxRender(); toast(pt('Музыка: на 18 дБ тише голоса, приглушение 9 дБ, громкость блоков 0, фон под музыкой едва слышен. «Отменить» вернёт как было.', 'Recommended levels restored.'), 6000); }; } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
+function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -18; MXW.duck = true; MXW.duck_db = 9; MXW.atm = 'low'; MXW.atm_set = false; MXW.segs.forEach(s => { if (!s.lock) s.gain = 0; }); mxRender(); toast(pt('Музыка: на 18 дБ тише голоса, приглушение 9 дБ, громкость блоков 0 (кроме закреплённых 🔒), фон под музыкой едва слышен. «Отменить» вернёт как было.', 'Recommended levels restored.'), 6000); }; } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
 function mxUndo() { if (!MXUNDO.length) return; MXW = JSON.parse(MXUNDO.pop()); mxRender(); mxUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
 function mxResetAll() { if (!MXBASE || JSON.stringify(MXW) === MXBASE) { toast(pt('Всё и так как при открытии.', 'Nothing changed.'), 2500); return; } mxSnap(); MXW = JSON.parse(MXBASE); mxRender(); toast(pt('Возвращено как при открытии. Можно отменить.', 'Reset.'), 4000); }
 let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fit', MXMODE = 'mine_voicer', MXFINDING = false, MXMSG = '', MXMOODS_OPEN = false;
@@ -5704,14 +5790,14 @@ function mxRender() {
     a.title = pt('Кнопка «Подобрать» делает отдельные треки только для главных блоков (до 6). Эта ссылка делает их для всех остальных.', 'Makes own tracks for every remaining block');
     a.onclick = () => { if (confirm(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4))} мин.`, `Make ${miss} tracks?`))) mxMakeBlocks(true); }; }
   $('mx_addseg').textContent = pt('+ Добавить блок', '+ Add a block'); $('mx_bt').textContent = pt('Блоки сценария', 'Script blocks'); $('mx_bn').textContent = W.segs.length ? pt(`блоков: ${W.segs.length} (отдельный трек под блок: ${W.segs.filter(s => mxIsB(s.track)).length}); нажатие на блок на дорожке выбирает его здесь${Object.keys(MXCONF).length ? ' · мест для проверки: ' + Object.keys(MXCONF).length : ''}`, `${W.segs.length} blocks`) : pt('пока нет: нажмите «Подобрать» или «+ Добавить блок»', 'none yet'); mxMoodsRender();
-  $('mx_rel').value = W.rel; $('mx_rel_v').textContent = `${W.rel} ${pt('дБ', 'dB')}`; $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = `${W.duck_db} ${pt('дБ', 'dB')}`;
+  $('mx_rel').value = W.rel; $('mx_rel_v').textContent = mxGainText(W.rel); $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = (+W.duck_db).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
   $('mx_dkrow').style.display = W.duck ? '' : 'none';
   { const am = mxAtm(W); $('mx_l_atm').textContent = pt('Атмосфера под музыкой', 'Ambience under music');
     $('mx_atm').innerHTML = [['off', 'Выключается', 'Off'], ['low', 'Едва слышна', 'Barely'], ['keep', 'Как есть', 'Unchanged']].map(([k, r, e]) => `<button type="button" class="${am === k ? 'on' : ''}" data-mxatm="${k}">${pt(r, e)}</button>`).join('');
     $('mx_atm').querySelectorAll('[data-mxatm]').forEach(b => b.onclick = () => { mxSnap(); MXW.atm = b.dataset.mxatm; MXW.atm_set = true; mxRender(); });
     $('mx_atmn').textContent = am === 'off' ? pt('Пока играет музыка, фон атмосферы плавно уходит в ноль (2 секунды) и возвращается после блока на прежний уровень.', '') : am === 'low' ? pt('Пока играет музыка, фон атмосферы остаётся едва слышным (на 22 дБ тише) и плавно возвращается после блока.', '') : pt('Фон и музыка звучат вместе; на шумных фонах возможны предупреждения о конфликтах.', ''); }
   $('mx_bar_m').style.width = Math.max(6, Math.min(92, 85 + W.rel * 2.6)) + '%';
-  $('mx_txt').textContent = pt(`Музыка тише голоса на ${-W.rel} дБ${W.duck ? `; пока диктор говорит, она прижимается ещё на ${W.duck_db} дБ, в паузах поднимается обратно` : ''}.`, 'Music level relative to the voice.') + pt(' Тихие и громкие треки программа выравнивает сама; громкость отдельного блока можно подправить ниже.', '');
+  $('mx_txt').textContent = pt(`Музыка тише голоса на ${String(Math.round(-W.rel * 10) / 10).replace('.', ',')} дБ${W.duck ? `; пока диктор говорит, она прижимается ещё на ${String(W.duck_db).replace('.', ',')} дБ, в паузах поднимается обратно` : ''}.`, 'Music level relative to the voice.') + pt(' Тихие и громкие треки программа выравнивает сама; громкость отдельного блока можно подправить ниже.', '');
   $('mx_close_t').textContent = pt('Отмена', 'Cancel'); $('mx_save').textContent = pt('Сохранить', 'Save');
   $('mx_l_rel').textContent = pt('Музыка тише голоса', 'Music below voice'); $('mx_l_duck').textContent = pt('приглушать под голос', 'duck under voice'); $('mx_l_dk').textContent = pt('прижимать на', 'duck by');
   $('mx_l_listen').textContent = pt('Послушать 15 секунд:', 'Listen (15 s):'); $('mx_b_start').textContent = pt('▶ С начала', '▶ From start'); $('mx_b_mid').textContent = pt('▶ С середины', '▶ From the middle'); $('mx_b_at').textContent = '▶';
@@ -5741,7 +5827,8 @@ function mxOpenTrack(i) {
 function mxGainDone(i) { mxRender(); const r = document.querySelector(`.mxgain input[data-gi="${i}"]`); if (r) r.focus(); }
 function mxGain(i, v) { MXW.segs[i].gain = Math.round(+v * 10) / 10; const t = document.getElementById('mxgv' + i); if (t) t.textContent = mxGainText(MXW.segs[i].gain); }
 const mxGainText = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g || 0).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
-function mxDuck(i, d) { mxSnap(); const s = MXW.segs[i]; s.gain = Math.max(-36, Math.min(12, Math.round(((s.gain || 0) + d) * 10) / 10)); mxRender(); }
+function mxLock(i) { mxSnap(); const s = MXW.segs[i]; s.lock = !s.lock; mxRender(); }
+function mxDuck(i, d) { if (MXW.segs[i].lock) { toast(pt('Громкость этого блока закреплена 🔒. Откройте замок, чтобы менять.', 'This block volume is locked.'), 4000); return; } mxSnap(); const s = MXW.segs[i]; s.gain = Math.max(-36, Math.min(12, Math.round(((s.gain || 0) + d) * 10) / 10)); mxRender(); }
 let MXCONF = {};
 const mxIsB = id => String(id || '').startsWith('blk:');
 function mxNeighborSame(i) {  // тот же трек на соседнем блоке: повтор, который слышно
@@ -5792,7 +5879,7 @@ function mxCard(s, i, total) {
     + (s.from_text ? `<div class="qt">«${esc(s.from_text)}»</div>` : '')
     + (s.prev ? `<div class="cwarn ok"><span>${pt('Трек заменён. Было: ', 'Replaced. Was: ')}<b>${esc(mxName(s.prev))}</b></span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxClipAny('${esc(s.prev)}', this)">▶ ${pt('Послушать старый', 'Play old')}</button><button type="button" class="scn plain" onclick="event.stopPropagation(); mxSwapPrev(${i})">${pt('Вернуть старый', 'Restore old')}</button></div>` : '')
     + (MXCONF[i] ? `<div class="cwarn"><span>⚠ ${pt('Проверить: поверх музыки идёт ', 'Check: over this music plays ')}${esc(MXCONF[i].join(', '))}. ${pt('Может навалиться на голос.', 'May overpower the voice.')}</span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxDuck(${i}, -3)">${pt('Убавить музыку на 3 дБ тут', 'Lower music 3 dB here')}</button></div>` : '')
-    + `<div class="mxgain"><span class="gl">${pt('Громкость блока', 'Block volume')}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" data-gi="${i}" oninput="mxGain(${i}, this.value)" onchange="mxGainDone(${i})" onclick="event.stopPropagation()"><b id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Обычно', 'Normal', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button" onclick="event.stopPropagation(); mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
+    + `<div class="mxgain${s.lock ? ' locked' : ''}" onclick="event.stopPropagation()"><span class="gl">${pt('Громкость блока', 'Block volume')}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" data-gi="${i}"${s.lock ? ' disabled' : ''} oninput="mxGain(${i}, this.value)" onchange="mxGainDone(${i})"><span class="pmg"><button type="button" class="pmb" data-pm="-1"${s.lock ? ' disabled' : ''} aria-label="${pt('Тише на 0,1 дБ', '−0.1 dB')}">−</button><button type="button" class="pmb" data-pm="1"${s.lock ? ' disabled' : ''} aria-label="${pt('Громче на 0,1 дБ', '+0.1 dB')}">+</button></span><b class="dbv" id="mxgv${i}">${mxGainText(s.gain || 0)}</b>${lockBtn('data-mxlk', i, !!s.lock).replace('<button ', `<button onclick="mxLock(${i})" `)}<span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Обычно', 'Normal', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button"${s.lock ? ' disabled' : ''} onclick="mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
     + `<div class="tr"><button type="button" class="snround" aria-label="${pt('Прослушать', 'Play')}" onclick="event.stopPropagation(); mxPlaySeg(${i}, this)">▶</button>`
     + `<span class="nm"><b>${esc(B ? pt('Под этот блок', 'For this block') : V ? pt('Сделает Voicer', 'Voicer makes it') : mxName(s.track))}</b><span>${B ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '»' + (s.dur ? ' · ' + Math.round(s.dur) + ' с' : ''), 'music')) : V ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '», по кругу', 'music, looped')) : t ? esc(pt('ваш трек', 'your track') + (t.dur ? ' · ' + mxFmt(t.dur) : '')) : ''}</span></span>`
     + `<span class="wv">${swBars(B && MXLIB_BLK[s.track] && MXLIB_BLK[s.track].wave.length ? MXLIB_BLK[s.track].wave : mxWaveOf(s.track), 24, col)}</span>${badge}${same ? `<span class="swbadge warn">${pt('как у соседнего', 'same as neighbour')}</span>` : ''}</div>`
@@ -5887,7 +5974,7 @@ async function mxClipAny(id, btn) {  // послушать любой трек �
   if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000);
 }
 function mxSwapPrev(i) { const s = MXW.segs[i]; if (!s.prev) return; mxSnap(); const t = s.track; s.track = s.prev; s.prev = t; s.trim = null; delete MXHEARD[i]; mxRender(); }
-function mxSpecOf(w) { return {on: true, segs: w.segs.map(s => ({track: s.track, a: s.a, b: s.b, loop: s.loop !== false, mood: s.mood || '', on: s.on !== false, gain: s.gain || 0, trim: s.trim || null})), rel: w.rel, duck: !!w.duck, duck_db: w.duck_db, atm: mxAtm(w), atm_set: !!w.atm_set}; }
+function mxSpecOf(w) { return {on: true, segs: w.segs.map(s => ({track: s.track, a: s.a, b: s.b, loop: s.loop !== false, mood: s.mood || '', on: s.on !== false, gain: s.gain || 0, trim: s.trim || null, lock: !!s.lock})), rel: w.rel, duck: !!w.duck, duck_db: w.duck_db, atm: mxAtm(w), atm_set: !!w.atm_set}; }
 function mxSave() {
   if (MXW.on && !MXW.segs.length) { toast(pt('Добавьте хотя бы один участок или выключите музыку.', 'Add a part or turn the music off.'), 4000); return; }
   MXW.segs.sort((a, b) => a.a - b.a);
@@ -6500,6 +6587,113 @@ $('asm_stop').onclick = async () => {
   const r = await pywebview.api.assembly_cancel(); if (!r.ok) toast(esc(r.error || ''), 6000);
 };
 window.addEventListener('pywebviewready', () => setTimeout(() => { ASM.seen = Date.now() / 1000; asmPoll(); }, 1500));
+
+/* p184: кнопки − + у громкости, ввод числа, свои выпадающие списки в окнах «Звуки» и «Музыка» */
+(function () {
+  const inDlg = el => el && el.closest && el.closest('#sn_dlg, #music_dlg');
+  const keyOf = r => { if (r.id) return '#' + r.id; for (const a of r.attributes) if (a.name.startsWith('data-') && a.name !== 'data-neg') return `input[${a.name}="${a.value}"]`; return null; };
+  const rangeNear = el => { const box = el.closest('.svol, .mxgain, .mxrow, #sn_vbar'); return box ? box.querySelector('input[type=range]') : null; };
+  let snapT = 0;
+  const snapOnce = r => { const t = Date.now(); if (t - snapT < 1500) return; snapT = t; if (r.closest('#sn_dlg')) { if (typeof snSnap === 'function') snSnap(); } else if (typeof mxSnap === 'function') mxSnap(); };
+  const setRange = (r, v, fin) => {
+    const mn = +r.min, mx = +r.max, st = +r.step || 0.1; v = Math.max(mn, Math.min(mx, Math.round(v / st) * st)); v = Math.round(v * 10) / 10;
+    r.value = v.toFixed(1); r.dispatchEvent(new Event('input', {bubbles: true})); if (fin) r.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+  let hold = null;
+  const stepOnce = () => { if (!hold) return; const r = document.querySelector(hold.key); if (!r || r.disabled) return; hold.n = (hold.n || 0) + 1; setRange(r, +r.value + hold.dir * (+r.step || 0.1) * (hold.n > 30 ? 5 : 1), false); };
+  const endHold = () => { if (!hold) return; clearTimeout(hold.t); clearInterval(hold.iv); const r = document.querySelector(hold.key); hold = null; if (r) r.dispatchEvent(new Event('change', {bubbles: true})); };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('.pmb'); if (!b || !inDlg(b) || b.disabled) return;
+    e.preventDefault(); e.stopPropagation(); const r = rangeNear(b); if (!r || r.disabled) return; const key = keyOf(r); if (!key) return;
+    snapOnce(r); hold = {key, dir: +b.dataset.pm}; stepOnce();
+    hold.t = setTimeout(() => { if (hold) hold.iv = setInterval(stepOnce, 45); }, 380);
+  }, true);
+  ['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, endHold, true));
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.pmb'); if (!b || !inDlg(b)) return; e.stopPropagation();
+    if (e.detail === 0 && !b.disabled) { const r = rangeNear(b); if (r && !r.disabled) { snapOnce(r); setRange(r, +r.value + (+b.dataset.pm) * (+r.step || 0.1), true); } }
+  }, true);
+  document.addEventListener('click', e => {
+    const v = e.target.closest && e.target.closest('.dbv'); if (!v || !inDlg(v) || v.querySelector('input')) return;
+    const r = rangeNear(v); if (!r || r.disabled) return; e.stopPropagation();
+    const neg = r.dataset.neg === '1', cur = neg ? -(+r.value) : +r.value, key = keyOf(r), old = v.textContent;
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'dbin'; inp.value = cur.toFixed(1).replace('.', ',').replace('-', '−');
+    v.textContent = ''; v.appendChild(inp); inp.focus(); inp.select();
+    let done = false;
+    const fin = ok => { if (done) return; done = true; const rr = document.querySelector(key) || r;
+      if (ok) { let n = parseFloat(inp.value.replace(/\s/g, '').replace('−', '-').replace('–', '-').replace(',', '.').replace(/[^\d.+-]/g, ''));
+        if (isFinite(n)) { if (neg) n = -Math.abs(n); else if (+rr.max <= 0 && n > 0) n = -n; snapOnce(rr); v.textContent = old; setRange(rr, n, true); return; } }
+      v.textContent = old; };
+    inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); fin(true); } else if (ev.key === 'Escape') { ev.preventDefault(); fin(false); } };
+    inp.onblur = () => fin(true); inp.onclick = ev => ev.stopPropagation();
+  }, true);
+
+  /* свой выпадающий список */
+  let DD = null;
+  const secCol = el => el.closest('#music_dlg') ? '#9b87f5' : el.closest('.sec-atm') ? '#4fa3e0' : el.closest('.sec-snd') ? '#e0a050' : 'var(--acc)';
+  function ddClose() { if (!DD) return; DD.box.remove(); try { if (DD.sel.isConnected) DD.sel.focus({preventScroll: true}); } catch (e) {} DD = null; }
+  function ddPick(o) { const sel = DD.sel; ddClose(); if (o.disabled) return; if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('input', {bubbles: true})); sel.dispatchEvent(new Event('change', {bubbles: true})); } }
+  function ddOpen(sel) {
+    ddClose(); const col = secCol(sel), isAmb = sel.matches('[data-snak], #sn_a_newk'), isMood = sel.matches('select.mood');
+    const items = []; for (const ch of sel.children) { if (ch.tagName === 'OPTGROUP') { items.push({hdr: ch.label}); for (const o of ch.children) items.push({o}); } else items.push({o: ch}); }
+    const box = document.createElement('div'); box.className = 'kgdd'; box.style.setProperty('--sec', col);
+    const many = items.filter(x => x.o).length > 8;
+    box.innerHTML = (many ? `<div class="kgsr"><span>⌕</span><input type="text" placeholder="${isAmb ? pt('найти фон…', 'find…') : pt('найти…', 'find…')}"></div>` : '') + '<div class="kgls"></div>';
+    document.body.appendChild(box); DD = {box, sel, act: -1};
+    const ls = box.querySelector('.kgls');
+    const draw = q => {
+      q = (q || '').trim().toLowerCase(); let h = '', pend = '';
+      items.forEach((x, k) => {
+        if (x.hdr) { pend = `<div class="kgh">${esc(x.hdr)}</div>`; return; }
+        const o = x.o, txt = o.textContent; if (q && !txt.toLowerCase().includes(q)) return;
+        const [nm, ...rest] = txt.split(' · '), sub = rest.join(' · '), on = o.value === sel.value;
+        let lead = '', tail = '';
+        if (isAmb && o.value) lead = `<button type="button" class="kgpl" data-k="${k}" aria-label="${pt('Прослушать', 'Play')}">▶</button>`;
+        if (isMood) { const m = (typeof MOOD !== 'undefined' && MOOD[o.value]) || null; lead = `<i class="kgdot" style="background:${m ? m[2] : 'var(--ink2)'}"></i>`;
+          if (o.value && typeof MXLIB !== 'undefined' && Array.isArray(MXLIB)) { const n = MXLIB.filter(t => (t.mood || '') === o.value).length; tail = `<span class="kgn">${n ? pt(n + (n === 1 ? ' трек' : n < 5 ? ' трека' : ' треков'), n + ' tracks') : pt('нет треков', 'no tracks')}</span>`; } }
+        h += pend + `<div class="kgo${on ? ' on' : ''}${o.disabled ? ' dis' : ''}" data-k="${k}">${lead}<div class="kgt"><b>${esc(nm)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${tail}${on ? '<span class="kgck">✓</span>' : ''}</div>`; pend = '';
+      });
+      ls.innerHTML = h || `<div class="kgh" style="text-transform:none">${pt('ничего не нашлось', 'nothing found')}</div>`;
+      DD.act = -1;
+    };
+    draw('');
+    const place = () => { const rc = sel.getBoundingClientRect(), w = Math.max(rc.width, isAmb ? 340 : 240), H = window.innerHeight; box.style.width = w + 'px';
+      box.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - w - 8)) + 'px'; const bh = Math.min(box.scrollHeight, 380);
+      if (rc.bottom + 6 + bh < H - 8 || rc.top < bh + 14) { box.style.top = (rc.bottom + 6) + 'px'; box.style.maxHeight = Math.max(160, H - rc.bottom - 16) + 'px'; } else { box.style.top = (rc.top - 6 - bh) + 'px'; box.style.maxHeight = bh + 'px'; } };
+    place();
+    const opts = () => [...ls.querySelectorAll('.kgo:not(.dis)')];
+    const mark = n => { const a = opts(); if (!a.length) return; DD.act = (n + a.length) % a.length; a.forEach((x, j) => x.classList.toggle('act', j === DD.act)); a[DD.act].scrollIntoView({block: 'nearest'}); };
+    { const cur = opts().findIndex(x => x.classList.contains('on')); if (cur >= 0) mark(cur); }
+    box.addEventListener('mousedown', e => { if (!e.target.closest('input')) e.preventDefault(); });
+    box.addEventListener('click', async e => {
+      const pl = e.target.closest('.kgpl');
+      if (pl) { e.stopPropagation(); const o = items[+pl.dataset.k].o; if (typeof AUDBTN !== 'undefined' && AUDBTN === pl) { audStop(); return; } audStop(); pl.classList.add('busy');
+        try { const r = await pywebview.api.atmos_preview(o.value); pl.classList.remove('busy'); if (r && r.ok) { const am = typeof snAmb === 'function' ? snAmb(o.value) : null; if (am) am.have = true; SNAUD = new Audio(r.uri); SNAUD.volume = .8; audPlay(SNAUD, pl); } else toast(esc((r && r.error) || ''), 6000); } catch (er) { pl.classList.remove('busy'); }
+        return; }
+      const it = e.target.closest('.kgo'); if (it && !it.classList.contains('dis')) ddPick(items[+it.dataset.k].o);
+    });
+    const sr = box.querySelector('.kgsr input');
+    const onKey = e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark(DD.act + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark(DD.act - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); const a = opts()[DD.act]; if (a) ddPick(items[+a.dataset.k].o); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); ddClose(); }
+    };
+    DD.onKey = onKey;
+    if (sr) { sr.oninput = () => { draw(sr.value); place(); mark(0); }; sr.onkeydown = e => { e.stopPropagation(); onKey(e); }; setTimeout(() => sr.focus(), 0); }
+  }
+  document.addEventListener('mousedown', e => {
+    if (DD && !DD.box.contains(e.target)) { const same = e.target === DD.sel; ddClose(); if (same) { e.preventDefault(); return; } }
+    const sel = e.target.closest && e.target.closest('select'); if (!sel || !inDlg(sel) || sel.multiple || sel.disabled || e.button !== 0) return;
+    e.preventDefault(); sel.focus({preventScroll: true}); ddOpen(sel);
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (DD && DD.onKey && !e.target.closest('.kgdd')) { DD.onKey(e); return; }
+    const sel = e.target; if (!sel || sel.tagName !== 'SELECT' || !inDlg(sel) || sel.multiple) return;
+    if (['Enter', ' ', 'ArrowDown', 'ArrowUp', 'F4'].includes(e.key)) { e.preventDefault(); ddOpen(sel); }
+  }, true);
+  window.addEventListener('resize', ddClose);
+  document.addEventListener('scroll', e => { if (DD && !DD.box.contains(e.target)) ddClose(); }, true);
+})();
 </script>
 </body>
 </html>
