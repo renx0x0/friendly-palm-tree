@@ -5240,6 +5240,10 @@ function atMusicOver(x, segs) {
   if (!NOISY_RE.test((am ? am.ru : '') + ' ' + atBase(x.kind))) return false;
   return (MXV.segs || []).some(s => s.on !== false && s.track && (s.gain || 0) > -2.5 && x.pos < s.b && nx > s.a);
 }
+function atSyncCards() {  // общий ползунок двигает и ползунки карточек, у которых нет своей громкости
+  const a = SNW.atm, L = $('sn_a_list'); if (!L) return;
+  L.querySelectorAll('[data-atvol]').forEach(r => { const sg = a.segs[+r.dataset.atvol]; if (!sg || sg.vol != null) return; r.value = a.vol; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(a.vol); });
+}
 let ATBUSY = null;
 function atRepeats(segs) {  // участки, где тот же фон идёт подряд: индексы вторых и последующих (положительные) и предыдущих (−i−1)
   const so = segs.map((s, i) => ({s, i})).filter(o => o.s.on && o.s.kind && o.s.pos != null).sort((p, q) => p.s.pos - q.s.pos), out = new Set();
@@ -5303,7 +5307,7 @@ function snAtmRender() {
       + `<select class="atpill" style="border-color:${G[2]};background:${G[3]}" data-snak="${i}" aria-label="${pt('Фон', 'Background')}">${snAmbOpts(atBase(x.kind))}</select>`
       + `<span class="wv">${x.kind ? swBars(wv(x.kind), 20, G[2]) : ''}</span>${badge}</div>`
       + chips
-      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><b data-atvv="${i}">${atVolText(volv)}</b></span><span style="flex:1"></span>`
+      + (x.kind ? `<div class="atfoot"><span class="svol"><input type="range" min="0" max="100" step="0.1" value="${volv}" data-atvol="${i}" title="${pt('громкость этого участка (пока не трогали — общая)', 'volume of this part')}"><b data-atvv="${i}">${atVolText(volv)}</b>${x.vol != null ? `<a class="lk" data-atvr="${i}" style="font-size:11px;text-align:center" title="${pt('вернуть общую громкость фона', 'use the common volume')}">${pt('своя · вернуть общую', 'own · reset')}</a>` : ''}</span><span style="flex:1"></span>`
         + `<span class="acts"><button type="button" class="scn" data-snas="${i}" data-scn="a${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'}${audioPath ? '' : ' title="' + pt('нужна озвучка (mp3)', 'needs the voice-over') + '"'}>${sceneLbl('a' + x.id)}</button>`
         + `<button type="button" class="scn" data-atmx="${i}" data-scn="y${x.id}"${audioPath && !SCENEBUSY ? '' : ' disabled'} title="${pt('все слои вместе: звуки, фон и музыка', 'all layers together')}">${mixLbl('y' + x.id)}</button>`
         + `<button type="button" class="snround" data-atopen="${i}" title="${pt('Открыть фон: послушать целиком и выбрать часть', 'Open')}" aria-label="${pt('Открыть', 'Open')}">⚙</button>`
@@ -5324,8 +5328,9 @@ function snAtmRender() {
   $('sn_a_trk').querySelectorAll('[data-atgo]').forEach(d => d.onclick = () => { const el = $('sn_a_list').children[a.segs.length ? shown.findIndex(o => o.i === +d.dataset.atgo) : -1]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
   const mk = $('sn_a_make'); if (mk) mk.onclick = () => snAtmMakeMissing(needKinds);
   const mv = $('sn_a_mkvar'); if (mv) mv.onclick = atMakeAll;
-  L.querySelectorAll('[data-atvol]').forEach(r => r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = +r.value; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); });
+  L.querySelectorAll('[data-atvol]').forEach(r => { r.oninput = () => { const sg = a.segs[+r.dataset.atvol]; sg.vol = +r.value; const t = L.querySelector(`[data-atvv="${r.dataset.atvol}"]`); if (t) t.textContent = atVolText(sg.vol); }; r.onchange = () => snAtmRender(); });
   L.querySelectorAll('[data-atre]').forEach(b => b.onclick = () => atMakeVar(+b.dataset.atre));
+  L.querySelectorAll('[data-atvr]').forEach(b => b.onclick = () => { snSnap(); a.segs[+b.dataset.atvr].vol = null; snAtmRender(); });
   L.querySelectorAll('[data-atopen]').forEach(b => b.onclick = () => atOpen(+b.dataset.atopen));
   L.querySelectorAll('[data-atmx]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atmx]; sceneGo(b, 'y' + sg.id, sg.ru || pt('Фон', 'Background'), () => pywebview.api.mix_scene_preview(snClean(SNW), snMusicSpec(), audioPath, sg.pos, sg.from_text).then(mixDone), snAtmRender); });
   L.querySelectorAll('[data-atcmp]').forEach(b => b.onclick = () => { const sg = a.segs[+b.dataset.atcmp], v = sg.vars || [], base = atBase(sg.kind), cur = sg.kind, other = cur !== base ? base : v[v.length - 1]; sceneGo(b, 'c' + sg.id, pt('Сравнение: обычный и вариант', 'Compare'), () => pywebview.api.atmos_compare(sg, {vol: a.vol, duck: a.duck, duck_db: a.duck_db}, audioPath, [base, cur !== base ? cur : other]).then(r => { if (r && r.ok) toast(pt('Сначала обычный фон (10 с), потом вариант.', 'First default, then the variant.'), 6000); return r; }), snAtmRender); });
@@ -5365,7 +5370,7 @@ function snAtmAdd() {
   $('sn_a_addbtn').onclick = () => { $('sn_a_addrow').style.display = $('sn_a_addrow').style.display === 'none' ? '' : 'none'; $('sn_a_new').focus(); };
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
   $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
-  $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = atVolText(SNW.atm.vol); };
+  $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = atVolText(SNW.atm.vol); atSyncCards(); };
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
 let SNKIND = {}, SNLTAB = 'built', SNLCAT = 'all', SNLQ = '', SNWV = {}, SNORIG = '', SNSNAP = '', SNTR = null;
