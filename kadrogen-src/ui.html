@@ -5736,7 +5736,7 @@ function mxMix(i, btn) {
 }
 function mxScene(i, btn) {
   const s = MXW.segs[i]; if (!s || !s.track) return;
-  sceneGo(btn, 'm' + i, pt('Блок ', 'Block ') + (i + 1) + (MOOD[s.mood] ? ' · ' + MOOD[s.mood][0].toLowerCase() : ''), async () => { const r = await pywebview.api.music_scene_preview(mxSpecOf(MXW), audioPath, s.a + 0.002, s.from_text || '', null);  // «в сцене» — только озвучка и музыка; все слои вместе — кнопка «Итог» if (r && r.ok) { MXHEARD[i] = 1; if (r.rel != null && r.rel <= -15) setTimeout(() => toast(pt(`Музыка тише голоса на ${-r.rel} дБ${r.duck ? ' и ещё прижимается под речью (' + r.duck_db + ' дБ)' : ''} — под сплошной речью её почти не слышно. Если нужно громче, поднимите «Музыка тише голоса» (например −12) или уменьшите прижатие.`, 'Music is quiet under speech.'), 12000), 800); } return r; }, mxRender);
+  sceneGo(btn, 'm' + i, pt('Блок ', 'Block ') + (i + 1) + (MOOD[s.mood] ? ' · ' + MOOD[s.mood][0].toLowerCase() : ''), async () => { const r = await pywebview.api.music_scene_preview(mxSpecOf(MXW), audioPath, s.a + 0.002, s.from_text || '', null); if (r && r.ok) { MXHEARD[i] = 1; if (r.rel != null && r.rel <= -15) setTimeout(() => toast(pt(`Музыка тише голоса на ${-r.rel} дБ${r.duck ? ' и ещё прижимается под речью (' + r.duck_db + ' дБ)' : ''} — под сплошной речью её почти не слышно. Если нужно громче, поднимите «Музыка тише голоса» (например −12) или уменьшите прижатие.`, 'Music is quiet under speech.'), 12000), 800); } return r; }, mxRender);
 }
 function mxCard(s, i, total) {
   const m = MOOD[s.mood], col = m ? m[2] : MX_COLORS[i % MX_COLORS.length], bg = m ? m[3] : 'var(--bg3)', V = mxIsV(s.track), t = mxTrk(s.track), tm = mxMoodOf(s.track);
