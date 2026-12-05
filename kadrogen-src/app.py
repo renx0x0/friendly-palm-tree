@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p157"
+VERSION = "1.7.1-p158"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2903,12 +2903,13 @@ class Api:
             if not PREVIEW_LOCK.acquire(blocking=False):
                 return {"ok": False, "error": "Предыдущее прослушивание ещё готовится."}
             try:
-                voice, ws, at, ln, exact = self._scene_voice(audio, pos, 6.0, 15.0, phrase)
+                # музыка в ролике стоит по долям длины озвучки (как и блоки в окне), поэтому и окно берём по той же доле, без поиска фразы
+                voice, ws, at, ln, exact = self._scene_voice(audio, pos, 3.0, 18.0, None)
                 total = pipeline.audio_duration(str(audio).strip().strip('"'))
                 work = os.path.join(data_dir(), "jobs", "_music_preview")
                 os.makedirs(work, exist_ok=True)
                 out = os.path.join(work, "scene_mix.m4a")
-                pipeline.build_music_mix(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], out, offset=ws, span=ln)
+                info = pipeline.build_music_mix(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], out, offset=ws, span=ln)
                 atm_used = False
                 a = atm if isinstance(atm, dict) and atm.get("on") else None
                 if a:
@@ -2931,7 +2932,8 @@ class Api:
                                      if a.get("duck", True) is not False else "[0:a][b]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]"))
                             pipeline.run_ffmpeg(["-i", out, "-stream_loop", "-1", "-i", bed, "-i", voice, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.2f}", "-c:a", "aac", "-b:a", "192k", out2])
                             out, atm_used = out2, True
-                return {"ok": True, "audio": self._audio_uri(out), "start": round(ws, 1), "exact": exact, "atm": atm_used}
+                return {"ok": True, "audio": self._audio_uri(out), "start": round(ws, 1), "exact": True, "atm": atm_used, "rel": m["rel"], "duck": bool(m["duck"]), "duck_db": m["duck_db"],
+                        "music_lufs": round(info["music_lufs"] + info["gain"], 1), "voice_lufs": round(info["voice_lufs"], 1)}
             finally:
                 PREVIEW_LOCK.release()
         except ValueError as e:
