@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p169"
+VERSION = "1.7.1-p170"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2877,6 +2877,30 @@ class Api:
             return {"ok": False, "error": str(e)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:200]}
+
+    def music_track_info(self, tid):
+        """Окно «Трек блока»: трек целиком (до 6 минут) для прослушивания с любого места, волна и длина."""
+        try:
+            tid = str(tid or "")
+            if tid.startswith("blk:"):
+                f = pipeline.music_block_file(tid)
+            elif tid.startswith("voicer:"):
+                f = os.path.join(pipeline.music_gen_dir(), f"mood_{tid.split(':', 1)[1]}.wav")
+                if not os.path.isfile(f):
+                    return {"ok": False, "error": "Этот общий трек Voicer ещё не сделан: нажмите ▶ на карточке блока, он сделается один раз."}
+            else:
+                t = next((x for x in (load_cfg().get("music_lib") or []) if x.get("id") == tid), None)
+                f = (t or {}).get("file") or ""
+            if not f or not os.path.isfile(f):
+                return {"ok": False, "error": "Файл трека не найден."}
+            work = os.path.join(data_dir(), "jobs", "_music_preview")
+            os.makedirs(work, exist_ok=True)
+            out = os.path.join(work, "track_listen.m4a")
+            pipeline.run_ffmpeg(["-i", f, "-t", "360", "-vn", "-ac", "1", "-ar", "22050", "-c:a", "aac", "-b:a", "64k", out])
+            dur = min(360.0, pipeline.audio_duration(f))
+            return {"ok": True, "dur": round(dur, 2), "wave": self._wave_of(f, 110), "uri": self._audio_uri(out)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
 
     def music_block_make(self, seg, nonce=""):
         """Отдельный трек под один блок (Voicer): → {id: «blk:…», dur, wave}. Каждый новый nonce даёт другой «голос» настроения."""

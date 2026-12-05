@@ -6448,6 +6448,12 @@ def music_resolve(cfg, ui):
         if not (f and os.path.isfile(f)):
             log(f"музыка: трека «{(t or {}).get('name') or (s or {}).get('track')}» нет на диске — участок пропущен")
             continue
+        tr = sfx._trim_of((s or {}).get("trim"))
+        if tr and tr[1] - tr[0] >= 5.0:  # блок использует только выбранную часть трека (бесшовной петлёй)
+            try:
+                f = sfx.amb_trim(f, tr[0], tr[1])
+            except Exception as e:
+                log(f"музыка: обрезка трека не вышла ({str(e)[:100]}) — беру трек целиком")
         try:
             a = max(0.0, min(1.0, float(s.get("a", 0))))
             b = max(0.0, min(1.0, float(s.get("b", 1))))
@@ -6505,6 +6511,22 @@ def music_plan(segs, total, offset=0.0, span=None):
     return out
 
 
+_TRK_LU = {}
+
+
+def track_norm_db(path, target=-20.0):
+    """На сколько дБ поднять или опустить трек, чтобы все треки звучали одинаково громко (по первым 90 секундам); кэш на файл. Тихие и громкие треки выравниваются сами."""
+    try:
+        st = os.stat(path)
+        key = (os.path.abspath(path), st.st_size, int(st.st_mtime))
+        if key not in _TRK_LU:
+            lu = _lufs(path, 90)
+            _TRK_LU[key] = None if lu <= -69 else max(-20.0, min(20.0, target - lu))
+        return _TRK_LU[key] or 0.0
+    except Exception:
+        return 0.0
+
+
 def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=0.0, span=None, voice_lufs=None):
     """Голос + музыка → out_path (m4a). total — длина всей озвучки (для долей), offset/span — кусок для прослушивания.
     Музыка подгоняется так, чтобы её громкость была на rel_db ниже голоса; под речью прижимается на duck_db."""
@@ -6527,7 +6549,7 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
             args += ["-i", f]
             fade_in = min(fi, ln / 2)
             fade_out = min(fo, ln / 2)
-            fl = (f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln:.3f},asetpts=PTS-STARTPTS,"
+            fl = (f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln:.3f},asetpts=PTS-STARTPTS,volume={track_norm_db(f):.1f}dB,"
                   f"afade=t=in:st=0:d={fade_in:.2f},afade=t=out:st={max(0.0, ln - fade_out):.3f}:d={fade_out:.2f},"
                   f"adelay={int(ss * 1000)}|{int(ss * 1000)}[m{k}]")
             filt.append(fl)
