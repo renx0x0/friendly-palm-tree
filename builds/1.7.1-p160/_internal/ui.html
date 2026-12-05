@@ -1608,7 +1608,7 @@
         <div class="mxnote" id="sn_a_msg" style="min-height:0"></div>
         <div class="snadd" id="sn_a_addrow" style="display:none"><input type="text" id="sn_a_new" spellcheck="false"><select id="sn_a_newk"></select><button type="button" class="primary snbtn" id="sn_a_add_ok">+</button></div>
         <div class="snrow3"><button type="button" class="ghost snbtn" id="sn_a_addbtn"></button><span style="flex:1"></span><span class="snnote" id="sn_a_hint"></span></div>
-        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="5" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
+        <div class="mxrow"><span class="mxl2" id="sn_a_vl"></span><input type="range" min="0" max="100" step="1" id="sn_a_vol"><span class="mxv" id="sn_a_vv" style="width:auto;min-width:140px"></span></div>
         <div class="atfilt" id="sn_a_pre"></div>
         <label class="swck" style="font-size:13px"><input type="checkbox" id="sn_a_duck"><span id="sn_a_dt"></span></label>
       </div>
@@ -5129,6 +5129,8 @@ const AT_G = {interior: ['В помещении', 'Indoors', '#5b8def', '#16233a
 const AT_ICO = {interior: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', street: '<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>', nature: '<path d="M12 3v18M12 8c-3 0-5-2-5-5 3 0 5 2 5 5zm0 6c3 0 5-2 5-5-3 0-5 2-5 5zM12 19c-3 0-5-2-5-5 3 0 5 2 5 5z"/>'};
 let SNAFILT = 'all', SNAMAKE = null;
 const atGrp = k => ((snAmb(k) || {}).group) || 'nature';
+const atDb = v => Math.round(v < 10 ? 28 + (10 - v) * 3 : 20 - (v - 50) * 0.2);
+const atVolText = v => v <= 0 ? pt('выключен', 'off') : pt('тише голоса на ', 'below voice by ') + atDb(v) + ' ' + pt('дБ', 'dB');  // как в ролике: от 100 (−10 дБ) до 10 (−28 дБ), дальше плавно до тишины
 function atRange(x, segs, tm) {  // «с ≈3:12 до ≈4:40»: фон звучит до начала следующего участка, у последнего — до конца ролика
   if (x.pos == null) return '—';
   const nx = segs.filter(s => s.pos != null && s.pos > x.pos).reduce((m, s) => Math.min(m, s.pos), 2);
@@ -5165,9 +5167,8 @@ function snAtmRender() {
     : `<div class="clempty">${a.segs.length ? pt('По этому фильтру участков нет.', 'No parts for this filter.') : pt('Участков пока нет. «Найти по сценарию» разделит текст на места и подберёт фон для каждого; можно добавить свой участок.', 'No parts yet.')}</div>`;
   $('sn_a_msg').textContent = SNAMSG; $('sn_a_hint').textContent = pt('фон «сделает Voicer» — по ключу; ▶ покажет заранее', 'Voicer makes it; ▶ previews');
   $('sn_a_dt').textContent = pt('Приглушать фон, пока говорит диктор', 'Lower the background while the narrator speaks'); $('sn_a_duck').checked = a.duck !== false;
-  const db = Math.round(20 - (a.vol - 50) * 0.2);
-  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + db + ' ' + pt('дБ', 'dB');
-  $('sn_a_pre').innerHTML = [[20, 'Еле слышно −26', 'Faint −26'], [50, 'Как сейчас −20', 'Default −20'], [75, 'Для наушников −15', 'Headphones −15']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < 8 ? 'on' : ''}" data-atv="${v}">${pt(r, e)}</button>`).join('');
+  $('sn_a_vl').textContent = pt('Громкость', 'Volume'); $('sn_a_vol').value = a.vol; $('sn_a_vv').textContent = atVolText(a.vol);
+  $('sn_a_pre').innerHTML = [[7, 'Едва слышно', 'Barely audible'], [15, 'Тихо', 'Quiet'], [50, 'Как сейчас', 'Default'], [75, 'Громче', 'Louder']].map(([v, r, e]) => `<button type="button" class="${Math.abs(a.vol - v) < (v < 20 ? 4 : 10) ? 'on' : ''}" data-atv="${v}">${pt(r, e)} −${atDb(v)}</button>`).join('');
   $('sn_a_addbtn').textContent = '+ ' + pt('Участок', 'Part'); $('sn_a_new').placeholder = pt('фраза, с которой начинается участок', 'phrase where the part starts'); $('sn_a_newk').innerHTML = snAmbOpts('');
   const L = $('sn_a_list');
   L.querySelectorAll('[data-snaon]').forEach(c => c.onclick = () => { a.segs[+c.dataset.snaon].on = !a.segs[+c.dataset.snaon].on; snAtmRender(); });
@@ -5210,7 +5211,7 @@ function snAtmAdd() {
   $('sn_a_addbtn').onclick = () => { $('sn_a_addrow').style.display = $('sn_a_addrow').style.display === 'none' ? '' : 'none'; $('sn_a_new').focus(); };
   $('sn_a_add_ok').onclick = snAtmAdd; $('sn_a_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAtmAdd(); } };
   $('sn_a_duck').onchange = () => { SNW.atm.duck = $('sn_a_duck').checked; };
-  $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = pt('тише голоса на ', 'below voice by ') + Math.round(20 - (SNW.atm.vol - 50) * 0.2) + ' ' + pt('дБ', 'dB'); };
+  $('sn_a_vol').oninput = () => { SNW.atm.vol = +$('sn_a_vol').value; $('sn_a_vv').textContent = atVolText(SNW.atm.vol); };
 })();
 // --- библиотека звуков (окно по центру) — по макету H_SoundLib ---
 let SNKIND = {}, SNLTAB = 'built', SNLCAT = 'all', SNLQ = '', SNWV = {}, SNORIG = '', SNSNAP = '', SNTR = null;

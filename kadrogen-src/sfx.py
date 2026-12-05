@@ -888,7 +888,10 @@ def atm_gain_db(vol, kind):
     v = max(0.0, min(100.0, float(vol)))
     if v <= 0:
         return -90.0
-    return -6.0 + (v - 50.0) * 0.2 + float((amb_index().get(kind) or {}).get("gain", 0))
+    g = -6.0 + (max(v, 10.0) - 50.0) * 0.2
+    if v < 10.0:  # самый тихий край ползунка: плавный уход в тишину (по 3 дБ на пункт), а не обрыв из «слышно» сразу в «выключено»
+        g -= (10.0 - v) * 3.0
+    return g + float((amb_index().get(kind) or {}).get("gain", 0))
 
 
 def atmos_resolve(st, words, total, locate, gen=None, log=print):
