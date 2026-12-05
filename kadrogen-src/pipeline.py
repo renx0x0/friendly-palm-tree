@@ -6455,7 +6455,11 @@ def music_resolve(cfg, ui):
             continue
         if b - a < 0.002:
             continue
-        segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False})
+        try:
+            gn = max(-12.0, min(6.0, float(s.get("gain") or 0.0)))  # поправка громкости этого блока, дБ
+        except (TypeError, ValueError):
+            gn = 0.0
+        segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn})
     if not segs:
         return None
     try:
@@ -6497,7 +6501,7 @@ def music_plan(segs, total, offset=0.0, span=None):
         fo = MUSIC_XF if has_next else MUSIC_FADE_OUT
         if en <= 0 or st >= end_all:
             continue
-        out.append((s["file"], st, en, s["loop"], fi, fo))
+        out.append((s["file"], st, en, s["loop"], fi, fo, float(s.get("gain") or 0.0)))
     return out
 
 
@@ -6512,7 +6516,7 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
     try:
         # 1) «постель» из участков: у каждого свой трек, повтор по кругу, плавный вход и выход
         args, filt, labels = [], [], []
-        for k, (f, st, en, loop, fi, fo) in enumerate(plan):
+        for k, (f, st, en, loop, fi, fo, gn) in enumerate(plan):
             ss = max(0.0, st)
             ln = en - ss
             skip = max(0.0, -st)  # участок уже идёт к началу куска — входим в трек не с нуля
@@ -6540,7 +6544,9 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
         gain = max(-40.0, min(20.0, (lv + rel_db) - lm))
         log(f"музыка: голос {lv:.1f} LUFS, музыка {lm:.1f} LUFS → добавка {gain:+.1f} дБ (цель: на {abs(rel_db):.0f} дБ тише голоса)")
         # 3) смешивание; под речью музыка прижимается (sidechain по голосу)
-        flt = f"[1:a]volume={gain:.2f}dB[mu]"
+        # поправка громкости отдельных блоков (дБ) накладывается ПОСЛЕ выравнивания всей музыки, плавно (1,5 с на входе и выходе), иначе выравнивание её съело бы
+        terms = [f"if(between(t,{max(0.0, st):.2f},{en:.2f}),1+({10 ** (gn / 20.0):.4f}-1)*min(1,min((t-{st:.2f})/1.5,({en:.2f}-t)/1.5)),1)" for (_f, st, en, _l, _fi, _fo, gn) in plan if abs(gn) > 0.05]
+        flt = f"[1:a]volume={gain:.2f}dB[mu0]" + (f";[mu0]volume='{'*'.join(terms)}':eval=frame[mu]" if terms else ";[mu0]anull[mu]")
         if duck:
             thr = max(0.001, min(1.0, 10 ** ((lv - 12.0) / 20.0)))
             ratio = 1.0 / (1.0 - min(duck_db, 10.5) / 12.0)

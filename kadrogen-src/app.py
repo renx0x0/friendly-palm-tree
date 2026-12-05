@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p168"
+VERSION = "1.7.1-p169"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3450,6 +3450,107 @@ class Api:
             pipeline.run_ffmpeg(["-i", voice, "-i", f, "-filter_complex", fl, "-map", "[o]", "-ar", "44100", out])
             with open(out, "rb") as fh:
                 return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "start": round(ws, 1), "at": round(at, 1), "exact": exact}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def _cue_layer(self, sf, c, user_lib):
+        """Готовый к наложению файл звука карточки и его тип (single / repeat / loop) — как при сборке; None, если звука нет."""
+        src = sf.sound_file(c.get("sound") or "", user_lib)
+        if not src:
+            return None
+        trim = sf._trim_of(c.get("trim"))
+        kind = c.get("kind") if c.get("kind") in ("single", "repeat", "loop", "auto") else "single"
+        k0, n0 = sf.effective_kind(kind, c.get("prompt"), c.get("ru"), int(c.get("count") or 1))
+        if trim:
+            f = sf.prepared(src, "whole", 1, 0, trim=trim)
+        elif c.get("sound") in sf.index() or sf.is_stitched(src):
+            f = sf.prepared(src, "whole", 1, 0)
+        else:
+            f = sf.prepared(src, k0, n0, float(c.get("dur") or 4.0))
+        return f, k0
+
+    def mix_scene_preview(self, snd, mus, audio, pos, phrase=""):
+        """«Послушать итог»: ~18 секунд вашей озвучки вокруг места со ВСЕМИ слоями вместе: звуки по сюжету, фон атмосферы и музыка — с теми же уровнями и приглушением, что при сборке."""
+        import base64
+        try:
+            sf = self._sfx()
+            cfg = load_cfg()
+            user_lib = cfg.get("sound_lib") or []
+            st = sf.settings(snd if isinstance(snd, dict) else {})
+            voice, ws, at, ln, exact = self._scene_voice(audio, pos, 6.0, 18.0, phrase or None)
+            audio = str(audio).strip().strip('"')
+            total = pipeline.audio_duration(audio)
+            t_c = ws + at
+            work = os.path.join(data_dir(), "jobs", "_trans_preview")
+            os.makedirs(work, exist_ok=True)
+            base, used, layers = voice, [], []
+            m = pipeline.music_resolve(cfg, mus) if isinstance(mus, dict) and mus.get("on") else None
+            if m:
+                mo = os.path.join(work, "mix_music.m4a")
+                pipeline.build_music_mix(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], mo, offset=ws, span=ln)
+                base = mo
+                used.append("музыка")
+            if st["on"]:
+                n_s = 0
+                for c in st["cues"]:
+                    if not c["on"] or not c["sound"] or c.get("pos") is None:
+                        continue
+                    est = float(c["pos"]) * total
+                    if abs(est - t_c) > 90:
+                        continue
+                    real = self._locate_exact(audio, est, c.get("trigger") or c.get("text"), total)
+                    t = real if real is not None else est
+                    if t < ws - 0.5 or t > ws + ln - 0.3:
+                        continue
+                    got = self._cue_layer(sf, c, user_lib)
+                    if not got:
+                        continue
+                    layers.append({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.SOUND_DUCK_DB, "loop": False})
+                    n_s += 1
+                if n_s:
+                    used.append("звук" if n_s == 1 else f"звуки ×{n_s}")
+                a = st["atm"]
+                if a["on"]:
+                    segs = sorted([x for x in a["segs"] if x.get("pos") is not None], key=lambda x: x["pos"])
+                    cur = None
+                    for x in segs:
+                        if x["pos"] * total <= t_c + 0.5:
+                            cur = x
+                    if cur and cur["on"] and cur["kind"]:
+                        bed = sf.amb_any(cur["kind"])
+                        if bed and cur.get("trim"):
+                            bed = sf.amb_trim(bed, cur["trim"][0], cur["trim"][1])
+                        if bed:
+                            layers.append({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(cur["vol"] if cur.get("vol") is not None else a["vol"], cur["kind"]),
+                                           "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True})
+                            used.append("фон")
+            if not layers and not m:
+                return {"ok": False, "error": "Здесь нет других слоёв: включите звук, фон или музыку на этом месте."}
+            out = os.path.join(work, "mix_all.wav")
+            if not layers:
+                pipeline.run_ffmpeg(["-i", base, "-ar", "44100", "-ac", "2", "-t", f"{ln:.2f}", out])
+            else:
+                args, fl, plain, scs, idx = ["-i", base, "-i", voice], [], [], [], 2
+                for L in layers:
+                    args += (["-stream_loop", "-1", "-t", f"{ln + 0.5:.2f}"] if L["loop"] else []) + ["-i", L["file"]]
+                    ms = int(round(L["t0"] * 1000))
+                    fade = ",afade=t=in:d=1.0" if L["loop"] else ""
+                    fl.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts=stereo{fade},adelay={ms}|{ms},volume={L['db']:.1f}dB[l{idx}]")
+                    (scs if L["sc"] else plain).append((idx, L))
+                    idx += 1
+                outs = [f"[l{i}]" for i, _ in plain]
+                if scs:
+                    fl.append(f"[1:a]aresample=44100,aformat=channel_layouts=stereo,asplit={len(scs)}" + "".join(f"[v{j}]" for j in range(len(scs))))
+                    for j, (i, L) in enumerate(scs):
+                        dk = max(3.0, min(10.5, float(L["duck"] or 6.0)))
+                        fl.append(f"[l{i}][v{j}]sidechaincompress=threshold=0.04:ratio={1.0 / (1.0 - dk / 12.0):.2f}:attack=30:release=500:makeup=1:detection=rms[d{i}]")
+                        outs.append(f"[d{i}]")
+                fl.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo[b0];[b0]{''.join(outs)}amix=inputs={len(outs) + 1}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
+                pipeline.run_ffmpeg([*args, "-filter_complex", ";".join(fl), "-map", "[o]", "-t", f"{ln:.2f}", "-ar", "44100", out])
+            with open(out, "rb") as fh:
+                return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "exact": exact, "used": used, "start": round(ws, 1)}
         except ValueError as e:
             return {"ok": False, "error": str(e)}
         except Exception as e:
