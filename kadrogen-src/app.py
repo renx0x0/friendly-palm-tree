@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p190"
+VERSION = "1.7.1-p191"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -306,7 +306,7 @@ def estimate_plan(opts):
     duration, words = None, 0
     if opts.get("source") == "script":
         words = len((opts.get("script") or "").split())
-        duration = words / 2.4 if words else None
+        duration = words / pipeline.speech_rate(opts.get("script")) if words else None  # по языку и по вашим прошлым озвучкам
     else:
         audio = (opts.get("audio") or "").strip().strip('"')
         if audio and os.path.exists(audio):

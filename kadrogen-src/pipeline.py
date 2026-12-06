@@ -5336,6 +5336,61 @@ def _synth(client, text, voice_id, out, progress, language):
     return client.synthesize(text, voice_id or None, out, **kw)
 
 
+SPEECH_WPS = {"es": 3.0, "pt": 2.9, "it": 2.9, "fr": 2.8, "en": 2.6, "de": 2.3, "ru": 2.2, "uk": 2.2, "xx": 2.6}  # слов в секунду у озвучки
+
+
+def text_lang(text):
+    """Грубо: язык сценария по частым словам (для оценки длины озвучки до её создания)."""
+    t = " " + " ".join(str(text or "").lower().split()[:3000]) + " "
+    if len(re.findall(r"[а-яё]", t)) > len(t) * 0.3:
+        return "uk" if len(re.findall(r"[іїєґ]", t)) > 20 else "ru"
+    cnt = {lg: sum(t.count(f" {w} ") for w in ws) for lg, ws in {
+        "es": ("que", "el", "los", "las", "y", "por", "una", "del", "se", "con"), "pt": ("que", "não", "uma", "os", "as", "do", "da", "em", "com", "por"),
+        "en": ("the", "and", "of", "to", "was", "he", "she", "it", "that", "with"), "fr": ("le", "les", "et", "des", "est", "une", "pas", "que", "il", "elle"),
+        "de": ("der", "die", "und", "das", "nicht", "ist", "ein", "sie", "mit", "auf"), "it": ("il", "che", "di", "non", "una", "per", "gli", "con", "è", "lo")}.items()}
+    lg, best = max(cnt.items(), key=lambda kv: kv[1])
+    return lg if best >= 5 else "xx"
+
+
+def _rate_path():
+    return os.path.join(data_dir(), "speech_rate.json")
+
+
+def speech_rate(text):
+    """Слов в секунду для оценки длины озвучки по сценарию: выученная по прошлым озвучкам этого языка, иначе типичная."""
+    lg = text_lang(text)
+    try:
+        with open(_rate_path(), encoding="utf-8") as f:
+            v = float((json.load(f) or {}).get(lg) or 0)
+        if 1.2 <= v <= 4.5:
+            return v
+    except (OSError, ValueError, TypeError):
+        pass
+    return SPEECH_WPS.get(lg, 2.6)
+
+
+def learn_speech_rate(text, seconds):
+    """После озвучки: запоминаем настоящую скорость (слов в секунду) для языка — следующие оценки длины будут точнее."""
+    try:
+        words = len(str(text or "").split())
+        if words < 200 or not seconds or seconds < 60:
+            return
+        v = max(1.2, min(4.5, words / float(seconds)))
+        lg = text_lang(text)
+        try:
+            with open(_rate_path(), encoding="utf-8") as f:
+                d = json.load(f) or {}
+        except (OSError, ValueError):
+            d = {}
+        old = d.get(lg)
+        d[lg] = round(v if not old else (float(old) + v) / 2.0, 3)
+        with open(_rate_path(), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        log(f"скорость озвучки ({lg}): {v:.2f} слова/с — запомнил для оценки длины")
+    except Exception:
+        pass
+
+
 def make_voiceover(cfg, script_text, tts_service, voice_id, job_dir, progress):
     """Озвучить сценарий выбранным сервисом; результат кэшируется в job_dir/voiceover.mp3."""
     out = os.path.join(job_dir, "voiceover.mp3")
@@ -5390,6 +5445,10 @@ def make_voiceover(cfg, script_text, tts_service, voice_id, job_dir, progress):
                 pass
     os.replace(out + ".part", out)
     progress("tts", 1, 1, "озвучка готова")
+    try:
+        learn_speech_rate(script_text, audio_duration(out))
+    except Exception:
+        pass
     return out
 
 
