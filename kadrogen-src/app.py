@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p191"
+VERSION = "1.7.1-p192"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -304,16 +304,15 @@ def estimate_plan(opts):
     mode = opts.get("mode", "images")
     quality = ("quality" if opts.get("use_refs") else "speed") if "use_refs" in opts else cfg.get("quality", "speed")
     duration, words = None, 0
-    if opts.get("source") == "script":
+    audio = (opts.get("audio") or "").strip().strip('"')
+    if audio and os.path.exists(audio):  # есть файл озвучки (свой или уже сделанный программой) — длина по нему, точно
+        try:
+            duration = pipeline.audio_duration(audio)
+        except Exception:
+            duration = None
+    if not duration and opts.get("source") == "script":
         words = len((opts.get("script") or "").split())
         duration = words / pipeline.speech_rate(opts.get("script")) if words else None  # по языку и по вашим прошлым озвучкам
-    else:
-        audio = (opts.get("audio") or "").strip().strip('"')
-        if audio and os.path.exists(audio):
-            try:
-                duration = pipeline.audio_duration(audio)
-            except Exception:
-                duration = None
     if not duration:
         return {"ok": False}
     scenes = max(1, round(duration / 5.7))

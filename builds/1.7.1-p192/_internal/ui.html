@@ -4685,7 +4685,7 @@ async function clMaster(ev) {  // переключатель в строке: в
   await pywebview.api.save_config({fx: FXS}); clLabels(); try { s3Paint(); s3Preview(); if (typeof syncRvFx === 'function') syncRvFx(); } catch (e) {}
   toast(any ? pt('Цвет и свет выключены. Нажмите переключатель ещё раз, чтобы вернуть.', 'Colour & light off.') : pt('Цвет и свет включены: ', 'Colour & light on: ') + esc(clSummary(FXS)), 4000);
 }
-const durKey = o => { o = o || {audio: audioPath, source, script: F.script}; return o.source === 'script' ? 's:' + String(o.script || '').length : 'a:' + String(o.audio || ''); };  // длина ролика привязана к его озвучке: от прошлого ролика не берём
+const durKey = o => { o = o || {audio: audioPath, source, script: F.script}; return o.audio ? 'a:' + String(o.audio) : o.source === 'script' ? 's:' + String(o.script || '').length : 'a:'; };  // длина ролика привязана к его озвучке: от прошлого ролика не берём
 let MXTOTKEY = '';
 const fcNow = () => LASTFC && LASTFC.duration && LASTFC._key === durKey() ? LASTFC : null;
 const clDur = () => { if (MXTOT && MXTOTKEY !== durKey()) MXTOT = null; return MXTOT || (fcNow() && fcNow().duration) || 0; };
