@@ -5117,7 +5117,7 @@ let SNOPT = false, SNMAKING = null, SNQUICK = '';
 const snEt = c => (c.kind && c.kind !== 'auto' ? c.kind : c.etype) || 'single';
 function snCardHtml(c, i) {
   const src = snSrc(c), need = src === 'need', et = snEt(c), T = ST_T[et] || ST_T.single;
-  const badge = src === 'lib' ? `<span class="swbadge ok">${pt('библиотека', 'library')}</span>` : src === 'mine' ? `<span class="swbadge">${pt('мои звуки', 'mine')}</span>` : `<span class="swbadge warn">${pt('нужен звук', 'needs a sound')}</span>`;
+  const badge = src === 'lib' ? `<span class="swbadge ok">${pt('библиотека', 'library')}</span>` : src === 'mine' ? `<span class="swbadge">${(u => u && u.gen && (!u.video || u.video === (snVideo() || u.video)) ? pt('новый, под ролик', 'new for this video') : pt('мои звуки', 'mine'))((SLIB.user || []).find(u => u.id === c.sound))}</span>` : `<span class="swbadge warn">${pt('нужен звук', 'needs a sound')}</span>`;
   const kind = et === 'repeat' ? `${pt('Несколько подряд', 'Several')} ×${c.count || 2}` : et === 'loop' ? `${pt('Протяжённый', 'Long')}${c.dur ? ' · ' + c.dur + ' ' + pt('с', 's') : ''}` : pt('Один звук', 'Single');
   const q = snQuote(c).replace('class="sntrig"', 'class="tg"'), wv = SNWV[c.sound] || [];
   return `<div class="atc${c.on ? '' : ' off'}${need ? ' need' : ''}" data-snc="${esc(c.id)}"><div class="rail" style="background:${T[2]}"></div><div class="bd"><div class="r1">`
@@ -5252,7 +5252,7 @@ async function snSaveClick() {
 }
 async function snFind() {
   const text = clScript(); const fr = findFresh(SNW.cues.length, pt('Звуки', 'Sounds')); if (fr === null) return; snSnap(); SNFIND = true; SNMSG = ''; snRenderAll();
-  let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), true, fr, SNW.density || 3); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), true, fr, SNW.density || 3, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
   SNFIND = false;
   if (r && r.ok) {
     SNW.cues = r.cues.map(c => ({...c})); Object.entries(r.alts || {}).forEach(([id, list]) => { SNGEN[id] = list; list.forEach(x => { SNWV[x.id] = x.wave || []; }); });  // варианты, сделанные сразу, ждут в карточке на выбор
@@ -5275,10 +5275,16 @@ const SN_AMB_COL = ['#2c5aa8', '#2c8a5a', '#a8742c', '#8a2c6e', '#2c8a8a', '#7a5
 const atBase = k => String(k || '').split('~')[0];
 const ATWV = {};  // волны сделанных вариантов фона
 const snAmb = k => { const b = SLIB.amb.find(a => a.id === atBase(k)); return b && atBase(k) !== k ? {...b, have: true, wave: ATWV[k] || b.wave} : b; };
-function snAmbOpts(sel) {  // фоны по группам: в помещении / на улице / природа и места
-  const one = a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.ru || a.id)}${a.have ? '' : ' · ' + pt('сделает Voicer', 'Voicer')}</option>`;
-  const G = [['interior', pt('В помещении', 'Indoors')], ['street', pt('На улице, во дворе', 'Outdoors')], ['nature', pt('Природа и места', 'Nature')]];
-  return `<option value="">${pt('— тишина —', '— silence —')}</option>` + G.map(([g, nm]) => { const l = SLIB.amb.filter(a => (a.group || 'nature') === g); return l.length ? `<optgroup label="${esc(nm)}">${l.map(one).join('')}</optgroup>` : ''; }).join('');
+const snVideo = () => { const p = String(audioPath || ''); return p ? p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').slice(0, 60) : ''; };  // подпись ролика у новых фонов и звуков
+function snAmbOpts(sel) {  // фоны: новые под этот ролик / из прошлых роликов / встроенные по группам
+  const one = (a, sub) => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.ru || a.id)}${sub ? ' · ' + esc(sub) : ''}${a.have ? '' : ' · ' + pt('сделает Voicer', 'Voicer')}</option>`;
+  const used = new Set(((SNW && SNW.atm && SNW.atm.segs) || []).map(x => atBase(x.kind || ''))), vid = snVideo() || String(clScript() || '').split(/\s+/).filter(Boolean).slice(0, 5).join(' ').slice(0, 60);
+  const mine = SLIB.amb.filter(a => a.mine), cur = mine.filter(a => used.has(a.id) || (vid && a.video === vid)), past = mine.filter(a => !cur.includes(a)).sort((p, q) => (q.made || 0) - (p.made || 0));
+  const G = [['interior', pt('Встроенные · в помещении', 'Built-in · indoors')], ['street', pt('Встроенные · на улице, во дворе', 'Built-in · outdoors')], ['nature', pt('Встроенные · природа и места', 'Built-in · nature')]];
+  return `<option value="">${pt('— тишина —', '— silence —')}</option>`
+    + (cur.length ? `<optgroup label="${pt('Новые под этот ролик', 'New for this video')}">${cur.map(a => one(a)).join('')}</optgroup>` : '')
+    + (past.length ? `<optgroup label="${pt('Из прошлых роликов', 'From past videos')}">${past.map(a => one(a, a.video ? pt('из «', 'from “') + a.video + pt('»', '”') : '')).join('')}</optgroup>` : '')
+    + G.map(([g, nm]) => { const l = SLIB.amb.filter(a => !a.mine && (a.group || 'nature') === g); return l.length ? `<optgroup label="${esc(nm)}">${l.map(a => one(a)).join('')}</optgroup>` : ''; }).join('');
 }
 const AT_G = {interior: ['В помещении', 'Indoors', '#5b8def', '#16233a'], street: ['На улице', 'Outdoors', '#e0a050', '#2e2314'], nature: ['Природа', 'Nature', '#5fcf9a', '#14291f']};
 const AT_ICO = {interior: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', street: '<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>', nature: '<path d="M12 3v18M12 8c-3 0-5-2-5-5 3 0 5 2 5 5zm0 6c3 0 5-2 5-5-3 0-5 2-5 5zM12 19c-3 0-5-2-5-5 3 0 5 2 5 5z"/>'};
@@ -5406,7 +5412,7 @@ function snAtmRender() {
   $('sn_a_list').innerHTML = shown.length ? shown.map(({x, i}) => {
     const am = snAmb(x.kind), isV = String(x.kind || '').includes('~'), g = x.kind ? atGrp(x.kind) : null, G = g ? AT_G[g] : ['', '', '#8f96a3', 'var(--bg3)'], have = am && am.have;
     const rep = repSet.has(i) || repSet.has(-i - 1);
-    const badge = !x.kind ? `<span class="swbadge">${pt('без фона', 'none')}</span>` : isV ? `<span class="swbadge" style="background:rgba(59,130,246,.18);color:#8db8ff">${pt('вариант для участка', 'own variant')}</span>` : have ? `<span class="swbadge">${pt('библиотека', 'library')}</span>` : `<span class="swbadge warn">${pt('сделает Voicer', 'Voicer')}</span>`;
+    const badge = !x.kind ? `<span class="swbadge">${pt('без фона', 'none')}</span>` : isV ? `<span class="swbadge" style="background:rgba(59,130,246,.18);color:#8db8ff">${pt('вариант для участка', 'own variant')}</span>` : have ? `<span class="swbadge">${am.mine ? (am.video && am.video !== (snVideo() || am.video) ? pt('из прошлого ролика', 'from a past video') : pt('новый, под ролик', 'new for this video')) : pt('библиотека', 'library')}</span>` : `<span class="swbadge warn">${pt('сделает Voicer', 'Voicer')}</span>`;
     const volv = x.vol != null ? x.vol : a.vol, busy = ATBUSY && ATBUSY.key === x.id, vars = x.vars || [];
     const chips = vars.length ? `<div class="atvars">${[atBase(x.kind)].concat(vars).map((k, n) => { const on = x.kind === k; return `<div class="atv${on ? ' sel' : ''}" data-atvk="${esc(k)}" data-atvi="${i}"><div class="h"><button type="button" class="snround" data-atvp="${esc(k)}" aria-label="${pt('Прослушать', 'Play')}">▶</button><b>${n ? pt('Вариант ', 'Variant ') + n : pt('Обычный', 'Default')}</b>${on ? `<em>✓ ${pt('выбран', 'chosen')}</em>` : ''}</div>${swBars(ATWV[k] || ((SLIB.amb.find(z => z.id === atBase(k)) || {}).wave) || [], 16, G[2])}</div>`; }).join('')}</div>` : '';
     return `<div class="atc${x.on ? '' : ' off'}"><div class="rail" style="background:${G[2]}"></div><div class="bd"><div class="r1">`
@@ -5466,11 +5472,16 @@ async function snAtmMakeMissing(kinds) {
 async function snAtmFind() {
   const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return; snSnap();
   SNAFIND = true; SNAMSG = ''; snAtmRender();
-  let r = null; try { r = await pywebview.api.atmos_find(clScript(), clDur(), fr); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.atmos_find(clScript(), clDur(), fr, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
   SNAFIND = false;
   if (r && r.ok) { SNW.atm.segs = r.segs.map(x => ({...x})); SNAMSG = r.segs.length ? '' : pt('Подходящих участков не нашлось. Свои можно добавить кнопкой «+ Участок».', 'Nothing found.'); }
   else SNAMSG = (r && r.error) || pt('Не получилось', 'Failed');
+  try { await snLoadLib(); } catch (e) {}
   snAtmRender();
+  if (r && r.ok && SLIB.voicer) {  // новые фоны под этот ролик делаем сразу (одно место — один фон)
+    const kinds = [...new Set(SNW.atm.segs.filter(x => x.on && x.kind && snAmb(x.kind) && !snAmb(x.kind).have).map(x => x.kind))];
+    if (kinds.length) snAtmMakeMissing(kinds);
+  }
 }
 function snAtmAdd() {
   const t = $('sn_a_new').value.trim(), k = $('sn_a_newk').value; if (!t) return;

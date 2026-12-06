@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p187"
+VERSION = "1.7.1-p188"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3246,7 +3246,7 @@ class Api:
                      for i, e in sf.index().items()]
             cfg = load_cfg()
             user = [{**u, "ok": bool(sf.user_sound_path(u)), "wave": self._wave_of(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
-            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or (self._wave_of(sf.amb_any(k)) if sf.amb_any(k) else []), "dur": e.get("dur", 0)} for k, e in sf.amb_index().items()]
+            amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or (self._wave_of(sf.amb_any(k)) if sf.amb_any(k) else []), "dur": e.get("dur", 0), "mine": bool(e.get("user")), "video": e.get("video", ""), "made": e.get("made", 0)} for k, e in sf.amb_index().items()]
             return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
@@ -3686,7 +3686,7 @@ class Api:
         have = {u.get("id") for u in lib}
         for e in entries:
             if e["id"] not in have:
-                lib.append({k: e.get(k) for k in ("id", "name", "file", "ru", "dur", "gen")})
+                lib.append({k: e.get(k) for k in ("id", "name", "file", "ru", "dur", "gen", "video")})
         cfg["sound_lib"] = lib
         save_cfg(cfg)
         return lib
@@ -3713,7 +3713,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def sounds_find(self, text, seconds=0, autogen=True, fresh=False, density=3):
+    def sounds_find(self, text, seconds=0, autogen=True, fresh=False, density=3, video=""):
         """Места со звуками по сценарию (на любом языке): русское описание, фраза, звук из библиотеки или «нужен звук»."""
         text = (text or "").strip()
         if len(text.split()) < 40:
@@ -3721,13 +3721,16 @@ class Api:
         try:
             sf = self._sfx()
             cfg = load_cfg()
-            fkey = _find_key(f"cues2d{int(density or 3)}", text, seconds)
+            fkey = _find_key(f"cues3d{int(density or 3)}", text, seconds)
             hit = None if fresh else _find_get(fkey)
             if hit and hit.get("cues"):
                 return {**hit, "ok": True, "made": 0, "errors": [], "cached": True, "voicer": bool(pipeline.voicer_key(cfg))}
             _clear_stale_stop()
             llm = pipeline.make_llm(cfg)
-            cues = sf.find_cues(llm, text, float(seconds or 0) or None, cfg.get("sound_lib") or [], density=int(density or 3))
+            cues = sf.find_cues(llm, text, float(seconds or 0) or None, [], density=int(density or 3))
+            if pipeline.voicer_key(cfg):  # новые звуки под этот ролик (Voicer); готовые из библиотеки и прошлых роликов — только если выбрать вручную
+                for c in cues:
+                    c["sound"] = ""
             info = {"made": 0, "errors": [], "voicer": bool(pipeline.voicer_key(cfg))}
             if autogen and cues and info["voicer"]:  # недостающие звуки сразу делаем в Voicer (по одному варианту)
                 st = sf.settings({"cues": cues})
@@ -3738,7 +3741,8 @@ class Api:
                     for c in cues:
                         if not c.get("sound") and by.get(c["id"]):
                             c["sound"] = by[c["id"]]
-                    self._register_sounds([u for u in user if u.get("gen")])
+                    vid = " ".join(str(video or "").split())[:60] or " ".join(text.split()[:5])[:60]
+                    self._register_sounds([dict(u, video=vid) for u in user if u.get("gen")])
                     for c in st["cues"]:  # остальные варианты — в карточку на выбор
                         if c.get("_alts"):
                             alts[c["id"]] = [{"id": x["id"], "dur": x.get("dur"), "wave": self._wave_of(x.get("file"))} for x in c["_alts"]]
@@ -3751,7 +3755,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
-    def atmos_find(self, text, seconds=0, fresh=False):
+    def atmos_find(self, text, seconds=0, fresh=False, video=""):
         """Участки атмосферы по сценарию: нейросеть делит текст на части и выбирает вид фона (или тишину) для каждой."""
         text = (text or "").strip()
         if len(text.split()) < 60:
@@ -3760,7 +3764,8 @@ class Api:
             sf = self._sfx()
             cfg = load_cfg()
             _clear_stale_stop()
-            fkey = _find_key("atm5", text, seconds)
+            video = " ".join(str(video or "").split())[:60] or " ".join(text.split()[:5])[:60]  # подпись «из ролика …» у новых фонов
+            fkey = _find_key("atm6|" + video, text, seconds)
             hit = None if fresh else _find_get(fkey)
             valid = set(sf.amb_index())
             def fill(segs):  # пустые места получают фон по описанию места; дубли на одном месте убираем (и в запомненном результате тоже)
@@ -3782,7 +3787,7 @@ class Api:
             if hit and hit.get("segs"):
                 return {"ok": True, "segs": fill(hit["segs"]), "cached": True}
             llm = pipeline.make_llm(cfg)
-            segs = fill(sf.find_atmos(llm, text, float(seconds or 0) or None))
+            segs = fill(sf.find_atmos(llm, text, float(seconds or 0) or None, video=video))
             if segs:
                 _find_put(fkey, {"segs": segs})
             return {"ok": True, "segs": segs}

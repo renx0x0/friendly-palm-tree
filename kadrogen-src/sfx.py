@@ -782,7 +782,48 @@ def amb_index():
         file_amb = {}
     out = {k: dict(v) for k, v in _AMB_EXTRA.items()}  # новые виды — в начале списка
     out.update(file_amb)
+    for k, v in amb_user().items():  # фоны, сделанные под ролики (Voicer по описанию места из сценария)
+        out[k] = dict(v, user=True)
     return out
+
+
+def _amb_user_path():
+    return os.path.join(DATA or ".", "amb_user.json")
+
+
+def amb_user():
+    """Фоны под ролики: {id: {ru, scene, group, video, made}}; id начинается с «u_»."""
+    try:
+        with open(_amb_user_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        return {k: v for k, v in d.items() if isinstance(v, dict) and str(k).startswith("u_")} if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def amb_user_add(entries):
+    """Добавить/обновить фоны под ролик: [{id, ru, scene, group, video}]."""
+    import time as _t
+    d = amb_user()
+    for e in entries:
+        k = e["id"]
+        old = d.get(k) or {}
+        d[k] = {"ru": e.get("ru") or old.get("ru") or "фон", "scene": e.get("scene") or old.get("scene") or "", "group": e.get("group") or old.get("group") or "nature",
+                "theme": e.get("ru") or "", "video": e.get("video") or old.get("video") or "", "made": old.get("made") or int(_t.time()), "gain": 0.0}
+    try:
+        os.makedirs(os.path.dirname(_amb_user_path()) or ".", exist_ok=True)
+        tmp = _amb_user_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, _amb_user_path())
+    except OSError:
+        pass
+    return d
+
+
+def amb_user_id(video, place):
+    import hashlib
+    return "u_" + hashlib.md5(f"{video}|{place}".lower().encode("utf-8")).hexdigest()[:10]
 
 
 def amb_file(kind):
@@ -866,12 +907,12 @@ def amb_trim(src, a, b):
 
 
 def amb_catalog():
-    return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items()]
+    return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items() if not e.get("user")]  # фоны прошлых роликов нейросети не предлагаем: под ролик делается новый
 
 
 ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на %d–%d последовательных частей по месту действия и обстановке (новое место, время суток или смена помещения/улицы — новая часть) и для каждой части выбери тихую фоновую атмосферу из каталога, чтобы зритель «слышал» место: в доме — звуки дома, на улице — улицы, во дворе — двора, ночью — ночи.
 Правила: 1) действие в помещении (дом, комната, лавка, церковь, спальня) — берёшь вид «в помещении» (тихая комната, ночной дом, очаг, лавка…), разговор в доме — это тоже дом, а не тишина; 2) на улице, во дворе, в деревне, в городе — вид улицы или природы; 3) место не названо — бери атмосферу соседней части; 4) пустая строка — только если фон точно помешает (чистый закадровый комментарий без места, воспоминание-перебивка); 5) если в каталоге нет подходящего вида, kind пустой, а в prompt опиши фон по-английски (что звучит, без музыки и голосов).
-Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","prompt":"описание фона по-английски, если подходящего вида нет, иначе пустая строка"}]}
+Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","place":"короткий ключ места латиницей (ranch_yard, silvia_bedroom, village_road_night): ОДНО и то же место ролика — один и тот же ключ, даже если оно встречается снова через несколько частей","group":"interior | street | nature","prompt":"фон именно этого места по-английски, 1–2 предложения: что тихо звучит вокруг (детали из текста: ранчо — лошади, скот, скрип ворот; спальня ночью — сверчки за окном), без музыки, без речи; пустая строка — только для тишины"}]}
 Текст может быть на любом языке: from_text — дословно из текста, ru пиши сам. Части идут по порядку текста, первая начинается с самого начала. Соседние части не должны иметь один и тот же вид.
 Каталог (id — что звучит; темы): %s"""
 
@@ -900,7 +941,7 @@ def guess_amb(*texts):
     return ""
 
 
-def find_atmos(llm, text, duration_s=None, limit=None):
+def find_atmos(llm, text, duration_s=None, limit=None, video=""):
     """Участки атмосферы по тексту озвучки → [{"id","from_text","kind","ru","prompt","pos"}], pos — доля текста, где участок начинается."""
     text = (text or "").strip()
     words = len(text.split())
@@ -931,9 +972,26 @@ def find_atmos(llm, text, duration_s=None, limit=None):
             kind = g if g in valid else ""
         if any(abs(pos - o["pos"]) < 0.006 for o in out) or (out and abs(pos - out[-1]["pos"]) < 0.02):
             continue
-        out.append({"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера", "pos": round(pos, 4), "on": True})
+        ru = " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера"
+        scene = " ".join(str(it.get("prompt") or "").split())[:400]
+        place = re.sub(r"[^a-z0-9_]+", "_", str(it.get("place") or "").lower()).strip("_")[:40] or re.sub(r"[^a-z0-9_]+", "_", scene.lower())[:30]
+        seg = {"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": ru, "pos": round(pos, 4), "on": True, "lib": kind}
+        if video and scene:  # новый фон под этот ролик: одно место — один фон
+            grp = str(it.get("group") or "").strip().lower()
+            grp = grp if grp in ("interior", "street", "nature") else ((amb_index().get(kind) or {}).get("group") or "nature")
+            seg.update(kind=amb_user_id(video, place), _new={"ru": ru, "scene": scene, "group": grp, "place": place})
+        out.append(seg)
     out.sort(key=lambda o: o["pos"])
-    return out[:int(n * 1.5) + 2]  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
+    out = out[:int(n * 1.5) + 2]
+    if video:  # одно место — один фон: имя и описание берём у первого участка этого места
+        first = {}
+        for o in out:
+            nw = o.pop("_new", None)
+            if nw and o["kind"] not in first:
+                first[o["kind"]] = {"id": o["kind"], "ru": nw["ru"], "scene": nw["scene"], "group": nw["group"], "video": video}
+        if first:
+            amb_user_add(list(first.values()))
+    return out  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
 
 
 VOICE_REF_LUFS = -16.0  # на этот уровень голоса рассчитаны громкости звуков и фона; у вашей озвучки он может быть другим
