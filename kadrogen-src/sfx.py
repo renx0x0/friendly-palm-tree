@@ -317,9 +317,12 @@ ATM_MAX_BELOW = 40.0  # фон не тише, чем на 40 дБ ниже го�
 ATM_MIN_BELOW = 10.0  # и не громче, чем на 10 дБ ниже голоса
 
 
+SND_MAX_VOL = 133.3  # ползунок звука выше 100 — громче оригинала, до +12 дБ (как в CapCut); пики прижимает ограничитель
+
+
 def vol_to_db(vol):
-    """Ползунок 0..100 → усиление в дБ относительно пика −3 дБ: 50 → −18 дБ, 100 → 0, 0 → тишина."""
-    v = max(0.0, min(100.0, float(vol)))
+    """Ползунок 0..133 → усиление в дБ относительно пика −3 дБ: 50 → −18 дБ, 100 → 0, 133 → +12, 0 → тишина."""
+    v = max(0.0, min(SND_MAX_VOL, float(vol)))
     if v <= 0:
         return -90.0
     return max(SND_MIN_DB, -36.0 + v * 0.36 - (max(0.0, 5.0 - v) * 6.0))  # предохранитель: включённый звук не тише SND_MIN_DB (выключают его включателем)
@@ -452,7 +455,7 @@ def settings(raw):
         except (TypeError, ValueError):
             pos = None
         try:
-            vol = max(0.0, min(100.0, float(c.get("vol", 55))))
+            vol = max(0.0, min(SND_MAX_VOL, float(c.get("vol", 55))))
         except (TypeError, ValueError):
             vol = 55.0
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],

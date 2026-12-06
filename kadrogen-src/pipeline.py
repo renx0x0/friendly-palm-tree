@@ -4135,7 +4135,7 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None, voice_lufs=No
                 snd.append(f"[bedd{j}]")
         else:
             frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0]")
-        frags.append(f"[a0]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first:dropout_transition=0[aout]")
+        frags.append(f"[a0]{''.join(snd)}amix=inputs={len(snd) + 1}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97:level=disabled[aout]")  # звуки до +12 дБ: пики прижимаются, без хрипа
         maps += ["-map", "[aout]"]
         acodec = ["-c:a", "aac", "-b:a", "192k"]
     else:
