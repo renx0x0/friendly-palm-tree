@@ -4363,6 +4363,9 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     prompt = " ".join(str(cue.get("prompt") or cue.get("ru") or "").split())[:480]
     if not prompt:
         raise VoicerError("Нет описания звука для запроса.")
+    p0, prompt = prompt, sfx.focus_prompt(prompt, cue.get("ru"))[:480]  # без ветра и «атмосферы»: иначе вместо скрипа ворот выходит шум ветра
+    if prompt != p0:
+        log(f"звук «{cue.get('ru') or p0[:40]}»: запрос без фона — «{prompt[:90]}»")
     kind = cue.get("kind") if cue.get("kind") in ("single", "repeat", "loop", "auto") else "single"
     if kind in ("auto", "loop"):  # «авто»: тип по описанию (ровный шум → протяжённый; звон, стук, крик → события)
         k0 = kind
