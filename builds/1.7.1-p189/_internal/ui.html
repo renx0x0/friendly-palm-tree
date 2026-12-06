@@ -3055,7 +3055,7 @@ async function refreshForecast() {
   if (seq !== fcSeq) return;
   box.classList.remove('pending');
   if (!e || !e.ok) { box.style.display = 'none'; return; }
-  LASTFC = e; try { rvCards(); } catch (x) {}
+  LASTFC = e; e._key = durKey(o); try { rvCards(); } catch (x) {}
   const dur = e.duration >= 3600 ? `${Math.floor(e.duration / 3600)} ${t('h_')} ${Math.round(e.duration % 3600 / 60)} ${t('m_')}` : `${Math.round(e.duration / 60)} ${t('m_')}`;
   $('fc_big').innerHTML = `≈ <b>${fmtMin(e.minutes)}</b>`;
   const parts = [`${plural(e.scenes, t('fc_scenes'))}`, dur];
@@ -4685,7 +4685,10 @@ async function clMaster(ev) {  // переключатель в строке: в
   await pywebview.api.save_config({fx: FXS}); clLabels(); try { s3Paint(); s3Preview(); if (typeof syncRvFx === 'function') syncRvFx(); } catch (e) {}
   toast(any ? pt('Цвет и свет выключены. Нажмите переключатель ещё раз, чтобы вернуть.', 'Colour & light off.') : pt('Цвет и свет включены: ', 'Colour & light on: ') + esc(clSummary(FXS)), 4000);
 }
-const clDur = () => MXTOT || (LASTFC && LASTFC.duration) || 0;
+const durKey = o => { o = o || {audio: audioPath, source, script: F.script}; return o.source === 'script' ? 's:' + String(o.script || '').length : 'a:' + String(o.audio || ''); };  // длина ролика привязана к его озвучке: от прошлого ролика не берём
+let MXTOTKEY = '';
+const fcNow = () => LASTFC && LASTFC.duration && LASTFC._key === durKey() ? LASTFC : null;
+const clDur = () => { if (MXTOT && MXTOTKEY !== durKey()) MXTOT = null; return MXTOT || (fcNow() && fcNow().duration) || 0; };
 const clScript = () => { try { syncF(); } catch (e) {} const t = (typeof F !== 'undefined' && F.script) || ($('script') && $('script').value) || ''; return String(t || ''); };
 function clPosOf(text) {  // где фраза стоит в сценарии (доля 0..1) или null
   const flat = s => { let o = '', ix = []; for (let i = 0; i < s.length; i++) { const ch = s[i].toLowerCase(); if (/[\p{L}\p{N}]/u.test(ch)) { o += ch; ix.push(i); } } return [o, ix]; };
@@ -4811,7 +4814,7 @@ function clRender() {
 async function openColor() {
   FXS = fxNorm(FXS); CLW = clNorm(FXS); CLMSG = ''; CLFINDING = false; CLSPLIT = 50;
   clRender(); $('color_dlg').classList.add('show'); clPreview(); clThumbs();
-  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('color_dlg').classList.contains('show')) clRenderBars(); } } catch (x) {} }
+  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; MXTOTKEY = durKey(); if ($('color_dlg').classList.contains('show')) clRenderBars(); } } catch (x) {} }
 }
 function clClose() { $('color_dlg').classList.remove('show'); }
 async function clSave() {
@@ -4952,7 +4955,7 @@ async function openOverlays() {
   OVW = ovNorm(JSON.parse(JSON.stringify(OVL))); OVSEL = ''; OVFILTER = 'all'; OVPROB = [];
   ovRender(); $('ov_dlg').classList.add('show');
   if (OVW.pack && OVW.items.length) { try { const r = await pywebview.api.overlay_view(ovClean(OVW)); if (r && r.ok && $('ov_dlg').classList.contains('show')) { const keep = Object.fromEntries(OVW.items.map(i => [i.id, i])); const n = ovNorm(r.overlays); n.items.forEach(i => { if (keep[i.id]) { i.on = keep[i.id].on; i.phrase = keep[i.id].phrase; i.snd = keep[i.id].snd; } }); OVW = n; ovRender(); } } catch (e) {} }
-  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('ov_dlg').classList.contains('show')) { ovRenderTrack(); ovRenderCards(); } } } catch (x) {} }
+  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; MXTOTKEY = durKey(); if ($('ov_dlg').classList.contains('show')) { ovRenderTrack(); ovRenderCards(); } } } catch (x) {} }
 }
 function ovClose() { $('ov_view').classList.remove('show'); $('ov_dlg').classList.remove('show'); try { $('ovv_v').pause(); } catch (e) {} }
 async function ovSaveClick() { OVL = ovNorm(OVW); if (!OVL.items.length) OVL = ovNorm({}); OVL.on = true; await pywebview.api.save_config({overlays: ovClean(OVL)}); ovClose(); ovLabels(); try { if (typeof syncRv === 'function') syncRv(); } catch (e) {} toast(pt('Вставки из пакета сохранены: ', 'Saved: ') + esc(ovSummary(OVL)), 4000); }
@@ -5241,7 +5244,7 @@ function snRenderAll() {
 }
 async function openSounds() {
   SNW = snNorm(snClean(SND)); SNMSG = ''; SNUNDO = []; SNALL = 0; await snLoadLib(); snRenderAll(); snUndoBtn(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW);
-  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('sn_dlg').classList.contains('show')) snRenderCues(); } } catch (x) {} }
+  if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; MXTOTKEY = durKey(); if ($('sn_dlg').classList.contains('show')) snRenderCues(); } } catch (x) {} }
 }
 let SNBASE = '';
 function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
@@ -5753,7 +5756,7 @@ async function openMusic(tgt) {
   await mxLoadLib(); MXTOT = null;
   $('mx_hint').textContent = pt('Границы участков можно тянуть мышкой на дорожке или вписать в карточках ниже.', 'Drag the edges on the track or type values below.');
   mxRender(); mxUndoBtn(); $('mx_undo').onclick = mxUndo; $('mx_reset').onclick = mxResetAll; $('music_dlg').classList.add('show');
-  if (audioPath || LASTFC) { try { const e = LASTFC && LASTFC.duration ? LASTFC : await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; if ($('music_dlg').classList.contains('show')) mxRender(); } } catch (x) {} }
+  if (audioPath || LASTFC) { try { const e = fcNow() || await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; MXTOTKEY = durKey(); if ($('music_dlg').classList.contains('show')) mxRender(); } } catch (x) {} }
 }
 function mxClose() { $('music_dlg').classList.remove('show'); audStop(); try { $('mx_aud').pause(); } catch (e) {} }
 function mxPreset(kind) {
