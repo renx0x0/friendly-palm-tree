@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p193"
+VERSION = "1.7.1-p194"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3605,6 +3605,144 @@ class Api:
                 return {"ok": True, "uri": "data:audio/wav;base64," + base64.b64encode(fh.read()).decode(), "exact": (exact if phrase else True), "used": used, "start": round(ws, 1)}  # без фразы (блок музыки) место берётся по доле, как у музыки в ролике: предупреждать «примерное» не о чем
         except ValueError as e:
             return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def live_scene(self, snd, mus, audio, pos, phrase="", before=6.0, length=18.0):
+        """Плеер «в сцене» с ползунками: кусок озвучки и КАЖДЫЙ слой отдельной дорожкой (музыка по блокам, фон, звуки) — с той же громкостью
+        и прижатием под голос, что в ролике. Громкость слоёв окно меняет на ходу само. → {voice, stems: [{id, kind, ref, uri}], start, len, at}."""
+        import base64
+        try:
+            sf = self._sfx()
+            cfg = load_cfg()
+            user_lib = cfg.get("sound_lib") or []
+            st = sf.settings(snd if isinstance(snd, dict) else {})
+            if not PREVIEW_LOCK.acquire(blocking=False):
+                return {"ok": False, "error": "Предыдущее прослушивание ещё готовится."}
+            try:
+                voice, ws, at, ln, exact = self._scene_voice(audio, pos, float(before), float(length), phrase or None)
+                audio = str(audio).strip().strip('"')
+                total = pipeline.audio_duration(audio)
+                t_c = ws + at
+                work = os.path.join(data_dir(), "jobs", "_live")
+                shutil.rmtree(work, ignore_errors=True)
+                os.makedirs(work, exist_ok=True)
+                uri = lambda p: "data:audio/wav;base64," + base64.b64encode(open(p, "rb").read()).decode()
+                vlu = self._voice_lufs(audio)
+                thr = sf.sc_threshold(vlu)
+                vo = os.path.join(work, "voice.wav")
+                pipeline.run_ffmpeg(["-i", voice, "-t", f"{ln:.3f}", "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", vo])
+                stems = []
+                m = pipeline.music_resolve(cfg, mus) if isinstance(mus, dict) and mus.get("on") else None
+                if m:
+                    for x in pipeline.build_music_stems(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], os.path.join(work, "mus"), offset=ws, span=ln, voice_lufs=None):
+                        stems.append({"id": f"mus:{x['block']}", "kind": "mus", "block": x["block"], "uri": uri(x["file"])})
+                def layer(L, name):
+                    ms = int(round(L["t0"] * 1000))
+                    args = ["-i", voice] + (["-stream_loop", "-1", "-t", f"{ln + 0.5:.2f}"] if L["loop"] else []) + ["-i", L["file"]]
+                    fade = ",afade=t=in:d=1.0" if L["loop"] else ""
+                    fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo{fade},adelay={ms}|{ms},apad,atrim=0:{ln:.3f},volume={L['db'] + sf.voice_corr_db(vlu):.1f}dB"
+                          + (f",volume='{L['vexpr']}':eval=frame" if L.get("vexpr") else "") + "[l]")
+                    if L["sc"]:
+                        dk = max(3.0, min(10.5, float(L["duck"] or 6.0)))
+                        fl += f";[0:a]aresample=44100,aformat=channel_layouts=stereo[v];[l][v]sidechaincompress=threshold={thr:.4f}:ratio={1.0 / (1.0 - dk / 12.0):.2f}:attack=30:release=500:makeup=1:detection=rms[o]"
+                    else:
+                        fl += ";[l]anull[o]"
+                    o = os.path.join(work, name + ".wav")
+                    pipeline.run_ffmpeg([*args, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln:.3f}", "-ar", "24000", "-ac", "2", "-c:a", "pcm_s16le", o])
+                    return o
+                if st["on"]:
+                    for c in st["cues"]:
+                        if not c["on"] or not c["sound"] or c.get("pos") is None:
+                            continue
+                        est = float(c["pos"]) * total
+                        if abs(est - t_c) > 90:
+                            continue
+                        real = self._locate_exact(audio, est, c.get("trigger") or c.get("text"), total)
+                        t = real if real is not None else est
+                        if t < ws - 0.5 or t > ws + ln - 0.3:
+                            continue
+                        got = self._cue_layer(sf, c, user_lib)
+                        if not got:
+                            continue
+                        o = layer({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.SOUND_DUCK_DB, "loop": False}, "snd_" + re.sub(r"[^A-Za-z0-9_]", "_", c["id"]))
+                        stems.append({"id": "snd:" + c["id"], "kind": "snd", "cue": c["id"], "at": round(t - ws, 2), "uri": uri(o)})
+                    a = st["atm"]
+                    if a["on"]:
+                        segs = sorted([x for x in a["segs"] if x.get("pos") is not None], key=lambda x: x["pos"])
+                        cur = None
+                        for x in segs:
+                            if x["pos"] * total <= t_c + 0.5:
+                                cur = x
+                        if cur and cur["on"] and cur["kind"]:
+                            bed = sf.amb_any(cur["kind"])
+                            if bed and cur.get("trim"):
+                                bed = sf.amb_trim(bed, cur["trim"][0], cur["trim"][1])
+                            if bed:
+                                vexpr = ""
+                                if m and m.get("atm", "low") != "keep":
+                                    vexpr = sf.atm_music_expr([(float(sg["a"]) * total - ws, float(sg["b"]) * total - ws) for sg in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "low"), 0.08))
+                                o = layer({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(cur["vol"] if cur.get("vol") is not None else a["vol"], cur["kind"]),
+                                           "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True, "vexpr": vexpr}, "atm")
+                                stems.append({"id": "atm:" + cur["id"], "kind": "atm", "seg": cur["id"], "uri": uri(o)})
+                if not stems:
+                    return {"ok": False, "error": "Здесь нет других слоёв: включите звук, фон или музыку на этом месте."}
+                return {"ok": True, "voice": uri(vo), "stems": stems, "start": round(ws, 2), "len": round(ln, 2), "at": round(at, 2), "exact": (exact if phrase else True)}
+            finally:
+                PREVIEW_LOCK.release()
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def levels_auto(self, snd, audio=""):
+        """Авто-поправка громкости: для каждого участка фона — запись (разброс, частоты), голос в этом месте, акцент сцены; для звука — запись.
+        → {"atm": {id: {auto, why}}, "cues": {id: {auto, why}}}. Замеры кэшируются по файлу."""
+        try:
+            sf = self._sfx()
+            st = sf.settings(snd if isinstance(snd, dict) else {})
+            cfg = load_cfg()
+            audio = str(audio or "").strip().strip('"')
+            have_audio = bool(audio and os.path.isfile(audio))
+            total = pipeline.audio_duration(audio) if have_audio else 0
+            vg = self._voice_lufs(audio) if have_audio else None
+            fmt = lambda x: ("+" if x > 0 else "−" if x < 0 else "") + f"{abs(x):.1f}".replace(".", ",")
+            res = {"atm": {}, "cues": {}}
+            segs = sorted([x for x in st["atm"]["segs"] if x.get("pos") is not None], key=lambda x: x["pos"])
+            for k, x in enumerate(segs):
+                if not x["kind"]:
+                    continue
+                bed = sf.amb_any(x["kind"])
+                if bed and x.get("trim"):
+                    bed = sf.amb_trim(bed, x["trim"][0], x["trim"][1])
+                rec = sf.amb_rec_db(bed) if bed else 0.0
+                vterm = 0.0
+                if have_audio and vg is not None and total:
+                    a = x["pos"] * total
+                    b = (segs[k + 1]["pos"] * total) if k + 1 < len(segs) else total
+                    mid, span = (a + b) / 2, min(90.0, max(10.0, b - a))
+                    try:
+                        r = subprocess.run([pipeline.ffmpeg_bin("ffmpeg"), "-nostats", "-ss", f"{max(0.0, mid - span / 2):.1f}", "-t", f"{span:.1f}", "-i", audio, "-af", "ebur128", "-f", "null", "-"],
+                                           capture_output=True, text=True, timeout=120, creationflags=pipeline.NO_WINDOW)
+                        I = re.findall(r"I:\s+(-?\d+(?:\.\d+)?)\s+LUFS", r.stderr or "")
+                        if I and float(I[-1]) > -60:
+                            vterm = max(-3.0, min(3.0, float(I[-1]) - vg))
+                    except Exception:
+                        pass
+                sc = sf.SCENE_DB * int(x.get("scene") or 0)
+                auto = round(max(-6.0, min(6.0, rec + vterm + sc)), 1)
+                why = [f"запись {fmt(rec)}"] + ([f"голос здесь {fmt(round(vterm, 1))}"] if abs(vterm) >= 0.1 else []) + ([f"сцена {fmt(sc)}"] if sc else [])
+                res["atm"][x["id"]] = {"auto": auto, "why": " · ".join(why)}
+            user_lib = cfg.get("sound_lib") or []
+            for c in st["cues"]:
+                if not c["sound"]:
+                    continue
+                got = self._cue_layer(sf, c, user_lib)
+                if not got:
+                    continue
+                rec = sf.snd_rec_db(got[0])
+                res["cues"][c["id"]] = {"auto": rec, "why": f"запись {fmt(rec)}"}
+            return {"ok": True, **res}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 

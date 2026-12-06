@@ -314,7 +314,7 @@ def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None, trim=None):
 
 SND_MIN_DB = -34.0  # самый тихий уровень включённого звука по сюжету
 ATM_MAX_BELOW = 40.0  # фон не тише, чем на 40 дБ ниже голоса (иначе его просто нет)
-ATM_MIN_BELOW = 10.0  # и не громче, чем на 10 дБ ниже голоса
+ATM_MIN_BELOW = 15.0  # и не громче, чем на 15 дБ ниже голоса: фон — только дополнение
 
 
 SND_MAX_VOL = 133.3  # ползунок звука выше 100 — громче оригинала, до +12 дБ (как в CapCut); пики прижимает ограничитель
@@ -438,6 +438,16 @@ def _duck_of(v):
         return 6.0
 
 
+def _db_or_none(x, lim):
+    """Поправка громкости в дБ (±lim) или None — «не задана»."""
+    if x is None or x == "":
+        return None
+    try:
+        return round(max(-float(lim), min(float(lim), float(x))), 1)
+    except (TypeError, ValueError):
+        return None
+
+
 def settings(raw):
     """Настройки звуков: {"on", "cues": [...], "gfx": {"on","ovl","bars","vol"}}."""
     v = raw if isinstance(raw, dict) else {}
@@ -461,7 +471,7 @@ def settings(raw):
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
                      "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(60.0, float(c.get("dur") or 3.0))),
                      "trim": _trim_of(c.get("trim")), "etype": effective_kind(kind, c.get("prompt"), c.get("ru"), c.get("count") or 1)[0] if kind in ("auto", "loop") else kind, "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
-                     "on": c.get("on", True) is not False, "key": c.get("key", True) is not False})
+                     "on": c.get("on", True) is not False, "key": c.get("key", True) is not False, "off": _db_or_none(c.get("off"), 24), "auto": _db_or_none(c.get("auto"), 12)})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
     try:
         gv = max(0.0, min(100.0, float(g.get("vol", 45))))
@@ -482,7 +492,9 @@ def settings(raw):
             sv = None
         vars_ = [str(x)[:40] for x in (sg.get("vars") or []) if isinstance(x, str) and "~" in x][:6]  # сделанные для участка варианты фона
         segs.append({"id": str(sg.get("id") or f"a{i + 1}")[:30], "from_text": " ".join(str(sg.get("from_text") or "").split())[:200], "kind": str(sg.get("kind") or "")[:40],
-                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False, "vol": sv, "vars": vars_, "trim": _trim_of(sg.get("trim"))})
+                     "ru": " ".join(str(sg.get("ru") or "").split())[:80], "pos": pos, "on": sg.get("on", True) is not False, "vol": sv, "vars": vars_, "trim": _trim_of(sg.get("trim")),
+                     "off": _db_or_none(sg.get("off"), 12), "auto": _db_or_none(sg.get("auto"), 8), "scene": max(-1, min(1, int(sg.get("scene") or 0))) if str(sg.get("scene") or "0").lstrip("-").isdigit() else 0,
+                     "why": " ".join(str(sg.get("why") or "").split())[:80]})
     try:
         av = max(0.0, min(100.0, float(a.get("vol", 50))))
     except (TypeError, ValueError):
@@ -491,7 +503,7 @@ def settings(raw):
         dens = max(1, min(5, int(v.get("density") or 3)))
     except (TypeError, ValueError):
         dens = 3
-    return {"on": v.get("on", True) is not False, "density": dens, "cues": cues,
+    return {"on": v.get("on", True) is not False, "density": dens, "cues": cues, "allofs": _db_or_none(v.get("allofs"), 12) or 0.0,
             "gfx": {"on": bool(g.get("on")), "ovl": g.get("ovl", True) is not False, "bars": g.get("bars", True) is not False, "vol": gv},
             "atm": {"on": bool(a.get("on")), "vol": av, "segs": segs, "duck": a.get("duck", True) is not False, "duck_db": _duck_of(a.get("duck_db"))}}
 
@@ -912,7 +924,7 @@ def amb_catalog():
 
 ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на %d–%d последовательных частей по месту действия и обстановке (новое место, время суток или смена помещения/улицы — новая часть) и для каждой части выбери тихую фоновую атмосферу из каталога, чтобы зритель «слышал» место: в доме — звуки дома, на улице — улицы, во дворе — двора, ночью — ночи.
 Правила: 1) действие в помещении (дом, комната, лавка, церковь, спальня) — берёшь вид «в помещении» (тихая комната, ночной дом, очаг, лавка…), разговор в доме — это тоже дом, а не тишина; 2) на улице, во дворе, в деревне, в городе — вид улицы или природы; 3) место не названо — бери атмосферу соседней части; 4) пустая строка — только если фон точно помешает (чистый закадровый комментарий без места, воспоминание-перебивка); 5) если в каталоге нет подходящего вида, kind пустой, а в prompt опиши фон по-английски (что звучит, без музыки и голосов).
-Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","place":"короткий ключ места латиницей (ranch_yard, silvia_bedroom, village_road_night): ОДНО и то же место ролика — один и тот же ключ, даже если оно встречается снова через несколько частей","group":"interior | street | nature","prompt":"фон именно этого места по-английски, 1–2 предложения: что тихо звучит вокруг (детали из текста: ранчо — лошади, скот, скрип ворот; спальня ночью — сверчки за окном), без музыки, без речи; пустая строка — только для тишины"}]}
+Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","place":"короткий ключ места латиницей (ranch_yard, silvia_bedroom, village_road_night): ОДНО и то же место ролика — один и тот же ключ, даже если оно встречается снова через несколько частей","group":"interior | street | nature","prompt":"фон именно этого места по-английски, 1–2 предложения: что тихо звучит вокруг (детали из текста: ранчо — лошади, скот, скрип ворот; спальня ночью — сверчки за окном), без музыки, без речи; пустая строка — только для тишины","presence":"-1 | 0 | 1 — насколько место должно быть слышно под голосом: -1 тише обычного (спальня ночью, тихий разговор, напряжённая тишина), 0 обычно, 1 заметнее (гроза, шторм, рынок, вокзал, толпа, праздник); голос всегда главный"}]}
 Текст может быть на любом языке: from_text — дословно из текста, ru пиши сам. Части идут по порядку текста, первая начинается с самого начала. Соседние части не должны иметь один и тот же вид.
 Каталог (id — что звучит; темы): %s"""
 
@@ -979,7 +991,11 @@ def find_atmos(llm, text, duration_s=None, limit=None, video="", _deep=True):
         ru = " ".join(str(it.get("ru") or "").split())[:80] or "Атмосфера"
         scene = " ".join(str(it.get("prompt") or "").split())[:400]
         place = re.sub(r"[^a-z0-9_]+", "_", str(it.get("place") or "").lower()).strip("_")[:40] or re.sub(r"[^a-z0-9_]+", "_", scene.lower())[:30]
-        seg = {"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": ru, "pos": round(pos, 4), "on": True, "lib": kind}
+        try:
+            pres = max(-1, min(1, int(round(float(it.get("presence") or 0)))))
+        except (TypeError, ValueError):
+            pres = 0
+        seg = {"id": f"a{len(out) + 1}", "from_text": q, "kind": kind, "ru": ru, "pos": round(pos, 4), "on": True, "lib": kind, "scene": pres}
         if video and scene:  # новый фон под этот ролик: одно место — один фон
             grp = str(it.get("group") or "").strip().lower()
             grp = grp if grp in ("interior", "street", "nature") else ((amb_index().get(kind) or {}).get("group") or "nature")
@@ -1027,6 +1043,62 @@ def _split_long_atm(llm, text, segs, dur, video):
     for i, x in enumerate(res):
         x["id"] = f"a{i + 1}"
     return res
+
+
+_MEAS = {}
+
+
+def _measure(path, band=False):
+    """Громкость файла: (интегральная LUFS, разброс LRA, макс. мгновенная M, пик дБ) — и при band — та же интегральная в полосе голоса 300–3400 Гц."""
+    import hashlib
+    try:
+        k = (os.path.abspath(path), int(os.path.getmtime(path)), band)
+    except OSError:
+        return None
+    if k in _MEAS:
+        return _MEAS[k]
+    def run(af):
+        r = subprocess.run([FFMPEG, "-nostats", "-t", "120", "-i", path, "-af", af, "-f", "null", "-"], capture_output=True, text=True, timeout=180,
+                           **({"creationflags": 0x08000000} if sys.platform == "win32" else {}))
+        return r.stderr or ""
+    try:
+        e = run("ebur128=peak=true")
+        I = re.findall(r"I:\s+(-?\d+(?:\.\d+)?)\s+LUFS", e)
+        L = re.findall(r"LRA:\s+(-?\d+(?:\.\d+)?)\s+LU", e)
+        M = [float(x) for x in re.findall(r"\sM:\s*(-?\d+(?:\.\d+)?)", e) if float(x) > -70]
+        Pk = re.findall(r"Peak:\s+(-?\d+(?:\.\d+)?)\s+dBFS", e)
+        res = {"I": float(I[-1]) if I else None, "LRA": float(L[-1]) if L else 0.0, "M": max(M) if M else None, "peak": float(Pk[-1]) if Pk else None}
+        if band:
+            eb = run("highpass=f=300,lowpass=f=3400,ebur128")
+            Ib = re.findall(r"I:\s+(-?\d+(?:\.\d+)?)\s+LUFS", eb)
+            res["Iband"] = float(Ib[-1]) if Ib else None
+    except Exception:
+        res = None
+    _MEAS[k] = res
+    return res
+
+
+def amb_rec_db(path):
+    """Поправка записи фона (дБ): редкие громкие события (большой разброс) и шум в «голосовых» частотах — тише; ровный низкий гул — чуть громче."""
+    m = _measure(path, band=True)
+    if not m or m.get("I") is None:
+        return 0.0
+    lra = -0.35 * max(0.0, (m.get("LRA") or 0.0) - 4.0)
+    b = (m.get("Iband") - m["I"]) if m.get("Iband") is not None else -3.5  # 0 — всё в полосе голоса, −8 и ниже — в основном низ
+    band = max(-1.5, min(1.5, -1.5 + (-b - 1.5) * (3.0 / 6.5)))
+    return round(max(-4.0, min(3.0, lra + band)), 1)
+
+
+def snd_rec_db(path):
+    """Поправка записи звука (дБ): звуки выравниваются по пику, а слышим мы громкость — короткий хлопок с высоким пиком звучит тише ровного шума."""
+    m = _measure(path)
+    if not m or m.get("M") is None or m.get("peak") is None:
+        return 0.0
+    crest = m["M"] - m["peak"]   # обычно около −9…−12; хлопок ниже, ровный шум выше
+    return round(max(-6.0, min(6.0, 0.7 * (-11.0 - crest))), 1)
+
+
+SCENE_DB = 2.5  # акцент сцены: −1 / 0 / +1 → −2,5 / 0 / +2,5 дБ
 
 
 VOICE_REF_LUFS = -16.0  # на этот уровень голоса рассчитаны громкости звуков и фона; у вашей озвучки он может быть другим

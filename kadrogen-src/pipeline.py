@@ -6493,7 +6493,7 @@ def music_resolve(cfg, ui):
         return None
     lib = {t.get("id"): t for t in (cfg.get("music_lib") or []) if isinstance(t, dict)}
     segs = []
-    for s in ui.get("segs") or []:
+    for ui_i, s in enumerate(ui.get("segs") or []):
         if (s or {}).get("on", True) is False:
             continue
         tid = str((s or {}).get("track") or "")
@@ -6531,7 +6531,7 @@ def music_resolve(cfg, ui):
             gn = max(-36.0, min(12.0, float(s.get("gain") or 0.0)))  # поправка громкости этого блока, дБ
         except (TypeError, ValueError):
             gn = 0.0
-        segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn})
+        segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn, "ui": ui_i})
     if not segs:
         return None
     try:
@@ -6557,7 +6557,7 @@ def _lufs(path, seconds=None):
     return float(found[-1]) if found else -70.0
 
 
-def music_plan(segs, total, offset=0.0, span=None):
+def music_plan(segs, total, offset=0.0, span=None, with_idx=False):
     """Участки в секундах относительно начала выбранного куска: [(файл, начало, конец, loop, плавный_вход, плавный_выход)].
     Соседние участки перекрываются на MUSIC_XF — стык без щелчка."""
     end_all = span if span else total - offset
@@ -6573,7 +6573,7 @@ def music_plan(segs, total, offset=0.0, span=None):
         fo = MUSIC_XF if has_next else MUSIC_FADE_OUT
         if en <= 0 or st >= end_all:
             continue
-        out.append((s["file"], st, en, s["loop"], fi, fo, float(s.get("gain") or 0.0)))
+        out.append((s["file"], st, en, s["loop"], fi, fo, float(s.get("gain") or 0.0)) + ((s.get("ui", i),) if with_idx else ()))
     return out
 
 
@@ -6646,6 +6646,50 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
         return {"voice_lufs": lv, "music_lufs": lm, "gain": gain}
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def build_music_stems(voice, segs, total, rel_db, duck, duck_db, out_dir, offset=0.0, span=None, voice_lufs=None):
+    """Для плеера «в сцене»: музыка БЕЗ голоса, отдельным файлом на каждый блок в куске — с той же громкостью и прижатием под голос, что в ролике.
+    → [{"file", "block" (номер блока в окне), "gain" (поправка блока, дБ), "rel"}]."""
+    plan = music_plan(segs, total, offset, span, with_idx=True)
+    if not plan:
+        return []
+    os.makedirs(out_dir, exist_ok=True)
+    def src_chain(k, f, st, en, loop, fi, fo):
+        ss = max(0.0, st)
+        ln = en - ss
+        skip = max(0.0, -st)
+        args = (["-stream_loop", "-1"] if loop else []) + (["-ss", f"{skip:.2f}"] if skip > 0 else []) + ["-i", f]
+        fl = (f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln:.3f},asetpts=PTS-STARTPTS,volume={track_norm_db(f):.1f}dB,"
+              f"afade=t=in:st=0:d={min(fi, ln / 2):.2f},afade=t=out:st={max(0.0, ln - min(fo, ln / 2)):.3f}:d={min(fo, ln / 2):.2f},adelay={int(ss * 1000)}|{int(ss * 1000)}")
+        return args, fl
+    # общая добавка — как в ролике: по громкости всей музыки куска
+    args, filt = [], []
+    for k, (f, st, en, loop, fi, fo, gn, ui) in enumerate(plan):
+        a1, f1 = src_chain(k, f, st, en, loop, fi, fo)
+        args += a1
+        filt.append(f1 + f"[m{k}]")
+    filt.append("".join(f"[m{k}]" for k in range(len(plan))) + (f"amix=inputs={len(plan)}:duration=longest:dropout_transition=0:normalize=0[bed]" if len(plan) > 1 else "anull[bed]"))
+    bed = os.path.join(out_dir, "bed.flac")
+    run_ffmpeg([*args, "-filter_complex", ";".join(filt), "-map", "[bed]", "-c:a", "flac", bed])
+    lv = voice_lufs if voice_lufs is not None else _lufs(voice)
+    lm = _lufs(bed)
+    gain = max(-40.0, min(20.0, (lv + rel_db) - lm))
+    ln_all = span or (total - offset)
+    out = []
+    for k, (f, st, en, loop, fi, fo, gn, ui) in enumerate(plan):
+        a1, f1 = src_chain(1, f, st, en, loop, fi, fo)
+        fl = f1 + f",apad,atrim=0:{ln_all:.3f},volume={gain + gn:.2f}dB[mu]"
+        if duck:
+            thr = max(0.001, min(1.0, 10 ** ((lv - 12.0) / 20.0)))
+            ratio = 1.0 / (1.0 - min(duck_db, 10.5) / 12.0)
+            fl += f";[mu][0:a]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[o]"
+        else:
+            fl += ";[mu]anull[o]"
+        o = os.path.join(out_dir, f"mus_{k}.wav")
+        run_ffmpeg(["-i", voice, *a1, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln_all:.3f}", "-ar", "24000", "-ac", "2", "-c:a", "pcm_s16le", o])
+        out.append({"file": o, "block": ui, "gain": gn, "rel": rel_db})
+    return out
 
 
 def mix_music(spec, audio_path, job_dir, progress=None):
