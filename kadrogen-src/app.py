@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p189"
+VERSION = "1.7.1-p190"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3765,7 +3765,7 @@ class Api:
             cfg = load_cfg()
             _clear_stale_stop()
             video = " ".join(str(video or "").split())[:60] or " ".join(text.split()[:5])[:60]  # подпись «из ролика …» у новых фонов
-            fkey = _find_key("atm6|" + video, text, seconds)
+            fkey = _find_key("atm7|" + video, text, seconds)
             hit = None if fresh else _find_get(fkey)
             valid = set(sf.amb_index())
             def fill(segs):  # пустые места получают фон по описанию места; дубли на одном месте убираем (и в запомненном результате тоже)

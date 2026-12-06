@@ -941,13 +941,17 @@ def guess_amb(*texts):
     return ""
 
 
-def find_atmos(llm, text, duration_s=None, limit=None, video=""):
+ATM_PART_S = 240.0     # длинный ролик: примерно один участок на 4 минуты
+ATM_LONG_S = 480.0     # участок длиннее 8 минут — разбираем этот кусок текста ещё раз (нейросеть могла пропустить смену места)
+
+
+def find_atmos(llm, text, duration_s=None, limit=None, video="", _deep=True):
     """Участки атмосферы по тексту озвучки → [{"id","from_text","kind","ru","prompt","pos"}], pos — доля текста, где участок начинается."""
     text = (text or "").strip()
     words = len(text.split())
     if words < 60:
         return []
-    n = limit or max(3, min(max(10, int((duration_s or 0) / 450)), int(round((duration_s / 100.0) if duration_s else words / 250.0))))
+    n = limit or max(3, min(30, max(10, int(round((duration_s or 0) / ATM_PART_S))), int(round((duration_s / 100.0) if duration_s else words / 250.0))))
     cat = "; ".join(f"{k} — {ru} ({th})" for k, ru, th in amb_catalog())
     items = chunk_items(llm, lambda per: ATM_SYSTEM % (max(2, per // 2), per, cat), text, n, "segments", 1500)
     flat, idx = _flat(text)
@@ -991,7 +995,38 @@ def find_atmos(llm, text, duration_s=None, limit=None, video=""):
                 first[o["kind"]] = {"id": o["kind"], "ru": nw["ru"], "scene": nw["scene"], "group": nw["group"], "video": video}
         if first:
             amb_user_add(list(first.values()))
+    if _deep and duration_s and out:
+        out = _split_long_atm(llm, text, out, float(duration_s), video)
     return out  # куски дают по чуть-чуть сверх n: обрезать «первыми n» нельзя — пропадёт конец ролика
+
+
+def _split_long_atm(llm, text, segs, dur, video):
+    """Участки длиннее ATM_LONG_S: этот кусок текста разбираем ещё раз и вставляем найденные внутри места. Место одно — участок остаётся."""
+    L = max(1, len(text))
+    res = []
+    for k, sg in enumerate(segs):
+        res.append(sg)
+        a = sg["pos"]
+        b = segs[k + 1]["pos"] if k + 1 < len(segs) else 1.0
+        span = (b - a) * dur
+        if span <= ATM_LONG_S:
+            continue
+        ca, cb = int(a * L), int(b * L)
+        sub = text[ca:cb]
+        try:
+            inner = find_atmos(llm, sub, span, limit=max(2, int(round(span / ATM_PART_S))), video=video, _deep=False)
+        except Exception:
+            inner = []
+        for x in inner:
+            gp = round((ca + x["pos"] * len(sub)) / L, 4)
+            if gp - a < 60.0 / dur or b - gp < 60.0 / dur:   # у самого начала или конца участка — не новое место
+                continue
+            if x.get("kind") == sg.get("kind") and (not res or res[-1].get("kind") == x.get("kind")):
+                continue  # то же место подряд — не дробим
+            res.append(dict(x, pos=gp))
+    for i, x in enumerate(res):
+        x["id"] = f"a{i + 1}"
+    return res
 
 
 VOICE_REF_LUFS = -16.0  # на этот уровень голоса рассчитаны громкости звуков и фона; у вашей озвучки он может быть другим
