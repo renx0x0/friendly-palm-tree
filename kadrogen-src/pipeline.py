@@ -4131,7 +4131,7 @@ def apply_extras(path, bars, overlays, progress=None, sounds=None, voice_lufs=No
             for j, dk in enumerate(keys):
                 ratio = 1.0 / (1.0 - dk / 12.0)
                 frags.append(f"{''.join(beds[dk])}amix=inputs={len(beds[dk])}:normalize=0:duration=longest:dropout_transition=0[bedraw{j}]")
-                frags.append(f"[bedraw{j}][vsc{j}]sidechaincompress=threshold={sc_thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[bedd{j}]")
+                frags.append(f"[bedraw{j}][vsc{j}]sidechaincompress=threshold={sc_thr:.4f}:ratio={ratio:.2f}:attack=100:release=2000:makeup=1:detection=rms[bedd{j}]")
                 snd.append(f"[bedd{j}]")
         else:
             frags.append(f"[0:a]aresample=44100,aformat=channel_layouts={layout}[a0]")
@@ -6638,7 +6638,7 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
         if duck:
             thr = max(0.001, min(1.0, 10 ** ((lv - 12.0) / 20.0)))
             ratio = 1.0 / (1.0 - min(duck_db, 10.5) / 12.0)
-            flt += (f";[0:a]asplit=2[v][sc];[mu][sc]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[md]"
+            flt += (f";[0:a]asplit=2[v][sc];[mu][sc]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=100:release=2000:makeup=1:detection=rms[md]"
                     f";[v][md]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.97[out]")
         else:
             flt += ";[0:a][mu]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.97[out]"
@@ -6683,7 +6683,7 @@ def build_music_stems(voice, segs, total, rel_db, duck, duck_db, out_dir, offset
         if duck:
             thr = max(0.001, min(1.0, 10 ** ((lv - 12.0) / 20.0)))
             ratio = 1.0 / (1.0 - min(duck_db, 10.5) / 12.0)
-            fl += f";[mu][0:a]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[o]"
+            fl += f";[mu][0:a]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=100:release=2000:makeup=1:detection=rms[o]"
         else:
             fl += ";[mu]anull[o]"
         o = os.path.join(out_dir, f"mus_{k}.wav")
