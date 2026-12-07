@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p194"
+VERSION = "1.7.1-p195"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3469,7 +3469,7 @@ class Api:
             if kind0 == "auto":
                 kind0 = sf.effective_kind("auto", cue.get("prompt"), cue.get("ru"), int(cue.get("count") or 1))[0]
             if kind0 == "loop":  # как в ролике: протяжённый звук прижимается, пока говорит диктор
-                ratio = 1.0 / (1.0 - sf.SOUND_DUCK_DB / 12.0)
+                ratio = 1.0 / (1.0 - sf.cue_duck(cue, src) / 12.0)
                 fl = (f"[1:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume={db:.1f}dB[s];[0:a]asplit=2[v][sc];"
                       f"[s][sc]sidechaincompress=threshold={thr:.4f}:ratio={ratio:.2f}:attack=30:release=500:makeup=1:detection=rms[sd];[v][sd]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
             else:
@@ -3514,7 +3514,7 @@ class Api:
             f = sf.prepared(src, "whole", 1, 0)
         else:
             f = sf.prepared(src, k0, n0, float(c.get("dur") or 4.0))
-        return f, k0
+        return f, k0, src
 
     def mix_scene_preview(self, snd, mus, audio, pos, phrase=""):
         """«Послушать итог»: ~18 секунд вашей озвучки вокруг места со ВСЕМИ слоями вместе: звуки по сюжету, фон атмосферы и музыка — с теми же уровнями и приглушением, что при сборке."""
@@ -3552,7 +3552,7 @@ class Api:
                     got = self._cue_layer(sf, c, user_lib)
                     if not got:
                         continue
-                    layers.append({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.SOUND_DUCK_DB, "loop": False})
+                    layers.append({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.cue_duck(c, got[2]), "loop": False})
                     n_s += 1
                 if n_s:
                     used.append("звук" if n_s == 1 else f"звуки ×{n_s}")
@@ -3665,7 +3665,7 @@ class Api:
                         got = self._cue_layer(sf, c, user_lib)
                         if not got:
                             continue
-                        o = layer({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.SOUND_DUCK_DB, "loop": False}, "snd_" + re.sub(r"[^A-Za-z0-9_]", "_", c["id"]))
+                        o = layer({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.cue_duck(c, got[2]), "loop": False}, "snd_" + re.sub(r"[^A-Za-z0-9_]", "_", c["id"]))
                         stems.append({"id": "snd:" + c["id"], "kind": "snd", "cue": c["id"], "at": round(t - ws, 2), "uri": uri(o)})
                     a = st["atm"]
                     if a["on"]:
@@ -3741,7 +3741,7 @@ class Api:
                 if not got:
                     continue
                 rec = sf.snd_rec_db(got[0])
-                res["cues"][c["id"]] = {"auto": rec, "why": f"запись {fmt(rec)}"}
+                res["cues"][c["id"]] = {"auto": rec, "why": f"запись {fmt(rec)}", "ev": bool(sf.is_eventful(got[2]))}
             return {"ok": True, **res}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}

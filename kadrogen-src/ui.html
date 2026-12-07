@@ -5030,7 +5030,7 @@ function snMigrate(w) {  // старые громкости (до p194) → по
 }
 const snNorm0 = o => {
   o = o || {}; const g = o.gfx || {};
-  return {on: o.on !== false, density: Math.max(1, Math.min(5, +o.density || 3)), cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop', 'auto'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, etype: ['single', 'repeat', 'loop'].includes(c.etype) ? c.etype : '', sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false, off: c.off != null && !isNaN(+c.off) ? +c.off : null, auto: c.auto != null && !isNaN(+c.auto) ? +c.auto : null, why: c.why || ''})),
+  return {on: o.on !== false, density: Math.max(1, Math.min(5, +o.density || 3)), cues: (Array.isArray(o.cues) ? o.cues : []).filter(c => c && (c.text || c.trigger)).map(c => ({id: String(c.id), text: c.text || '', trigger: c.trigger || '', ru: c.ru || '', kind: ['single', 'repeat', 'loop', 'auto'].includes(c.kind) ? c.kind : 'single', count: +c.count || 1, dur: +c.dur || 3, etype: ['single', 'repeat', 'loop'].includes(c.etype) ? c.etype : '', sound: c.sound || '', prompt: c.prompt || '', trim: Array.isArray(c.trim) && c.trim.length === 2 && +c.trim[1] > +c.trim[0] ? [+c.trim[0], +c.trim[1]] : null, vol: c.vol != null ? +c.vol : 55, pos: c.pos != null && !isNaN(+c.pos) ? +c.pos : null, on: c.on !== false, key: c.key !== false, off: c.off != null && !isNaN(+c.off) ? +c.off : null, auto: c.auto != null && !isNaN(+c.auto) ? +c.auto : null, why: c.why || '', ev: c.ev == null ? null : !!c.ev})),
     gfx: {on: !!g.on, ovl: g.ovl !== false, bars: g.bars !== false, vol: g.vol != null ? +g.vol : 45},
     allofs: +o.allofs || 0, atm: {on: !!(o.atm && o.atm.on), vol: o.atm && o.atm.vol != null ? +o.atm.vol : atDbToVol(AT_DEF), duck: !(o.atm && o.atm.duck === false), duck_db: o.atm && o.atm.duck_db != null ? +o.atm.duck_db : 6,
       segs: ((o.atm && o.atm.segs) || []).filter(x => x && (x.from_text || x.kind || x.ru)).map(x => ({id: String(x.id), from_text: x.from_text || '', kind: x.kind || '', ru: x.ru || '', pos: x.pos != null && !isNaN(+x.pos) ? +x.pos : null, on: x.on !== false, vol: x.vol != null && !isNaN(+x.vol) ? +x.vol : null, off: x.off != null && !isNaN(+x.off) ? +x.off : null, auto: x.auto != null && !isNaN(+x.auto) ? +x.auto : null, scene: +x.scene || 0, why: x.why || '', vars: Array.isArray(x.vars) ? x.vars.filter(v => typeof v === 'string' && v.includes('~')) : [], trim: Array.isArray(x.trim) && x.trim.length === 2 && +x.trim[1] > +x.trim[0] ? [+x.trim[0], +x.trim[1]] : null}))}};
@@ -5138,7 +5138,7 @@ async function snPlayAll() {
 const ST_T = {single: ['Один звук', 'Single', '#e0a050', '#2e2314', '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'], repeat: ['Несколько подряд', 'Several', '#5b8def', '#16233a', '<path d="M4 12h3M10 12h3M16 12h3"/>'], loop: ['Протяжённый', 'Long', '#5fcf9a', '#14291f', '<path d="M3 12c3-6 5-6 6 0s3 6 6 0 3-6 6 0"/>']};
 const SN_SMART = {single: 55, repeat: 50, loop: 38};  // «умный» уровень по типу: удары и стуки громче, протяжённые (толпа, аплодисменты, дождь) тише
 const SN_PRE = [['Едва', 'Faint', -14], ['Тихо', 'Quiet', -7], ['Обычно', 'Normal', 0], ['Громко', 'Loud', 6]];  // дБ относительно «умного» уровня
-const snSmartVol = c => SN_SMART[snEt(c)] || 55;
+const snSmartVol = c => (snEt(c) === 'loop' && c.ev ? 68 : SN_SMART[snEt(c)]) || 55;  // скрип, звон, крик — событие: громче ровного шума (толпа, дождь)
 const snEffOff = c => c && c.off != null ? +c.off : (c && c.auto != null ? +c.auto : 0);
 const snTotDb = (w, c) => Math.max(-34, Math.min(12, svDbNum(snSmartVol(c)) + (+(w && w.allofs) || 0) + snEffOff(c)));
 function snDerive(w) { (w.cues || []).forEach(c => { c.vol = svDbToVol(snTotDb(w, c)); }); }
@@ -6771,7 +6771,7 @@ async function lvlAuto() {  // авто-поправка: замеры запи�
   LVLBUSY = false;
   if (!r || !r.ok || W !== SNW) return;
   W.atm.segs.forEach(x => { if (!x.kind) return; LVLKEY['a' + x.id] = ka(x); const q = (r.atm || {})[x.id]; if (q) { x.auto = q.auto; x.why = q.why; } });
-  W.cues.forEach(c => { if (!c.sound) return; LVLKEY['c' + c.id] = kc(c); const q = (r.cues || {})[c.id]; if (q) { c.auto = q.auto; c.why = q.why; } });
+  W.cues.forEach(c => { if (!c.sound) return; LVLKEY['c' + c.id] = kc(c); const q = (r.cues || {})[c.id]; if (q) { c.auto = q.auto; c.why = q.why; c.ev = q.ev; } });
   atDerive(W.atm); snDerive(W); snRenderAll(); try { LIVE.sync(); } catch (e) {}
 }
 (function () {

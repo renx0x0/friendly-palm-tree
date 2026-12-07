@@ -471,7 +471,8 @@ def settings(raw):
         cues.append({"id": str(c.get("id") or f"c{i + 1}")[:30], "text": text, "trigger": trig, "ru": " ".join(str(c.get("ru") or "").split())[:80],
                      "kind": kind, "count": max(1, min(30, int(c.get("count") or 1) if (int(c.get("count") or 1) > 1 or kind != "repeat") else (infer_count(c.get("prompt"), c.get("ru")) or 1))), "dur": max(0.5, min(60.0, float(c.get("dur") or 3.0))),
                      "trim": _trim_of(c.get("trim")), "etype": effective_kind(kind, c.get("prompt"), c.get("ru"), c.get("count") or 1)[0] if kind in ("auto", "loop") else kind, "sound": str(c.get("sound") or "")[:60], "prompt": " ".join(str(c.get("prompt") or "").split())[:400], "vol": vol, "pos": pos,
-                     "on": c.get("on", True) is not False, "key": c.get("key", True) is not False, "off": _db_or_none(c.get("off"), 24), "auto": _db_or_none(c.get("auto"), 12)})
+                     "on": c.get("on", True) is not False, "key": c.get("key", True) is not False, "off": _db_or_none(c.get("off"), 24), "auto": _db_or_none(c.get("auto"), 12),
+                     "ev": (bool(c.get("ev")) if c.get("ev") is not None else None)})
     g = v.get("gfx") if isinstance(v.get("gfx"), dict) else {}
     try:
         gv = max(0.0, min(100.0, float(g.get("vol", 45))))
@@ -735,7 +736,7 @@ def cues_resolve(st, words, total, locate, user_lib=None, cache_dir=None, log=pr
         item = {"file": f, "t0": round(t0, 2), "db": round(vol_to_db(c["vol"]), 1), "name": c["ru"] or c["sound"]}
         if (c.get("etype") or c.get("kind")) == "loop":  # протяжённые звуки (аплодисменты, толпа, дождь) идут под голосом: прижимаются, пока говорит диктор
             item["sc"] = True
-            item["duck"] = SOUND_DUCK_DB
+            item["duck"] = cue_duck(c, src)
         out.append(item)
     log(f"звуки по сюжету: поставлю {len(out)} из {len([c for c in st['cues'] if c['on']])}" + (f", не вышло {miss}" if miss else ""))
     return out
@@ -1089,13 +1090,58 @@ def amb_rec_db(path):
     return round(max(-4.0, min(3.0, lra + band)), 1)
 
 
+def _rms_windows(path, win=0.05):
+    """Уровень (дБ RMS) файла окнами по win секунд — только ffmpeg."""
+    n = int(44100 * win)
+    try:
+        r = subprocess.run([FFMPEG, "-nostats", "-t", "60", "-i", path, "-ac", "1", "-ar", "44100", "-af",
+                            f"asetnsamples=n={n}:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120, **({"creationflags": 0x08000000} if sys.platform == "win32" else {}))
+        return [float(x) for x in re.findall(r"RMS_level=(-?\d+(?:\.\d+)?)", (r.stderr or "").replace("-inf", "-120"))]
+    except Exception:
+        return []
+
+
+SND_REF_DB = -12.0   # самое громкое 50-мс окно звука «как у обычного удара»; к нему и подтягиваем
+
+
 def snd_rec_db(path):
-    """Поправка записи звука (дБ): звуки выравниваются по пику, а слышим мы громкость — короткий хлопок с высоким пиком звучит тише ровного шума."""
-    m = _measure(path)
-    if not m or m.get("M") is None or m.get("peak") is None:
+    """Поправка записи звука (дБ): звуки выравниваются по пику, а слышим мы громкость самого сильного момента. Короткий щелчок с высоким
+    пиком звучит заметно тише всплеска, а протяжённый звук вообще остаётся на уровне, который дал генератор. Меряем самое громкое окно в 50 мс."""
+    k = _MEAS.get(("rec", os.path.abspath(path), int(os.path.getmtime(path)))) if os.path.isfile(path) else None
+    if k is not None:
+        return k
+    w = [x for x in _rms_windows(path) if x > -90]
+    if not w:
         return 0.0
-    crest = m["M"] - m["peak"]   # обычно около −9…−12; хлопок ниже, ровный шум выше
-    return round(max(-6.0, min(6.0, 0.7 * (-11.0 - crest))), 1)
+    v = round(max(-8.0, min(8.0, SND_REF_DB - max(w))), 1)
+    _MEAS[("rec", os.path.abspath(path), int(os.path.getmtime(path)))] = v
+    return v
+
+
+EVENT_DUCK_DB = 4.0  # событие-протяжка (скрип, звон, крик) прижимается под голосом слабее, чем ровный шум (толпа, дождь)
+
+
+def is_eventful(src):
+    """Скрип, звон, крик — а не ровный шум: по перепаду уровня в записи (кэш на файл)."""
+    try:
+        key = ("ev", os.path.abspath(src), int(os.path.getmtime(src)))
+    except OSError:
+        return False
+    if key not in _MEAS:
+        try:
+            _MEAS[key] = bool(_eventful(envelope(src)))
+        except Exception:
+            _MEAS[key] = False
+    return _MEAS[key]
+
+
+def cue_duck(c, src=None):
+    """Насколько прижать протяжённый звук, пока говорит диктор."""
+    ev = c.get("ev")
+    if ev is None and src:
+        ev = is_eventful(src)
+    return EVENT_DUCK_DB if ev else SOUND_DUCK_DB
 
 
 SCENE_DB = 2.5  # акцент сцены: −1 / 0 / +1 → −2,5 / 0 / +2,5 дБ
