@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p196"
+VERSION = "1.7.1-p197"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2829,6 +2829,7 @@ class Api:
             has_key = bool(pipeline.voicer_key(cfg))
             mode = mode if mode in ("mine_voicer", "mine", "voicer") else "mine_voicer"
             used = {}
+            vc = {}
             out = []
             for i, b in enumerate(blocks):
                 a = float(b["pos"])
@@ -2838,7 +2839,8 @@ class Api:
                 if mode != "voicer" and same:
                     track = min(same, key=lambda t: used.get(t["id"], 0))["id"]; match = "mood"
                 elif mode != "mine" and has_key:
-                    track, match = "voicer:" + b["mood"], "voicer"
+                    kk = vc.get(b["mood"], 0); vc[b["mood"]] = kk + 1  # общие треки настроения идут по кругу: соседние блоки не повторяются
+                    track, match = "voicer:" + b["mood"] + (f"~{kk % pipeline.MOOD_VARIANTS}" if kk % pipeline.MOOD_VARIANTS else ""), "voicer"
                 elif mode == "mine" and lib:
                     track = min(lib, key=lambda t: used.get(t["id"], 0))["id"]; match = "any"
                 elif mode != "mine" and not has_key:
@@ -2867,7 +2869,7 @@ class Api:
         try:
             cfg = load_cfg()
             _clear_stale_stop()
-            f = pipeline.gen_music_mood(cfg, mood)
+            f = pipeline.gen_music_mood(cfg, mood)  # mood — «sad» или «sad~1»: номер общего трека
             out = os.path.join(data_dir(), "jobs", "_music_preview", "clip.m4a")
             os.makedirs(os.path.dirname(out), exist_ok=True)
             pipeline.run_ffmpeg(["-t", "12", "-i", f, "-vn", "-c:a", "aac", "-b:a", "128k", out])
@@ -2884,7 +2886,7 @@ class Api:
             if tid.startswith("blk:"):
                 f = pipeline.music_block_file(tid)
             elif tid.startswith("voicer:"):
-                f = os.path.join(pipeline.music_gen_dir(), f"mood_{tid.split(':', 1)[1]}.wav")
+                f = pipeline.mood_track_file(*pipeline.mood_id_parts(tid))
                 if not os.path.isfile(f):
                     return {"ok": False, "error": "Этот общий трек Voicer ещё не сделан: нажмите ▶ на карточке блока, он сделается один раз."}
             else:

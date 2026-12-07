@@ -6422,16 +6422,38 @@ def music_gen_dir():
     return d
 
 
-def gen_music_mood(cfg, mood):
-    """Музыка настроения mood от Voicer (/v2/music): один раз на 30 с, бесшовная петля, кэш в data/music_gen."""
+MOOD_VARIANTS = 3  # общих треков на настроение: соседние блоки одного настроения играют разные
+
+
+def mood_id_parts(x):
+    """«sad», «sad~1», «voicer:sad~2» → ("sad", 2): настроение и номер общего трека (0 — основной)."""
+    t = str(x or "").split(":", 1)[-1]
+    m, _, k = t.partition("~")
+    try:
+        return m, max(0, min(MOOD_VARIANTS - 1, int(k))) if k else 0
+    except ValueError:
+        return m, 0
+
+
+def mood_track_file(mood, variant=0):
+    return os.path.join(music_gen_dir(), f"mood_{mood}.wav" if not variant else f"mood_{mood}_{variant}.wav")
+
+
+def gen_music_mood(cfg, mood, variant=0):
+    """Музыка настроения mood от Voicer (/v2/music): один раз на 30 с, бесшовная петля, кэш в data/music_gen. variant 1…2 — другой «голос» того же настроения."""
     sfx_setup()
+    mood, v0 = mood_id_parts(mood) if ("~" in str(mood) or ":" in str(mood)) else (mood, 0)
+    variant = variant or v0
     if mood not in MOODS:
         raise VoicerError(f"неизвестное настроение «{mood}»")
-    out = os.path.join(music_gen_dir(), f"mood_{mood}.wav")
+    out = mood_track_file(mood, variant)
     if os.path.isfile(out) and os.path.getsize(out) > 10000:
         return out
+    style = ""
+    if variant and mood in MOOD_STYLES:
+        style = " Instrumentation: " + MOOD_STYLES[mood][variant % len(MOOD_STYLES[mood])] + "."
     prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][1]
-              + ". No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
+              + "." + style + " No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
     raw = out + ".raw.wav"
     voicer_music_wav(cfg, prompt, raw)
     try:
@@ -6502,7 +6524,7 @@ def music_resolve(cfg, ui):
             t = {"file": bf, "name": "Под участок"} if bf else None
         elif tid.startswith("voicer:"):  # музыку этого настроения делает Voicer (один раз, дальше из кэша)
             try:
-                t = {"file": gen_music_mood(cfg, tid.split(":", 1)[1]), "name": "Voicer · " + MOODS.get(tid.split(":", 1)[1], ("",))[0]}
+                t = {"file": gen_music_mood(cfg, tid.split(":", 1)[1]), "name": "Voicer · " + MOODS.get(mood_id_parts(tid)[0], ("",))[0]}
             except Cancelled:
                 raise
             except Exception as e:
