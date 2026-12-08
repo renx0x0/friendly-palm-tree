@@ -6557,13 +6557,13 @@ def music_resolve(cfg, ui):
     if not segs:
         return None
     try:
-        rel = max(-40.0, min(-3.0, float(ui.get("rel", -18))))
+        rel = max(-40.0, min(-3.0, float(ui.get("rel", -11))))
     except (TypeError, ValueError):
-        rel = -18.0
+        rel = -11.0
     try:
-        dk = max(3.0, min(10.5, float(ui.get("duck_db", 9))))
+        dk = max(3.0, min(10.5, float(ui.get("duck_db", 5))))
     except (TypeError, ValueError):
-        dk = 9.0
+        dk = 5.0
     return {"segs": segs, "rel": rel, "duck": ui.get("duck", True) is not False, "duck_db": dk, "atm": ("low" if (ui.get("atm") == "off" and not ui.get("atm_set")) else ui.get("atm")) if ui.get("atm") in ("off", "low", "keep") else "low"}
 
 
@@ -6725,7 +6725,7 @@ def mix_music(spec, audio_path, job_dir, progress=None):
         total = audio_duration(audio_path)
         out = os.path.join(job_dir, "audio_music.m4a")
         t0 = time.time()
-        build_music_mix(audio_path, m["segs"], total, m.get("rel", -18.0), m.get("duck", True), m.get("duck_db", 9.0), out)
+        build_music_mix(audio_path, m["segs"], total, m.get("rel", -11.0), m.get("duck", True), m.get("duck_db", 5.0), out)
         log(f"время: музыка (микшер) — {_dur(time.time() - t0)}")
         return out
     except Cancelled:
