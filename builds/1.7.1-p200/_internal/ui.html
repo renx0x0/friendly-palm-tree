@@ -1574,6 +1574,11 @@
   .mxno { width:17px; height:17px; border-radius:50%; background:rgba(0,0,0,.28); display:inline-grid; place-items:center; font-size:10.5px; font-weight:800; margin-right:5px; flex:none; }
   .mxgapl { min-width:0; border-radius:8px; border:1px dashed color-mix(in srgb, var(--ink) 16%, transparent); background:repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 4%, transparent) 6px 12px); display:grid; place-items:center; font-size:11px; color:var(--ink2); overflow:hidden; white-space:nowrap; }
   .mxleg { display:flex; gap:20px; flex-wrap:wrap; font-size:12px; color:var(--ink2); padding:2px 0 0 96px; } .mxleg .hat { display:inline-block; width:22px; height:12px; border-radius:4px; border:1px dashed color-mix(in srgb, var(--ink) 35%, transparent); background:repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 10%, transparent) 4px 8px); margin-right:6px; vertical-align:-2px; }
+
+  /* p200: карточка, которую слушаем в плеере «в сцене» */
+  .atc.lvon, .mxcd.lvon { border:2px solid var(--sec, var(--acc)) !important; box-shadow:0 0 0 4px color-mix(in srgb, var(--sec, var(--acc)) 22%, transparent), 0 8px 22px rgba(0,0,0,.28) !important; position:relative; }
+  .atc.lvon::before, .mxcd.lvon::before { content:'▶ слушаете'; position:absolute; top:-1px; right:56px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:var(--sec, var(--acc)); color:#0f1218; font-size:11.5px; font-weight:800; letter-spacing:.02em; }
+  .atc.lvon [data-snsc], .atc.lvon [data-snas], .mxcd.lvon [data-scn^="m"] { background:#fff !important; color:#0f1218 !important; border-color:#fff !important; }
 </style>
 </head>
 <body>
@@ -6853,6 +6858,24 @@ function lvPaintTime() {
   const p = LV.dock.querySelector('.lvbar i.f'), h = LV.dock.querySelector('.lvbar i.h'), c = LV.dock.querySelector('.lvcur'), b = LV.dock.querySelector('.lvpp');
   if (p) p.style.width = (t / LV.len * 100) + '%'; if (h) h.style.left = (t / LV.len * 100) + '%'; if (c) c.textContent = lvFmt(t); if (b) b.textContent = LV.playing ? '❚❚' : '▶';
 }
+function lvCardEl(o) {  // карточка, которую сейчас слушаем
+  if (!o) return null;
+  try {
+    if (o.type === 'snd') return document.querySelector(`[data-snc="${o.id}"]`);
+    if (o.type === 'atm') { const i = SNW.atm.segs.findIndex(x => x.id === o.id); const b = document.querySelector(`#sn_a_list [data-snas="${i}"]`); return b ? b.closest('.atc') : null; }
+    if (o.type === 'mus') return document.querySelectorAll('#mx_segs .mxcd')[o.id] || null;
+  } catch (e) {}
+  return null;
+}
+function lvMarkCard(scroll) {
+  document.querySelectorAll('.lvon').forEach(c => c.classList.remove('lvon'));
+  if (!LV.dock || !LV.o) return;
+  const c = lvCardEl(LV.o); if (!c) return;
+  c.classList.add('lvon'); if (scroll) c.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+(function () {  // карточки перерисовываются — отметку «слушаете» ставим заново
+  ['snRenderAll', 'snRenderCues', 'snAtmRender', 'mxRender'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const r = f.apply(this, arguments); try { lvMarkCard(false); } catch (e) {} return r; }; });
+})();
 function lvClose() {
   LV.seq++; lvStop(); LV.playing = false; try { LV.ctx && LV.ctx.close(); } catch (e) {} LV.ctx = null; LV.bufs = null; LV.meta = null;
   if (LV.dock) { LV.dock.remove(); LV.dock = null; } document.querySelectorAll('.lvon').forEach(b => b.classList.remove('lvon'));
@@ -6895,7 +6918,7 @@ async function liveOpen(o) {
   lanesBox.addEventListener('input', e => { const x = e.target; if (!x.dataset || !x.dataset.lv) return; const l = (LV.lanes || []).find(q => q.key === x.dataset.lv); if (!l) return; l.set(Math.round(+x.value * 10) / 10); lvApply(); lvSyncTexts(); lvAfterEdit(false); });
   lanesBox.addEventListener('change', e => { const x = e.target; if (!x.dataset || !x.dataset.lv) return; lvAfterEdit(true); lvSyncTexts(); });
   lvPlay(0);
-  setTimeout(() => { try { const sel = o.type === 'snd' ? document.querySelector(`[data-snc="${o.id}"]`) : o.type === 'atm' ? [...document.querySelectorAll('#sn_a_list .atc')].find(c => c.querySelector(`[data-snas]`) && SNW && SNW.atm.segs[+c.querySelector('[data-snas]').dataset.snas] && SNW.atm.segs[+c.querySelector('[data-snas]').dataset.snas].id === o.id) : document.querySelectorAll('#mx_segs .mxcd')[o.id]; if (sel) sel.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (e) {} }, 50);
+  lvMarkCard(true);
 }
 (function () {
   ['snClose', 'mxClose'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { try { lvClose(); } catch (e) {} return f.apply(this, arguments); }; });
