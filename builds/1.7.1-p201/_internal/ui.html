@@ -1579,6 +1579,25 @@
   .atc.lvon, .mxcd.lvon { border:2px solid var(--sec, var(--acc)) !important; box-shadow:0 0 0 4px color-mix(in srgb, var(--sec, var(--acc)) 22%, transparent), 0 8px 22px rgba(0,0,0,.28) !important; position:relative; }
   .atc.lvon::before, .mxcd.lvon::before { content:'▶ слушаете'; position:absolute; top:-1px; right:56px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:var(--sec, var(--acc)); color:#0f1218; font-size:11.5px; font-weight:800; letter-spacing:.02em; }
   .atc.lvon [data-snsc], .atc.lvon [data-snas], .mxcd.lvon [data-scn^="m"] { background:#fff !important; color:#0f1218 !important; border-color:#fff !important; }
+
+  /* p201: «Подготовить всё» */
+  .prepbtn { display:inline-flex; align-items:center; gap:9px; height:42px; padding:0 16px; border-radius:13px; border:0; background:var(--acc); color:var(--onacc); font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 6px 18px rgba(59,130,246,.3); white-space:nowrap; }
+  .prepbtn small { font-weight:500; opacity:.85; font-size:11.5px; } .prepbtn.busy { background:rgba(59,130,246,.18); color:#cfe0ff; box-shadow:none; }
+  .spin { width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:currentColor; display:inline-block; animation:kgsp 1s linear infinite; flex:none; } @keyframes kgsp { to { transform:rotate(360deg); } }
+  .prepdock { position:sticky; bottom:0; z-index:19; flex-shrink:0; border-top:1px solid color-mix(in srgb, var(--ink) 12%, transparent); background:linear-gradient(180deg, color-mix(in srgb, var(--bg2) 92%, white 3%), var(--bg2)); box-shadow:0 -10px 28px rgba(0,0,0,.4); padding:10px 22px 12px; display:flex; flex-direction:column; gap:8px; max-height:44vh; overflow:auto; }
+  .prepdock .ptop { display:flex; align-items:center; gap:14px; } .prepdock .pt { display:flex; align-items:center; gap:9px; font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .prepdock .pbars { flex:1; display:flex; gap:3px; height:10px; min-width:80px; } .prepdock .pbars > div { border-radius:5px; background:color-mix(in srgb, var(--ink) 10%, transparent); position:relative; overflow:hidden; } .prepdock .pbars i { position:absolute; left:0; top:0; bottom:0; display:block; border-radius:5px; transition:width .4s; }
+  .prepdock .pn { font-size:12.5px; color:var(--ink2); white-space:nowrap; } .prepdock .pn b { color:var(--ink); } .prepdock button.ghost { height:30px; padding:0 12px; font-size:12.5px; } .prepdock .pcancel { border-color:rgba(224,112,112,.5) !important; color:#e07070 !important; }
+  .prepdock .pleg { display:flex; gap:18px; font-size:11.5px; color:var(--ink2); flex-wrap:wrap; } .prepdock .pleg i, .prepdock .ph i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+  .prepdock .pcols { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; } .prepdock .pc { padding:9px 11px; border-radius:12px; background:color-mix(in srgb, var(--ink) 3%, transparent); border:1px solid color-mix(in srgb, var(--ink) 7%, transparent); display:flex; flex-direction:column; gap:3px; max-height:200px; overflow:auto; }
+  .prepdock .ph { display:flex; align-items:center; font-size:12.5px; margin-bottom:3px; } .prepdock .ph span { margin-left:auto; color:var(--ink2); }
+  .prepdock .pr { display:flex; align-items:center; gap:7px; padding:3px 6px; border-radius:7px; font-size:12.5px; } .prepdock .pr.run { background:rgba(59,130,246,.1); } .prepdock .pr .pl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; } .prepdock .pr em { font-style:normal; font-size:11px; color:var(--ink2); white-space:nowrap; } .prepdock .pr.bad em { color:#e07070; }
+  .prepdock .pi { width:16px; height:16px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:800; font-style:normal; flex:none; } .prepdock .pi.ok { background:rgba(127,214,168,.18); color:#7fd6a8; } .prepdock .pi.bad { background:rgba(224,112,112,.2); color:#e07070; } .prepdock .pi.skip { background:rgba(255,255,255,.08); color:var(--ink2); }
+  .prepdock .pi.wait { border:2px dashed color-mix(in srgb, var(--ink) 25%, transparent); } .prepdock .pi.run { border:2px solid rgba(59,130,246,.3); border-top-color:#3b82f6; animation:kgsp 1s linear infinite; }
+  .atc.prepb, .mxcd.prepb { box-shadow:0 0 0 2px rgba(59,130,246,.55); animation:kgpulse 1.4s ease-in-out infinite; } .atc.prepw, .mxcd.prepw { opacity:.85; }
+  .atc.prepb::after, .mxcd.prepb::after { content:'⟳ готовлю…'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:#3b82f6; color:#fff; font-size:11.5px; font-weight:700; }
+  .atc.prepw::after, .mxcd.prepw::after { content:'ждёт очереди'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:color-mix(in srgb, var(--ink) 18%, var(--bg2)); color:var(--ink2); font-size:11.5px; font-weight:600; }
+  .atc, .mxcd { position:relative; } @keyframes kgpulse { 50% { box-shadow:0 0 0 4px rgba(59,130,246,.25); } }
 </style>
 </head>
 <body>
@@ -1727,7 +1746,7 @@
   <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="sn_title"></div><div class="mxh2" id="sn_sub"></div></div><button class="jdx" onclick="snCloseAsk()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="clbody"><div class="cwarn" id="sn_offwarn" style="display:none"></div>
     <div class="sncard main sec-snd">
-      <div class="snhd"><span class="sticon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4M8 18V6M12 21V3M16 18V6M20 14v-4"/></svg></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><b id="sn_t1" style="font-size:15px"></b></div><small id="sn_d1"></small></div><button type="button" class="primary snbtn" id="sn_find"></button></div>
+      <div class="snhd"><span class="sticon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4M8 18V6M12 21V3M16 18V6M20 14v-4"/></svg></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="mxsw on" id="sn_on1" role="switch" aria-label="Звуки по сюжету"><i></i></button><b id="sn_t1" style="font-size:15px"></b></div><small id="sn_d1"></small></div><button type="button" class="primary snbtn" id="sn_find"></button><button type="button" class="prepbtn" id="sn_prep"></button></div>
       <div class="stsum"><div class="atsum"><span id="sn_chips" style="display:contents"></span><span style="flex:1"></span><button type="button" class="swb" id="sn_makemiss" style="display:none"></button><button type="button" class="swb swp" id="sn_playall"></button></div>
         <div class="swrow"><span class="swlab2" style="width:104px;flex:none">Сколько звуков</span><div class="mxmodes" id="sn_dens"></div><span class="swlab2" id="sn_densh" style="font-size:12.5px"></span></div></div>
       <div class="swrow" id="sn_vbar" style="gap:8px;flex-wrap:wrap"></div>
@@ -1823,7 +1842,7 @@
   <div class="mxhead"><div style="flex:1;min-width:0"><div class="mxh1" id="mx_title"></div><div class="mxh2" id="mx_sub"></div></div><button class="mxsw" id="mx_on" role="switch" aria-label="Музыка"><i></i></button><button class="jdx" onclick="mxClose()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="mxbody">
     <div class="mxhero">
-      <div class="mxhr1"><span class="mxhico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><div style="flex:1;min-width:0"><b id="mx_h_t"></b><div class="mxhs" id="mx_h_s"></div></div><button type="button" class="swb swp swbig" id="mx_find"></button></div>
+      <div class="mxhr1"><span class="mxhico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><div style="flex:1;min-width:0"><b id="mx_h_t"></b><div class="mxhs" id="mx_h_s"></div></div><button type="button" class="swb swp swbig" id="mx_find"></button><button type="button" class="prepbtn" id="mx_prep"></button></div>
       <div class="mxhr2"><span class="mxlb2" id="mx_sc_l"></span><div class="mxmodes" id="mx_scope"></div><span class="swlab2" id="mx_sc_h" style="font-size:12.5px"></span></div>
       <div class="mxhr2"><span class="mxlb2" id="mx_md_l"></span><div class="mxmodes" id="mx_modes"></div><span style="flex:1"></span><span class="swkey" id="mx_key"></span></div>
       <div class="mxhr2"><span class="mxlb2" id="mx_bk_l"></span><div class="mxmodes" id="mx_blk"></div><span class="swlab2" id="mx_bk_h" style="font-size:12.5px"></span></div>
@@ -5307,7 +5326,7 @@ async function snSaveClick() {
 }
 async function snFind() {
   const text = clScript(); const fr = findFresh(SNW.cues.length, pt('Звуки', 'Sounds')); if (fr === null) return; snSnap(); SNFIND = true; SNMSG = ''; snRenderAll();
-  let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), true, fr, SNW.density || 3, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), false, fr, SNW.density || 3, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
   SNFIND = false;
   if (r && r.ok) {
     SNW.cues = r.cues.map(c => ({...c})); Object.entries(r.alts || {}).forEach(([id, list]) => { SNGEN[id] = list; list.forEach(x => { SNWV[x.id] = x.wave || []; }); });  // варианты, сделанные сразу, ждут в карточке на выбор
@@ -5546,10 +5565,7 @@ async function snAtmFind() {
   else SNAMSG = (r && r.error) || pt('Не получилось', 'Failed');
   try { await snLoadLib(); } catch (e) {}
   snAtmRender();
-  if (r && r.ok && SLIB.voicer) {  // новые фоны под этот ролик делаем сразу (одно место — один фон)
-    const kinds = [...new Set(SNW.atm.segs.filter(x => x.on && x.kind && snAmb(x.kind) && !snAmb(x.kind).have).map(x => x.kind))];
-    if (kinds.length) snAtmMakeMissing(kinds);
-  }
+
 }
 function snAtmAdd() {
   const t = $('sn_a_new').value.trim(), k = $('sn_a_newk').value; if (!t) return;
@@ -6004,7 +6020,6 @@ async function mxFind() {
     MXMSG = !r.blocks.length ? pt('Блоков не нашлось. Добавьте свои кнопкой «+ Добавить блок».', 'Nothing found.') : (nn ? pt(`Для ${nn} блок. нет трека: добавьте трек в библиотеку или впишите ключ Voicer.`, 'Some blocks have no track.') : nv ? pt(`${nv} блок. сделает Voicer при сборке ролика (около 10–30 секунд на настроение).`, 'Voicer makes some.') : '');
   } else MXMSG = (r && r.error) || pt('Не получилось подобрать', 'Failed');
   mxRender();
-  if (r && r.ok && MXKEY && MXBLK !== 'none') mxMakeBlocks(false);
 }
 function mxPickFor(mood) {
   const use = {}; MXW.segs.forEach(s => { use[s.track] = (use[s.track] || 0) + 1; });
@@ -6938,6 +6953,126 @@ function mxGuide() {
     + st(3, pt('Громкость', 'Volume'), pt('Внизу «Вся музыка» — общая громкость. В карточке блока — поправка поверх неё: «+3» значит этот блок на 3 дБ громче остальных. «в сцене» — послушать вместе с голосом.', 'Overall level plus a per-block adjust.'))
     + '</div></div>';
 }
+
+/* p201: «Подготовить всё» — фоны, звуки, музыка и «в сцене» заранее, в фоне */
+var PREPST = null, PREPT = 0, PREPAPPLIED = 0, PREPDISMISS = 0;
+const prepOpen = id => { const d = $(id); return !!(d && d.classList.contains('show')); };
+function prepWork() {  // с чем работаем: с рабочей копией открытого окна, иначе с сохранённой
+  const W = prepOpen('sn_dlg') ? SNW : (SND || SNW), M = prepOpen('music_dlg') ? MXW : MXV;
+  return {W, M};
+}
+function prepBuild() {
+  const {W, M} = prepWork(); if (!W) return null;
+  const segsM = (M && M.on && M.segs) ? M.segs : [];
+  const cues = (W.on !== false ? W.cues : []).filter(c => c.on && !c.sound && (c.prompt || c.ru)).map(c => ({...c, prompt: c.prompt || (c.ru + '. No music, no voices, no background noise.')}));
+  const atmK = (W.atm && W.atm.on ? W.atm.segs : []).filter(x => x.on && x.kind && !String(x.kind).includes('~') && snAmb(x.kind) && !snAmb(x.kind).have).map(x => x.kind);
+  const atm = [...new Set(atmK)];
+  const mode = typeof MXBLK !== 'undefined' ? MXBLK : 'main';
+  const need = i => segsM[i] && segsM[i].on !== false && segsM[i].mood && (!segsM[i].track || mxIsV(segsM[i].track));
+  let idx = mode === 'none' ? [] : mode === 'all' ? segsM.map((s, i) => i).filter(need) : (() => { const on = segsM.map((s, i) => ({i, d: s.b - s.a, e: s.role === 'intro' || s.role === 'outro'})).filter(o => segsM[o.i].on !== false); return on.filter(o => o.e).concat(on.filter(o => !o.e).sort((a, b) => b.d - a.d)).slice(0, 6).map(o => o.i).filter(need); })();
+  const own = idx.map(i => ({i, mood: segsM[i].mood, from_text: segsM[i].from_text || '', a: segsM[i].a, b: segsM[i].b, nonce: segsM[i].nonce || '0'}));
+  const ownSet = new Set(idx);
+  const moods = [...new Set(segsM.map((s, i) => ({s, i})).filter(o => o.s.on !== false && o.s.track && mxIsV(o.s.track) && !ownSet.has(o.i)).map(o => o.s.track))];
+  const scenes = [];
+  (W.on !== false ? W.cues : []).filter(c => c.on && c.pos != null).forEach(c => scenes.push({type: 'snd', id: c.id, pos: c.pos, phrase: c.trigger || c.text, before: 6, label: c.ru || pt('Звук', 'Sound')}));
+  (W.atm && W.atm.on ? W.atm.segs : []).filter(x => x.on && x.kind && x.pos != null).forEach(x => scenes.push({type: 'atm', id: x.id, pos: x.pos, phrase: x.from_text, before: 2, label: x.ru || pt('Фон', 'Background')}));
+  segsM.forEach((s, i) => { if (s.on !== false && (s.track || ownSet.has(i))) scenes.push({type: 'mus', id: i, pos: s.a + 0.002, phrase: '', before: 3, label: pt('Блок ', 'Block ') + (i + 1)}); });
+  return {snd: snClean(W), mus: (M && M.on && M.segs && M.segs.length) ? mxSpecOf(M) : null, audio: audioPath, video: snVideo(), atm, cues, mus_own: own, moods, scenes};
+}
+async function prepStart() {
+  if (!audioPath) { toast(pt('Для подготовки нужна озвучка (mp3): выберите её на шаге «Озвучка и файлы».', 'Needs the voice-over (mp3).'), 5000); return; }
+  if (PREPST && PREPST.run) { toast(pt('Подготовка уже идёт — смотрите панель внизу окна.', 'Already preparing.'), 3000); return; }
+  const req = prepBuild(); if (!req) return;
+  if (!req.scenes.length && !req.atm.length && !req.cues.length && !req.mus_own.length && !req.moods.length) { toast(pt('Готовить нечего: сначала «Найти по сценарию» в «Звуках» и «Атмосфере» и «Подобрать» в «Музыке».', 'Nothing to prepare: find the places first.'), 6000); return; }
+  const w = [];
+  if (!(prepWork().W.cues || []).length && !(prepWork().W.atm.segs || []).length) w.push(pt('в «Звуках» ещё не искали', 'sounds not searched yet'));
+  if (!req.mus) w.push(pt('в «Музыке» ещё не искали', 'music not searched yet'));
+  let r = null; try { r = await pywebview.api.prep_start(req); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || !r.ok) { toast(esc((r && r.error) || pt('Не удалось начать подготовку.', 'Failed to start.')), 6000); return; }
+  PREPAPPLIED = 0; PREPDISMISS = 0; if (w.length) toast(pt('Готовлю то, что найдено (', 'Preparing what was found (') + w.join(', ') + ').', 6000);
+  prepPoll(true);
+}
+function prepPoll(go) {
+  clearTimeout(PREPT);
+  const tick = async () => {
+    let st = null; try { st = await pywebview.api.prep_status(); } catch (e) {}
+    if (st) { PREPST = st; prepPaint(); if (!st.run && st.id && PREPAPPLIED !== st.id && st.res) prepApply(st); }
+    if (st && st.run) PREPT = setTimeout(tick, 1000);
+  };
+  if (go) tick();
+}
+async function prepApply(st) {
+  PREPAPPLIED = st.id;
+  const R = st.res || {snd: {}, mus: {}}, T = [], tg = (a) => { if (a && !T.includes(a)) T.push(a); };
+  let dirty = false;
+  const Wt = [SNW, SND].filter(Boolean), Mt = [MXW, MXV].filter(Boolean);
+  Object.entries(R.snd || {}).forEach(([cid, r]) => {
+    if (!r || !r.ok || !r.sounds || !r.sounds.length) return;
+    if (r.user) SLIB.user = r.user; r.sounds.forEach(x => { SNWV[x.id] = x.wave || []; }); SNGEN[cid] = (SNGEN[cid] || []).concat(r.sounds);
+    Wt.forEach(W => { const c = (W.cues || []).find(y => String(y.id) === cid); if (c && !c.sound) { c.sound = r.best || r.sounds[0].id; c.trim = null; if (r.cue && r.cue.auto) { c.etype = r.cue.kind; if (r.cue.kind === 'repeat') c.count = r.cue.count; } if (W === SND) dirty = true; } });
+  });
+  Object.entries(R.mus || {}).forEach(([i, r]) => {
+    if (!r || !r.id) return; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur};
+    Mt.forEach(M => { const sg = (M.segs || []).find(y => Math.abs(y.a - r.a) < 0.002 && Math.abs(y.b - r.b) < 0.002); if (sg && (!sg.track || mxIsV(sg.track))) { sg.back = sg.back || (mxIsB(sg.track) ? sg.back : sg.track); sg.trim = null; sg.track = r.id; sg.dur = r.dur; } });
+  });
+  try { await snLoadLib(); } catch (e) {}
+  if (dirty) { try { await snSave(); } catch (e) {} }
+  if (prepOpen('sn_dlg')) { snRenderAll(); try { lvlAutoSoon(); } catch (e) {} }
+  if (prepOpen('music_dlg')) mxRender();
+  const bad = (st.items || []).filter(x => x.st === 'bad').length, skip = (st.items || []).filter(x => x.st === 'skip').length;
+  toast(bad ? pt(`Готово, но ${bad} не вышло: смотрите панель («повторить» нажимать не нужно — просто запустите «Подготовить всё» ещё раз).`, `${bad} failed`) : skip ? pt('Подготовка остановлена.', 'Stopped.') : pt('Всё подготовлено: «в сцене» открывается сразу.', 'Everything is ready.'), 6000);
+}
+function prepPaint() {
+  ['sn', 'mx'].forEach(w => {
+    const b = $(w + '_prep'); if (b) {
+      const run = PREPST && PREPST.run, d = PREPST ? PREPST.done : 0, t = PREPST ? PREPST.total : 0;
+      b.innerHTML = run ? `<i class="spin"></i>${pt('Готовлю…', 'Preparing…')} ${d} ${pt('из', 'of')} ${t}` : `⚡ ${pt('Подготовить всё', 'Prepare all')}<small>${pt('фоны, звуки, музыка и «в сцене»', 'backgrounds, sounds, music')}</small>`;
+      b.classList.toggle('busy', !!run);
+    }
+    const dlg = $(w === 'sn' ? 'sn_dlg' : 'music_dlg'), box = dlg && dlg.querySelector('.box'); let pn = $('prep_pn_' + w);
+    const show = PREPST && PREPST.total && !(PREPDISMISS === PREPST.id && !PREPST.run);
+    if (!show) { if (pn) pn.remove(); return; }
+    if (!pn && box) { pn = document.createElement('div'); pn.id = 'prep_pn_' + w; pn.className = 'prepdock'; const foot = box.querySelector('.mxfoot'); box.insertBefore(pn, foot || null); const lv = box.querySelector('.lvdock'); if (lv) box.insertBefore(pn, lv); }
+    if (pn) prepPaintDock(pn, w);
+  });
+  prepMarkCards();
+}
+const PG = {atm: ['#4fa3e0', 'Фоны', 'Backgrounds'], snd: ['#e0a050', 'Звуки', 'Sounds'], mus: ['#9b87f5', 'Музыка', 'Music'], pre: ['#7aa2d6', '«в сцене» заранее', 'Scenes ahead']};
+function prepPaintDock(pn, w) {
+  const st = PREPST, it = st.items, open = pn.dataset.open === '1';
+  const grp = g => it.filter(x => x.g === g), cnt = g => { const a = grp(g); return [a.filter(x => x.st === 'ok' || x.st === 'bad' || x.st === 'skip').length, a.length]; };
+  const gs = ['snd', 'atm', 'mus', 'pre'].filter(g => grp(g).length);
+  const eta = st.eta != null ? ' · ≈ ' + (st.eta >= 60 ? Math.round(st.eta / 60) + ' ' + pt('мин', 'min') : st.eta + ' ' + pt('с', 's')) : '';
+  const ico = x => x.st === 'ok' ? '<i class="pi ok">✓</i>' : x.st === 'run' ? '<i class="pi run"></i>' : x.st === 'bad' ? '<i class="pi bad">!</i>' : x.st === 'skip' ? '<i class="pi skip">–</i>' : '<i class="pi wait"></i>';
+  const nbad = it.filter(x => x.st === 'bad').length;
+  const head = st.run ? `<span class="pt"><i class="spin"></i>${pt('Готовлю звук и музыку', 'Preparing')}</span>` : `<span class="pt">${nbad ? '⚠ ' + pt('Готово, не всё вышло', 'Done with errors') : '✓ ' + pt('Всё подготовлено', 'All ready')}</span>`;
+  const bars = gs.map(g => { const [d, t] = cnt(g); return `<div style="flex:${Math.max(1, t)}"><i style="width:${t ? d / t * 100 : 0}%;background:${PG[g][0]}"></i></div>`; }).join('');
+  const cols = open ? `<div class="pcols">` + gs.map(g => { const [d, t] = cnt(g); return `<div class="pc"><div class="ph"><i style="background:${PG[g][0]}"></i><b>${pt(PG[g][1], PG[g][2])}</b><span>${d}/${t}</span></div>${grp(g).map(x => `<div class="pr ${x.st}">${ico(x)}<span class="pl">${esc(x.l)}</span>${x.st === 'bad' ? `<em title="${esc(x.n)}">${esc((x.n || '').slice(0, 40))}</em>` : x.n && x.st === 'run' ? `<em>${esc(x.n)}</em>` : ''}</div>`).join('')}</div>`; }).join('') + `</div>` : '';
+  const leg = gs.map(g => { const [d, t] = cnt(g); return `<span><i style="background:${PG[g][0]}"></i>${pt(PG[g][1], PG[g][2])} ${d}/${t}</span>`; }).join('');
+  pn.innerHTML = `<div class="ptop">${head}<div class="pbars">${bars}</div><span class="pn"><b>${st.done}</b> ${pt('из', 'of')} ${st.total}${st.run ? eta : ''}</span><button type="button" class="ghost" data-pp="list">${open ? pt('Скрыть список ▾', 'Hide ▾') : pt('Список ▴', 'List ▴')}</button>${st.run ? `<button type="button" class="ghost pcancel" data-pp="cancel"${st.cancel ? ' disabled' : ''}>${st.cancel ? pt('Останавливаю…', 'Stopping…') : pt('Отмена', 'Cancel')}</button>` : `<button type="button" class="ghost" data-pp="close">✕</button>`}</div><div class="pleg">${leg}<span style="margin-left:auto">${st.run ? pt('работает в фоне: окно можно закрыть', 'runs in the background') : ''}</span></div>${cols}`;
+  pn.querySelectorAll('[data-pp]').forEach(b => b.onclick = async () => { const k = b.dataset.pp; if (k === 'list') { pn.dataset.open = open ? '0' : '1'; prepPaintDock(pn, w); } else if (k === 'cancel') { try { await pywebview.api.prep_cancel(); } catch (e) {} } else if (k === 'close') { PREPDISMISS = st.id; prepPaint(); } });
+}
+function prepMarkCards() {
+  document.querySelectorAll('.prepw, .prepb').forEach(c => c.classList.remove('prepw', 'prepb'));
+  if (!PREPST || !PREPST.run) return;
+  try {
+    const keyOf = {}; (PREPST.items || []).forEach(x => { keyOf[x.k] = x; });
+    const mark = (el, x) => { if (el && x && (x.st === 'run' || x.st === 'wait')) el.classList.add(x.st === 'run' ? 'prepb' : 'prepw'); };
+    if (SNW) {
+      SNW.cues.forEach(c => mark(document.querySelector(`[data-snc="${c.id}"]`), keyOf['snd:' + c.id]));
+      SNW.atm.segs.forEach((x, i) => { const b = document.querySelector(`#sn_a_list [data-snas="${i}"]`), card = b && b.closest('.atc'); const k = keyOf['atm:' + x.kind]; if (card && k) mark(card, k); });
+    }
+    if (prepOpen('music_dlg') && MXW) document.querySelectorAll('#mx_segs .mxcd').forEach((c, i) => mark(c, keyOf['mus:' + i]));
+  } catch (e) {}
+}
+(function () {
+  ['snRenderAll', 'snRenderCues', 'snAtmRender', 'mxRender'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const r = f.apply(this, arguments); try { prepPaint(); } catch (e) {} return r; }; });
+  const _os = window.openSounds, _om = window.openMusic;
+  window.openSounds = async function () { const r = await _os.apply(this, arguments); try { if ($('sn_prep')) { $('sn_prep').onclick = prepStart; } prepPoll(true); } catch (e) {} return r; };
+  window.openMusic = async function () { const r = await _om.apply(this, arguments); try { if ($('mx_prep')) { $('mx_prep').onclick = prepStart; } prepPoll(true); } catch (e) {} return r; };
+  document.addEventListener('DOMContentLoaded', () => { ['sn_prep', 'mx_prep'].forEach(id => { const b = $(id); if (b) b.onclick = prepStart; }); prepPaint(); });
+  setTimeout(() => { ['sn_prep', 'mx_prep'].forEach(id => { const b = $(id); if (b) b.onclick = prepStart; }); try { prepPaint(); } catch (e) {} }, 800);
+})();
 </script>
 </body>
 </html>
