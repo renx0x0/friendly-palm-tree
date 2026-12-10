@@ -5082,7 +5082,7 @@ async function snMaster(ev) {
   await snSave(); toast(SND.on !== false ? pt('Звуки включены: ', 'Sounds on: ') + esc(snSummary(SND)) : pt('Звуки выключены. Нажмите ещё раз, чтобы вернуть.', 'Sounds off.'), 3500);
 }
 function snNewVideo() { try { if (SND.cues.length) { SND.cues = []; pywebview.api.save_config({sounds: snClean(SND)}); snLabels(); } } catch (e) {} }
-async function snLoadLib() { try { const r = await pywebview.api.sounds_library(); if (r && r.ok) SLIB = {builtin: r.builtin, user: r.user, amb: r.amb || [], voicer: !!r.voicer}; } catch (e) {} }
+async function snLoadLib() { try { const r = await pywebview.api.sounds_library(); if (r && r.ok) SLIB = {builtin: r.builtin, user: r.user, amb: r.amb || [], voicer: !!r.voicer, noisy: r.ambflags || {}}; } catch (e) {} }
 const snTime = c => c.pos == null ? '—' : '≈' + (clDur() ? mxFmt(c.pos * clDur()) : Math.round(c.pos * 100) + '%');
 function snQuote(c) {
   const t = esc(c.text || c.trigger), tr = esc(c.trigger || '');
@@ -5437,7 +5437,7 @@ async function atMakeVar(i) {
   const base = atBase(x.kind); let r = null;
   try { r = await pywebview.api.atmos_variant(base, x.id + '_' + Date.now()); } catch (e) { r = {ok: false, error: String(e)}; }
   ATBUSY = null;
-  if (r && r.ok) { ATWV[r.kind] = r.wave || []; x.vars = (x.vars || []).concat(r.kind).slice(-5); x.kind = r.kind; snAtmRender(); return true; }
+  if (r && r.ok) { ATWV[r.kind] = r.wave || []; x.vars = (x.vars || []).concat(r.kind).slice(-5); x.kind = r.kind; try { await snLoadLib(); } catch (e) {} snAtmRender(); return true; }
   SNAMSG = (r && r.error) || pt('Не получилось сделать вариант', 'Failed'); snAtmRender(); return false;
 }
 async function atMakeAll() {
@@ -5471,7 +5471,8 @@ function snAtmRender() {
   $('sn_a_list').innerHTML = shown.length ? shown.map(({x, i}) => {
     const am = snAmb(x.kind), isV = String(x.kind || '').includes('~'), g = x.kind ? atGrp(x.kind) : null, G = g ? AT_G[g] : ['', '', '#8f96a3', 'var(--bg3)'], have = am && am.have;
     const rep = repSet.has(i) || repSet.has(-i - 1);
-    const badge = !x.kind ? `<span class="swbadge">${pt('без фона', 'none')}</span>` : isV ? `<span class="swbadge" style="background:rgba(59,130,246,.18);color:#8db8ff">${pt('вариант для участка', 'own variant')}</span>` : have ? `<span class="swbadge">${am.mine ? (am.video && am.video !== (snVideo() || am.video) ? pt('из прошлого ролика', 'from a past video') : pt('новый, под ролик', 'new for this video')) : pt('библиотека', 'library')}</span>` : `<span class="swbadge warn">${pt('сделает Voicer', 'Voicer')}</span>`;
+    const noisyB = x.kind && (SLIB.noisy || {})[x.kind] ? `<span class="swbadge warn" style="margin-left:6px" title="${pt('В этом фоне нет отдельных звуков, только ровный гул. Нажмите ↻ — программа сделает вариант с настоящими шагами, скрипами и т. п.', 'Only a flat hum: press ↻ for a version with real events')}">${pt('похож на шум', 'sounds like noise')}</span>` : '';
+    const badge = noisyB + (!x.kind ? `<span class="swbadge">${pt('без фона', 'none')}</span>` : isV ? `<span class="swbadge" style="background:rgba(59,130,246,.18);color:#8db8ff">${pt('вариант для участка', 'own variant')}</span>` : have ? `<span class="swbadge">${am.mine ? (am.video && am.video !== (snVideo() || am.video) ? pt('из прошлого ролика', 'from a past video') : pt('новый, под ролик', 'new for this video')) : pt('библиотека', 'library')}</span>` : `<span class="swbadge warn">${pt('сделает Voicer', 'Voicer')}</span>`);
     const volv = x.vol != null ? x.vol : a.vol, busy = ATBUSY && ATBUSY.key === x.id, vars = x.vars || [];
     const chips = vars.length ? `<div class="atvars">${[atBase(x.kind)].concat(vars).map((k, n) => { const on = x.kind === k; return `<div class="atv${on ? ' sel' : ''}" data-atvk="${esc(k)}" data-atvi="${i}"><div class="h"><button type="button" class="snround" data-atvp="${esc(k)}" aria-label="${pt('Прослушать', 'Play')}">▶</button><b>${n ? pt('Вариант ', 'Variant ') + n : pt('Обычный', 'Default')}</b>${on ? `<em>✓ ${pt('выбран', 'chosen')}</em>` : ''}</div>${swBars(ATWV[k] || ((SLIB.amb.find(z => z.id === atBase(k)) || {}).wave) || [], 16, G[2])}</div>`; }).join('')}</div>` : '';
     return `<div class="atc${x.on ? '' : ' off'}"><div class="rail" style="background:${G[2]}"></div><div class="bd"><div class="r1">`
@@ -6791,7 +6792,7 @@ async function lvlAuto() {  // авто-поправка: замеры запи�
   try { r = await pywebview.api.levels_auto(snClean(W), audioPath || ''); } catch (e) {}
   LVLBUSY = false;
   if (!r || !r.ok || W !== SNW) return;
-  W.atm.segs.forEach(x => { if (!x.kind) return; LVLKEY['a' + x.id] = ka(x); const q = (r.atm || {})[x.id]; if (q) { x.auto = q.auto; x.why = q.why; } });
+  W.atm.segs.forEach(x => { if (!x.kind) return; LVLKEY['a' + x.id] = ka(x); const q = (r.atm || {})[x.id]; if (q) { x.auto = q.auto; x.why = q.why; SLIB.noisy = SLIB.noisy || {}; SLIB.noisy[x.kind] = !!q.noisy; } });
   W.cues.forEach(c => { if (!c.sound) return; LVLKEY['c' + c.id] = kc(c); const q = (r.cues || {})[c.id]; if (q) { c.auto = q.auto; c.why = q.why; c.ev = q.ev; } });
   atDerive(W.atm); snDerive(W); snRenderAll(); try { LIVE.sync(); } catch (e) {}
 }

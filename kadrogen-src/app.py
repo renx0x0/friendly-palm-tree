@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p198"
+VERSION = "1.7.1-p199"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3248,7 +3248,7 @@ class Api:
             cfg = load_cfg()
             user = [{**u, "ok": bool(sf.user_sound_path(u)), "wave": self._wave_of(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
             amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or (self._wave_of(sf.amb_any(k)) if sf.amb_any(k) else []), "dur": e.get("dur", 0), "mine": bool(e.get("user")), "video": e.get("video", ""), "made": e.get("made", 0)} for k, e in sf.amb_index().items()]
-            return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg))}
+            return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg)), "ambflags": {k: bool(v.get("noisy")) for k, v in sf.amb_flags().items()}}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
 
@@ -3734,7 +3734,11 @@ class Api:
                 sc = sf.SCENE_DB * int(x.get("scene") or 0)
                 auto = round(max(-6.0, min(6.0, rec + vterm + sc)), 1)
                 why = [f"запись {fmt(rec)}"] + ([f"голос здесь {fmt(round(vterm, 1))}"] if abs(vterm) >= 0.1 else []) + ([f"сцена {fmt(sc)}"] if sc else [])
-                res["atm"][x["id"]] = {"auto": auto, "why": " · ".join(why)}
+                try:
+                    noisy = bool(bed and sf.bed_is_noise(bed, x["kind"]))  # у места (не вода и ветер) ровный гул без событий: «церковь» звучит как шум
+                except Exception:
+                    noisy = False
+                res["atm"][x["id"]] = {"auto": auto, "why": " · ".join(why), "noisy": noisy, "kind": x["kind"]}
             user_lib = cfg.get("sound_lib") or []
             for c in st["cues"]:
                 if not c["sound"]:

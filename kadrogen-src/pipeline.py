@@ -10,6 +10,7 @@ import functools
 import collections
 import hashlib
 import json
+import random
 import math
 import os
 import re
@@ -4505,6 +4506,102 @@ def gen_sound(cfg, cue, n=1, nonce=""):
     return [{"id": f"g_{key}_{k}", "name": ru, "file": f, "ru": ru, "dur": round(sfx.duration(f), 2), "gen": True} for k, f in enumerate(files[:max(1, int(n)) + (1 if (kind in ("repeat", "loop") and int(n) >= 2) else 0)])]
 
 
+def _amb_event_clips(cfg, kind, work, want=5):
+    """Настоящие события места (шаги, скрип, кашель) от генератора эффектов Voicer: короткие чистые клипы (пик −8 дБ)."""
+    import base64
+    phrases = sfx.amb_event_phrases(kind)[:4]
+    clips = []
+    for k, ph in enumerate(phrases):
+        if len(clips) >= want:
+            break
+        try:
+            j = voicer_post(cfg, "/v2/sound-effects", {"text": ph[:100], "loop": False}, 300)
+        except Cancelled:
+            raise
+        except Exception as e:
+            log(f"фон «{kind}»: событие «{ph[:40]}» не вышло ({str(e)[:80]})")
+            continue
+        for n, it in enumerate((j.get("items") or [])[:2]):
+            raw = base64.b64decode(it.get("audio_base64") or "")
+            if not raw:
+                continue
+            tmp, w = os.path.join(work, f"ev{k}_{n}.opus"), os.path.join(work, f"ev{k}_{n}.wav")
+            with open(tmp, "wb") as f:
+                f.write(raw)
+            try:
+                _audio_to_wav(tmp, w)
+                t = os.path.join(work, f"ev{k}_{n}_t.wav")
+                sfx._run(["-i", w, "-af", "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse", "-ar", "44100", "-ac", "2", t])
+                d = sfx.duration(t)
+                if 0.3 <= d <= 6.0:
+                    g = -8.0 - sfx._peak_db(t)
+                    t2 = os.path.join(work, f"ev{k}_{n}_n.wav")
+                    sfx._run(["-i", t, "-af", f"volume={g:.1f}dB,afade=t=in:d=0.02,afade=t=out:st={max(0.0, d - 0.25):.2f}:d=0.25", "-ar", "44100", "-ac", "2", t2])
+                    clips.append((t2, d))
+            except Exception as e:
+                log(f"фон «{kind}»: клип события не подготовился ({str(e)[:80]})")
+    return clips
+
+
+def amb_add_events(cfg, kind, out, seed=""):
+    """Ровный гул места + настоящие события, разложенные по петле: церковь с шагами и скрипом скамьи, а не просто шум. Петля остаётся бесшовной
+    (события не заходят за её конец). → True, если события добавлены."""
+    work = out + ".ev"
+    os.makedirs(work, exist_ok=True)
+    try:
+        clips = _amb_event_clips(cfg, kind, work)
+        if len(clips) < 2:
+            return False
+        total = sfx.duration(out)
+        rnd = random.Random(hashlib.md5(f"{kind}|{seed}".encode()).hexdigest())
+        order = list(clips)
+        rnd.shuffle(order)
+        t, placed, k = rnd.uniform(1.5, 3.5), [], 0
+        while True:
+            f, d = order[k % len(order)]
+            if t + d > total - 0.8:
+                break
+            placed.append((f, t, rnd.uniform(-3.0, 0.0)))
+            t += d + rnd.uniform(2.5, 6.5)
+            k += 1
+        if not placed:
+            return False
+        args, fl, labels = ["-i", out], ["[0:a]aresample=44100,aformat=channel_layouts=stereo[b]"], ["[b]"]
+        for i, (f, t0, g) in enumerate(placed, 1):
+            args += ["-i", f]
+            ms = int(t0 * 1000)
+            fl.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,volume={g:.1f}dB,adelay={ms}|{ms}[e{i}]")
+            labels.append(f"[e{i}]")
+        fl.append("".join(labels) + f"amix=inputs={len(labels)}:duration=first:dropout_transition=0:normalize=0[o]")
+        tmp = out + ".mix.wav"
+        sfx._run([*args, "-filter_complex", ";".join(fl), "-map", "[o]", "-ar", "44100", "-ac", "2", tmp])
+        os.replace(tmp, out)
+        sfx.normalize_lufs(out, -30.0)
+        return True
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _amb_check_events(cfg, kind, out, seed=""):
+    """После генерации: фон места без событий — просто шум → добавляем настоящие события; результат и флаг пишем в data/amb_flags.json."""
+    try:
+        if sfx.amb_group(kind) == "nature":
+            return
+        before = sfx.bed_events(out)
+        noisy = sfx.bed_is_noise(out, kind)
+        added = False
+        if noisy:
+            log(f"фон «{kind}»: ровный гул без событий (разброс {before[0]} дБ) — добавляю настоящие события места")
+            added = amb_add_events(cfg, kind, out, seed)
+            sfx._MEAS.clear()
+            noisy = sfx.bed_is_noise(out, kind)
+        sfx.amb_flag_set(kind, noisy=bool(noisy), events=bool(added), ev=sfx.bed_events(out)[0])
+    except Cancelled:
+        raise
+    except Exception as e:
+        log(f"фон «{kind}»: проверка событий не вышла ({str(e)[:100]})")
+
+
 def gen_ambience(cfg, kind):
     """Петля вида атмосферы, которого нет в библиотеке: Voicer /v2/music («не музыка») → бесшовная петля, кэш в data/sounds_gen."""
     sfx_setup()
@@ -4533,6 +4630,7 @@ def gen_ambience(cfg, kind):
             os.remove(raw)
         except OSError:
             pass
+    _amb_check_events(cfg, kind, out)
     return out
 
 
@@ -4540,8 +4638,8 @@ AMB_VARIATIONS = [  # чем отличается вариант фона тог
     "A bit more spacious and distant, softer details.",
     "With a few subtle distinct everyday details in the middle distance, still calm.",
     "Closer and more intimate, quieter, with gentle texture.",
-    "Slightly different time of day and light airflow, different small natural details.",
-    "Emphasise soft wind and far-off natural sounds rather than nearby ones.",
+    "Different small everyday details than usual, a different time of day.",
+    "Emphasise distant sounds of the place rather than nearby ones.",
 ]
 
 
@@ -4571,6 +4669,7 @@ def gen_ambience_variant(cfg, base, nonce=""):
             os.remove(raw)
         except OSError:
             pass
+    _amb_check_events(cfg, kid, out, seed=h)
     return kid, out
 
 

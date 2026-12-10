@@ -822,7 +822,8 @@ def amb_user_add(entries):
         k = e["id"]
         old = d.get(k) or {}
         d[k] = {"ru": e.get("ru") or old.get("ru") or "фон", "scene": e.get("scene") or old.get("scene") or "", "group": e.get("group") or old.get("group") or "nature",
-                "theme": e.get("ru") or "", "video": e.get("video") or old.get("video") or "", "made": old.get("made") or int(_t.time()), "gain": 0.0}
+                "theme": e.get("ru") or "", "video": e.get("video") or old.get("video") or "", "made": old.get("made") or int(_t.time()), "gain": 0.0,
+                "events": e.get("events") or old.get("events") or []}
     try:
         os.makedirs(os.path.dirname(_amb_user_path()) or ".", exist_ok=True)
         tmp = _amb_user_path() + ".tmp"
@@ -919,13 +920,93 @@ def amb_trim(src, a, b):
     return out
 
 
+AMB_EVENTS = {  # слышимые события места: к ровному гулу фона добавляются настоящие шаги, скрипы, кашель (иначе «церковь» звучит как шум)
+    "church_hall": ["Slow footsteps echoing on a stone church floor", "A wooden pew creaks in a large empty church", "A distant cough echoing in a stone church", "A heavy wooden church door closes with a long echo"],
+    "room_calm": ["An old wooden house creaks softly", "Distant footsteps in another room of a house", "A door latch clicks in a quiet house", "A clock ticks twice in a quiet room"],
+    "house_night": ["A floorboard creaks in a quiet house at night", "A distant dog barks outside at night", "An owl hoots far away at night"],
+    "hearth": ["A log shifts and pops in a fireplace", "Embers crackle in a hearth", "A wooden chair creaks near a fire"],
+    "shop_crowd": ["A small shop door bell jingles", "Footsteps on a wooden shop floor", "A coin is placed on a wooden counter"],
+    "courtyard": ["A chicken clucks in a farmyard", "A rooster crows in the distance", "A wooden gate creaks in the wind", "A horse snorts in a barn"],
+    "street_town": ["Distant footsteps on a cobblestone street", "A cart wheel rolls over cobblestones far away", "A dog barks in the distance"],
+    "night_outdoor": ["An owl hoots at night", "A distant dog barks at night", "Leaves rustle in a night breeze"],
+}
+AMB_EVENTS_GENERIC = {
+    "interior": ["An old wooden house creaks softly", "Distant footsteps in another room", "A door latch clicks in a quiet room"],
+    "street": ["Distant footsteps outdoors", "A dog barks in the distance", "A wooden gate creaks in the wind"],
+}
+BED_NOISE_EV = 4.5   # разброс редких событий (p99−p50, дБ) ниже этого у фона места — «просто гул»
+BED_NOISE_LRA = 4.0  # и общий разброс (p95−p20)
+
+
+def amb_group(kind):
+    return (amb_index().get(str(kind).split("~")[0]) or {}).get("group") or "nature"
+
+
+def amb_event_phrases(kind):
+    base = str(kind).split("~")[0]
+    e = amb_index().get(base) or {}
+    ev = [x for x in (e.get("events") or []) if isinstance(x, str) and x.strip()]
+    return ev or AMB_EVENTS.get(base) or AMB_EVENTS_GENERIC.get(e.get("group") or "", [])
+
+
+def bed_events(path):
+    """Насколько в фоне есть события, а не ровный гул: (p99−p50, p95−p20) по уровню 100-мс окон, дБ."""
+    try:
+        key = ("bed", os.path.abspath(path), int(os.path.getmtime(path)))
+    except OSError:
+        return (0.0, 0.0)
+    if key in _MEAS:
+        return _MEAS[key]
+    w = sorted(x for x in _rms_windows(path, 0.1) if x > -80)
+    if len(w) < 10:
+        res = (0.0, 0.0)
+    else:
+        q = lambda p: w[min(len(w) - 1, int(len(w) * p))]
+        res = (round(q(0.99) - q(0.5), 1), round(q(0.95) - q(0.2), 1))
+    _MEAS[key] = res
+    return res
+
+
+def bed_is_noise(path, kind):
+    """Фон места (дом, улица, церковь), в котором нет событий — просто шум. Природные (вода, ветер, дождь) шумом не считаются."""
+    if amb_group(kind) == "nature":
+        return False
+    a, b = bed_events(path)
+    return a < BED_NOISE_EV and b < BED_NOISE_LRA
+
+
+def _flags_path():
+    return os.path.join(DATA or ".", "amb_flags.json")
+
+
+def amb_flags():
+    try:
+        with open(_flags_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def amb_flag_set(kind, **kv):
+    d = amb_flags()
+    d[str(kind)] = dict(d.get(str(kind)) or {}, **kv)
+    try:
+        os.makedirs(os.path.dirname(_flags_path()) or ".", exist_ok=True)
+        with open(_flags_path() + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(_flags_path() + ".tmp", _flags_path())
+    except OSError:
+        pass
+
+
 def amb_catalog():
     return [(k, e.get("ru", ""), e.get("theme", "")) for k, e in amb_index().items() if not e.get("user")]  # фоны прошлых роликов нейросети не предлагаем: под ролик делается новый
 
 
 ATM_SYSTEM = """Ты звукорежиссёр документальных роликов. Раздели текст озвучки на %d–%d последовательных частей по месту действия и обстановке (новое место, время суток или смена помещения/улицы — новая часть) и для каждой части выбери тихую фоновую атмосферу из каталога, чтобы зритель «слышал» место: в доме — звуки дома, на улице — улицы, во дворе — двора, ночью — ночи.
 Правила: 1) действие в помещении (дом, комната, лавка, церковь, спальня) — берёшь вид «в помещении» (тихая комната, ночной дом, очаг, лавка…), разговор в доме — это тоже дом, а не тишина; 2) на улице, во дворе, в деревне, в городе — вид улицы или природы; 3) место не названо — бери атмосферу соседней части; 4) пустая строка — только если фон точно помешает (чистый закадровый комментарий без места, воспоминание-перебивка); 5) если в каталоге нет подходящего вида, kind пустой, а в prompt опиши фон по-английски (что звучит, без музыки и голосов).
-Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","place":"короткий ключ места латиницей (ranch_yard, silvia_bedroom, village_road_night): ОДНО и то же место ролика — один и тот же ключ, даже если оно встречается снова через несколько частей","group":"interior | street | nature","prompt":"фон именно этого места по-английски, 1–2 предложения: что тихо звучит вокруг (детали из текста: ранчо — лошади, скот, скрип ворот; спальня ночью — сверчки за окном), без музыки, без речи; пустая строка — только для тишины","presence":"-1 | 0 | 1 — насколько место должно быть слышно под голосом: -1 тише обычного (спальня ночью, тихий разговор, напряжённая тишина), 0 обычно, 1 заметнее (гроза, шторм, рынок, вокзал, толпа, праздник); голос всегда главный"}]}
+Верни только JSON: {"segments":[{"from_text":"фраза из текста, с которой начинается часть, 4–10 слов подряд, дословно","kind":"id из каталога или пустая строка","ru":"что за обстановка, по-русски, 2–5 слов","place":"короткий ключ места латиницей (ranch_yard, silvia_bedroom, village_road_night): ОДНО и то же место ролика — один и тот же ключ, даже если оно встречается снова через несколько частей","group":"interior | street | nature","prompt":"фон именно этого места по-английски, 1–2 предложения: что тихо звучит вокруг (детали из текста: ранчо — лошади, скот, скрип ворот; спальня ночью — сверчки за окном), без музыки, без речи; пустая строка — только для тишины","events":["2–4 коротких слышимых события этого места по-английски (шаги по камню, скрип скамьи, далёкий кашель, лай собаки, стук копыт), каждое 4–8 слов, без музыки и речи — их добавят к ровному гулу, иначе фон звучит как шум"],"presence":"-1 | 0 | 1 — насколько место должно быть слышно под голосом: -1 тише обычного (спальня ночью, тихий разговор, напряжённая тишина), 0 обычно, 1 заметнее (гроза, шторм, рынок, вокзал, толпа, праздник); голос всегда главный"}]}
 Текст может быть на любом языке: from_text — дословно из текста, ru пиши сам. Части идут по порядку текста, первая начинается с самого начала. Соседние части не должны иметь один и тот же вид.
 Каталог (id — что звучит; темы): %s"""
 
@@ -1000,7 +1081,8 @@ def find_atmos(llm, text, duration_s=None, limit=None, video="", _deep=True):
         if video and scene:  # новый фон под этот ролик: одно место — один фон
             grp = str(it.get("group") or "").strip().lower()
             grp = grp if grp in ("interior", "street", "nature") else ((amb_index().get(kind) or {}).get("group") or "nature")
-            seg.update(kind=amb_user_id(video, place), _new={"ru": ru, "scene": scene, "group": grp, "place": place})
+            evs = [" ".join(str(x).split())[:90] for x in (it.get("events") or []) if isinstance(x, str) and x.strip()][:4]
+            seg.update(kind=amb_user_id(video, place), _new={"ru": ru, "scene": scene, "group": grp, "place": place, "events": evs})
         out.append(seg)
     out.sort(key=lambda o: o["pos"])
     out = out[:int(n * 1.5) + 2]
@@ -1009,7 +1091,7 @@ def find_atmos(llm, text, duration_s=None, limit=None, video="", _deep=True):
         for o in out:
             nw = o.pop("_new", None)
             if nw and o["kind"] not in first:
-                first[o["kind"]] = {"id": o["kind"], "ru": nw["ru"], "scene": nw["scene"], "group": nw["group"], "video": video}
+                first[o["kind"]] = {"id": o["kind"], "ru": nw["ru"], "scene": nw["scene"], "group": nw["group"], "video": video, "events": nw.get("events") or []}
         if first:
             amb_user_add(list(first.values()))
     if _deep and duration_s and out:
