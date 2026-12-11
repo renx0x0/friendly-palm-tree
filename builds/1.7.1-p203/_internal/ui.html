@@ -5105,7 +5105,14 @@ async function snMaster(ev) {
   else { openSounds(); return; }
   await snSave(); toast(SND.on !== false ? pt('Звуки включены: ', 'Sounds on: ') + esc(snSummary(SND)) : pt('Звуки выключены. Нажмите ещё раз, чтобы вернуть.', 'Sounds off.'), 3500);
 }
-function snNewVideo() { try { if (SND.cues.length) { SND.cues = []; pywebview.api.save_config({sounds: snClean(SND)}); snLabels(); } } catch (e) {} }
+function snNewVideo() {  // новый ролик: звуки по сюжету, участки атмосферы и «общая громкость звуков» прошлого ролика не тянем; рабочие копии окон и панель подготовки сбрасываем
+  try {
+    const had = SND.cues.length || ((SND.atm || {}).segs || []).length || +SND.allofs;
+    if (had) { SND.cues = []; if (SND.atm) SND.atm.segs = []; SND.allofs = 0; pywebview.api.save_config({sounds: snClean(SND)}); snLabels(); }
+    SNW = null; SNBASE = ''; MXW = null; MXBASE = '';
+    if (PREPST && !PREPST.run) { PREPDISMISS = PREPST.id; prepPaint(); }
+  } catch (e) {}
+}
 async function snLoadLib() { try { const r = await pywebview.api.sounds_library(); if (r && r.ok) SLIB = {builtin: r.builtin, user: r.user, amb: r.amb || [], voicer: !!r.voicer, noisy: r.ambflags || {}}; } catch (e) {} }
 const snTime = c => c.pos == null ? '—' : '≈' + (clDur() ? mxFmt(c.pos * clDur()) : Math.round(c.pos * 100) + '%');
 function snQuote(c) {
