@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p203"
+VERSION = "1.7.1-p204"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3848,6 +3848,13 @@ class Api:
                 def mk(c=c):
                     return self.sounds_generate(c, 3, str(int(time.time() * 1000)), video)
                 jobs.append((it, mk, ("snd", str(c.get("id")))))
+            import hashlib as _hl
+            def cached_blk(o):  # свой трек блока уже сделан раньше (тот же блок, то же настроение, тот же номер варианта)
+                hint = " ".join(str(o.get("from_text") or "").split())[:160]
+                bid = _hl.md5(f"{o.get('mood') or 'calm'}|{hint}|{str(o.get('nonce') or '0')}".encode("utf-8")).hexdigest()[:10]
+                f = os.path.join(pipeline.music_gen_dir(), f"blk_{bid}.wav")
+                return os.path.isfile(f) and os.path.getsize(f) > 10000
+            quick = []  # уже готовое: проверяем сразу и в очередь за медленными фонами не ставим
             for o in req.get("mus_own") or []:
                 it = add("mus", "mus:" + str(o.get("i")), "Блок " + str(int(o.get("i")) + 1) + " · свой трек")
                 def mk(o=o):
@@ -3855,10 +3862,19 @@ class Api:
                     if not r.get("ok"):
                         raise RuntimeError(r.get("error") or "Voicer не сделал трек")
                     return dict(r, a=o.get("a"), b=o.get("b"), i=o.get("i"))
-                jobs.append((it, mk, ("mus", str(o.get("i")))))
+                (quick if cached_blk(o) else jobs).append((it, mk, ("mus", str(o.get("i")))))
             for tid in req.get("moods") or []:
                 it = add("mus", "mood:" + tid, "Общий трек · " + str(tid).split(":", 1)[-1])
+                f = pipeline.mood_track_file(*pipeline.mood_id_parts(tid))
+                if os.path.isfile(f) and os.path.getsize(f) > 10000:
+                    setst(it, "ok", "уже есть")
+                    continue
                 jobs.append((it, (lambda t=tid: pipeline.gen_music_mood(cfg, t)), None))
+            for it, fn, slot in quick:
+                r = guarded(it, fn)
+                if slot and r is not None:
+                    PREP["res"][slot[0]][slot[1]] = r
+                    setst(it, "ok", "уже есть")
             for sc in req.get("scenes") or []:
                 add("pre", "pre:" + str(sc.get("type")) + ":" + str(sc.get("id")), sc.get("label") or "Место")
             # 1) создание: по 3 запроса к Voicer сразу (больше он не держит: на 6 отдаёт ошибки)
