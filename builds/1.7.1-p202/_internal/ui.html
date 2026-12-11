@@ -6957,9 +6957,11 @@ function mxGuide() {
 /* p201: «Подготовить всё» — фоны, звуки, музыка и «в сцене» заранее, в фоне */
 var PREPST = null, PREPT = 0, PREPAPPLIED = 0, PREPDISMISS = 0;
 const prepOpen = id => { const d = $(id); return !!(d && d.classList.contains('show')); };
-function prepWork() {  // с чем работаем: с рабочей копией открытого окна, иначе с сохранённой
-  const W = prepOpen('sn_dlg') ? SNW : (SND || SNW), M = prepOpen('music_dlg') ? MXW : MXV;
-  return {W, M};
+function prepWork() {  // с чем работаем: с рабочей копией окна (открытого или с несохранёнными правками: «нашли в Звуках, не сохранили, нажали из Музыки»), иначе с сохранённой
+  let W = prepOpen('sn_dlg') ? SNW : (SND || SNW), M = prepOpen('music_dlg') ? MXW : MXV, unsaved = [];
+  try { if (!prepOpen('sn_dlg') && SNW && SNBASE && JSON.stringify(SNW) !== SNBASE) { W = SNW; unsaved.push(pt('«Звуки»', 'Sounds')); } } catch (e) {}
+  try { if (!prepOpen('music_dlg') && MXW && MXBASE && JSON.stringify(MXW) !== MXBASE) { M = MXW; unsaved.push(pt('«Музыка»', 'Music')); } } catch (e) {}
+  return {W, M, unsaved};
 }
 function prepBuild() {
   const {W, M} = prepWork(); if (!W) return null;
@@ -6984,7 +6986,8 @@ async function prepStart() {
   if (PREPST && PREPST.run) { toast(pt('Подготовка уже идёт — смотрите панель внизу окна.', 'Already preparing.'), 3000); return; }
   const req = prepBuild(); if (!req) return;
   if (!req.scenes.length && !req.atm.length && !req.cues.length && !req.mus_own.length && !req.moods.length) { toast(pt('Готовить нечего: сначала «Найти по сценарию» в «Звуках» и «Атмосфере» и «Подобрать» в «Музыке».', 'Nothing to prepare: find the places first.'), 6000); return; }
-  const w = [];
+  const w = [], pw = prepWork();
+  if (pw.unsaved.length) w.push(pt('беру найденное в окне ', 'using unsaved work in ') + pw.unsaved.join(', ') + pt(' — оно ещё не сохранено', ''));
   if (!(prepWork().W.cues || []).length && !(prepWork().W.atm.segs || []).length) w.push(pt('в «Звуках» ещё не искали', 'sounds not searched yet'));
   if (!req.mus) w.push(pt('в «Музыке» ещё не искали', 'music not searched yet'));
   let r = null; try { r = await pywebview.api.prep_start(req); } catch (e) { r = {ok: false, error: String(e)}; }
