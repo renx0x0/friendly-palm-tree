@@ -1598,6 +1598,9 @@
   .atc.prepb::after, .mxcd.prepb::after { content:'⟳ готовлю…'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:#3b82f6; color:#fff; font-size:11.5px; font-weight:700; }
   .atc.prepw::after, .mxcd.prepw::after { content:'ждёт очереди'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:color-mix(in srgb, var(--ink) 18%, var(--bg2)); color:var(--ink2); font-size:11.5px; font-weight:600; }
   .atc, .mxcd { position:relative; } @keyframes kgpulse { 50% { box-shadow:0 0 0 4px rgba(59,130,246,.25); } }
+
+  /* p205: места внутри блока в плеере */
+  .lvdock .lvpts { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--ink2); } .lvdock .lvpts button { height:26px; padding:0 10px; border-radius:13px; border:1px solid color-mix(in srgb, var(--ink) 14%, transparent); background:transparent; color:var(--ink2); font:inherit; font-size:12px; cursor:pointer; } .lvdock .lvpts button.on { background:var(--sec, var(--acc)); border-color:transparent; color:#0f1218; font-weight:700; }
 </style>
 </head>
 <body>
@@ -6827,7 +6830,7 @@ async function lvlAuto() {  // авто-поправка: замеры запи�
   ['snRenderAll', 'snRenderCues', 'snAtmRender'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { if (SNW) { try { atDerive(SNW.atm); snDerive(SNW); } catch (e) {} } const r = f.apply(this, arguments); lvlAutoSoon(); return r; }; });
 })();
 const LV = {o: null, ctx: null, bufs: null, meta: null, gains: {}, srcs: [], master: null, off: 0, t0: 0, playing: false, raf: 0, ref: {}, len: 0, start: 0, at: 0, dock: null, seq: 0};
-const lvWM = o => ({W: o.win === 'sn' ? SNW : SND, M: o.win === 'mx' ? MXW : MXV});
+const lvWM = o => { let w = {}; try { w = prepWork(); } catch (e) {} return {W: o.win === 'sn' ? SNW : (w.W || SND), M: o.win === 'mx' ? MXW : (w.M || MXV)}; };  // из «Музыки» звуки берём с несохранёнными правками «Звуков», и наоборот
 function lvLanes() {
   const o = LV.o, {W, M} = lvWM(o), out = [], st = LV.meta.stems;
   const fx = (x, n) => (x || 0).toFixed(1).replace('.', ',');
@@ -6880,6 +6883,24 @@ function lvPaintTime() {
   const p = LV.dock.querySelector('.lvbar i.f'), h = LV.dock.querySelector('.lvbar i.h'), c = LV.dock.querySelector('.lvcur'), b = LV.dock.querySelector('.lvpp');
   if (p) p.style.width = (t / LV.len * 100) + '%'; if (h) h.style.left = (t / LV.len * 100) + '%'; if (c) c.textContent = lvFmt(t); if (b) b.textContent = LV.playing ? '❚❚' : '▶';
 }
+function lvPoints(o) {  // другие места внутри этого блока/участка, где что-то звучит: начало, звуки по сюжету, начало блоков музыки
+  try {
+    const {W, M} = lvWM(o), dur = clDur() || 0; let a = null, b = null;
+    if (o.type === 'mus') { const s = M && M.segs[o.id]; if (s) { a = s.a; b = s.b; } }
+    else if (o.type === 'atm') { const segs = W.atm.segs.filter(x => x.pos != null).sort((p, q) => p.pos - q.pos), i = segs.findIndex(x => x.id === o.id); if (i >= 0) { a = segs[i].pos; b = i + 1 < segs.length ? segs[i + 1].pos : 1; } }
+    if (a == null || b - a < 0.003) return [];
+    const tm = p => dur ? mxFmt(p * dur) : Math.round(p * 100) + '%', pts = [{key: 'start', pos: a + 0.002, phrase: '', before: o.type === 'mus' ? 3 : 2, label: pt('начало', 'start') + ' · ' + tm(a)}];
+    (W.on !== false ? W.cues : []).filter(c => c.on && c.sound && c.pos != null && c.pos >= a && c.pos < b).sort((p, q) => p.pos - q.pos).slice(0, 8).forEach(c => pts.push({key: 'c' + c.id, pos: c.pos, phrase: c.trigger || c.text, before: 6, label: tm(c.pos) + ' · ' + (c.ru || pt('звук', 'sound'))}));
+    if (o.type === 'atm' && M && M.segs) M.segs.filter(s => s.on !== false && s.track && s.a >= a && s.a < b).slice(0, 4).forEach(s => pts.push({key: 'm' + s.a, pos: s.a + 0.002, phrase: '', before: 3, label: tm(s.a) + ' · ' + pt('музыка', 'music')}));
+    if (o.type === 'mus') (W.atm.on ? W.atm.segs : []).filter(x => x.on && x.kind && x.pos != null && x.pos > a && x.pos < b).slice(0, 3).forEach(x => pts.push({key: 'a' + x.id, pos: x.pos, phrase: x.from_text, before: 2, label: tm(x.pos) + ' · ' + pt('смена фона', 'background change')}));
+    return pts.length > 1 ? pts : [];
+  } catch (e) { return []; }
+}
+function lvPtsHtml(o) {
+  const pts = o.pts || []; if (pts.length < 2) return '';
+  const cur = o.pt || 'start';
+  return `<div class="lvpts"><span>${pt('Места внутри:', 'Places inside:')}</span>${pts.map((p, i) => `<button type="button" class="${p.key === cur ? 'on' : ''}" data-lvpt="${i}">${esc(p.label)}</button>`).join('')}</div>`;
+}
 function lvCardEl(o) {  // карточка, которую сейчас слушаем
   if (!o) return null;
   try {
@@ -6904,14 +6925,16 @@ function lvClose() {
 }
 async function liveOpen(o) {
   if (!audioPath) { toast(pt('Для «в сцене» нужна озвучка (mp3): выберите её на шаге «Озвучка и файлы».', 'Needs the voice-over (mp3).'), 5000); return; }
-  if (LV.o && LV.dock && LV.o.type === o.type && LV.o.id === o.id && LV.meta) { LV.playing ? lvPause() : lvPlay(); return; }
+  if (LV.o && LV.dock && LV.o.type === o.type && LV.o.id === o.id && (LV.o.pt || '') === (o.pt || '') && LV.meta) { LV.playing ? lvPause() : lvPlay(); return; }
+  if (!o.pts) o.pts = lvPoints(o);
   lvClose(); try { audStop(); } catch (e) {}
   const dlg = $(o.win === 'mx' ? 'music_dlg' : 'sn_dlg'), box = dlg && dlg.querySelector('.box'), foot = box && box.querySelector('.mxfoot'); if (!box) return;
   LV.o = o; const seq = ++LV.seq;
   const d = document.createElement('div'); d.className = 'lvdock'; LV.dock = d;
-  d.innerHTML = `<div class="lvtop"><button type="button" class="lvpp" disabled>▶</button><div class="lvt"><b>${pt('В сцене: ', 'In scene: ')}${esc(o.title || '')}</b><small>${pt('двигайте — слышно сразу и пишется в карточки', 'move — heard at once, saved to the cards')}</small></div><span class="lvcur">…</span><div class="lvbar"><i class="f"></i><i class="m"></i><i class="h"></i></div><span class="lvend"></span><button type="button" class="ghost lvre">⟲ ${pt('с начала', 'restart')}</button><button type="button" class="jdx lvx" aria-label="${pt('Закрыть', 'Close')}">✕</button></div><div class="lvmsg">${pt('Готовлю дорожки этого места… (обычно 5–15 секунд)', 'Preparing the layers…')}</div><div class="lvlanes"></div>`;
+  d.innerHTML = `<div class="lvtop"><button type="button" class="lvpp" disabled>▶</button><div class="lvt"><b>${pt('В сцене: ', 'In scene: ')}${esc(o.title || '')}</b><small>${pt('двигайте — слышно сразу и пишется в карточки', 'move — heard at once, saved to the cards')}</small></div><span class="lvcur">…</span><div class="lvbar"><i class="f"></i><i class="m"></i><i class="h"></i></div><span class="lvend"></span><button type="button" class="ghost lvre">⟲ ${pt('с начала', 'restart')}</button><button type="button" class="jdx lvx" aria-label="${pt('Закрыть', 'Close')}">✕</button></div>${lvPtsHtml(o)}<div class="lvmsg">${pt('Готовлю дорожки этого места… (обычно 5–15 секунд)', 'Preparing the layers…')}</div><div class="lvlanes"></div>`;
   box.insertBefore(d, foot || null);
   d.querySelector('.lvx').onclick = lvClose;
+  d.querySelectorAll('[data-lvpt]').forEach(b => b.onclick = () => { const p = (o.pts || [])[+b.dataset.lvpt]; if (p) liveOpen({win: o.win, type: o.type, id: o.id, title: o.title, pos: p.pos, phrase: p.phrase, before: p.before, pt: p.key, pts: o.pts}); });
   const {W, M} = lvWM(o);
   let r = null;
   try { r = await pywebview.api.live_scene(snClean(W || SND), M && M.on && M.segs && M.segs.length ? mxSpecOf(M) : null, audioPath, o.pos != null ? o.pos : 0.5, o.phrase || '', o.before || 4, 18); } catch (e) { r = {ok: false, error: String(e)}; }
