@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p205"
+VERSION = "1.7.1-p206"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3634,7 +3634,7 @@ class Api:
         mus = None
         if m:
             mus = (m.get("atm"), bool(m["duck"]), round(float(m["duck_db"]), 1), [(x["file"], round(x["a"], 4), round(x["b"], 4), bool(x["loop"])) for x in m["segs"]])
-        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v2"))
+        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v3"))
         return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:20]
 
     def _live_prune(self, keep_mb=600):
@@ -3713,6 +3713,8 @@ class Api:
                 for x in segs:
                     if x["pos"] * total <= t_c + 0.5:
                         cur = x
+                if cur is None and segs and segs[0]["pos"] * total <= t_c + 6.0:
+                    cur = segs[0]  # первое место ролика: фраза найдена чуть раньше оценки начала участка
                 if cur and cur["on"] and cur["kind"]:
                     bed = sf.amb_any(cur["kind"])
                     if bed and cur.get("trim"):
