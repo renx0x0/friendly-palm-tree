@@ -863,12 +863,28 @@ REVIEW_SYSTEM = (
     'Ответ строго JSON: {"verdict": "ok" | "doubt" | "bad", "why": "по-русски, до 12 слов: что на кадре и почему не подходит (для ok — что подходит)"}')
 
 
+def _see(client, system, user, img, max_tokens, tries=4):
+    """Запрос зрителю с ожиданием при лимитах (бесплатный ключ Gemini: ~10–15 запросов в минуту): 429 / quota / rate — подождать и повторить."""
+    last = None
+    for k in range(tries):
+        try:
+            return client.see_json(system, user, img, max_tokens=max_tokens)
+        except Exception as e:
+            last = e
+            t = str(e).lower()
+            if k + 1 < tries and any(w in t for w in ("429", "quota", "rate", "resource_exhausted", "too many", "overloaded", "503")):
+                time.sleep((8, 20, 40)[k])
+                continue
+            raise
+    raise last
+
+
 def review_frame(client, scene, prev_text, next_text, still_path, setting=""):
     """→ (verdict, why). verdict '' — проверить не удалось (ошибка зрителя): кадр остаётся без метки."""
     try:
         user = (f"{_setting_line(setting)}Фраза сцены: {str(scene.get('text') or '')[:300]}\nДо неё: {str(prev_text or '')[:160]}\nПосле неё: {str(next_text or '')[:160]}\n"
                 f"Описание желаемого кадра: {str(scene.get('raw_prompt') or scene.get('prompt') or '')[:300]}\nОцени кадр.")
-        j = client.see_json(REVIEW_SYSTEM, user, still_path, max_tokens=300)
+        j = _see(client, REVIEW_SYSTEM, user, still_path, 300)
         v = str(j.get("verdict") or "").strip().lower()
         v = {"ok": "ok", "good": "ok", "doubt": "doubt", "unsure": "doubt", "maybe": "doubt", "bad": "bad", "no": "bad"}.get(v, "")
         if not v:
@@ -1012,7 +1028,7 @@ def make_sheet(job_dir, scenes, idxs, out_path):
 def review_sheet(client, setting, sheet_path, idxs, scenes):
     """Один запрос на лист → {индекс сцены: (verdict, why)}. Нет ответа по плитке — её нет в словаре (уйдёт на проверку по одному)."""
     listing = "\n".join(f"{i + 1}. {str((scenes[i] or {}).get('text') or '')[:200]}" for i in idxs)
-    j = client.see_json(SHEET_SYSTEM, f"{_setting_line(setting)}Плитки листа и их фразы:\n{listing}\nОцени каждую плитку.", sheet_path, max_tokens=2000)
+    j = _see(client, SHEET_SYSTEM, f"{_setting_line(setting)}Плитки листа и их фразы:\n{listing}\nОцени каждую плитку.", sheet_path, 2000)
     arr = j.get("frames") if isinstance(j, dict) else (j if isinstance(j, list) else [])
     ok_n = {i + 1: i for i in idxs}
     out = {}
@@ -1041,7 +1057,7 @@ def _key(rec, i):
     return f"{r.get('src')}:{r.get('id')}"
 
 
-def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, cancelled=None, log=print, workers=3, sheets=None):
+def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, cancelled=None, log=print, workers=2, sheets=None):
     """Две ступени: лист по 12 кадров (дёшево, зритель видит соседей рядом), потом по одному, крупно, только то, что не получило чёткое «годится».
     Результат — в stock_review.json; on_progress(сколько кадров получили итоговый вердикт). → число проверенных."""
     import concurrent.futures as cf
