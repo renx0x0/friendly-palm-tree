@@ -41,7 +41,8 @@ def settings(cfg):
     src = [s for s in (raw.get("sources") or ["pexels", "pixabay"]) if s in SOURCES]
     on = bool(raw.get("on", share > 0))  # галочка «Использовать стоки»: выключили — настройки помнятся, но не применяются
     return {"on": on, "share": share, "media": media, "sources": src, "archive": bool(raw.get("archive", "commons" in src)),
-            "verify": bool(raw.get("verify", True)), "select": bool(raw.get("select", True)), "active": on and share > 0}
+            "verify": bool(raw.get("verify", True)), "select": bool(raw.get("select", True)), "check": bool(raw.get("check", True)),
+            "active": on and share > 0}
 
 
 def keys_of(cfg):
@@ -201,11 +202,18 @@ def search_pexels(key, q, kind, page=1):
             for p in data.get("photos") or [] if (p.get("width") or 0) >= (p.get("height") or 1)]
 
 
+def _pix_bad(h):
+    """Отсев мусора Pixabay (как в офисе): низкое качество, сделано нейросетью, не для всех возрастов — не берём."""
+    return bool(h.get("isLowQuality") or h.get("isAiGenerated") or h.get("isGRated") is False)
+
+
 def search_pixabay(key, q, kind, page=1):
     if kind == "video":
         data = _get("https://pixabay.com/api/videos/", {"key": key, "q": q[:100], "per_page": 50, "page": page, "safesearch": "true"})
         out = []
         for v in data.get("hits") or []:
+            if _pix_bad(v):
+                continue
             vs = v.get("videos") or {}
             f = next((vs[k] for k in ("large", "medium", "small") if (vs.get(k) or {}).get("url") and (vs[k].get("width") or 0) >= MIN_VIDEO_W), None)
             if not f or (f.get("width") or 0) < (f.get("height") or 1):
@@ -219,7 +227,7 @@ def search_pixabay(key, q, kind, page=1):
                                              "safesearch": "true"})
     return [{"src": "pixabay", "id": str(p.get("id")), "kind": "photo", "url": p.get("largeImageURL"), "w": p.get("imageWidth"),
              "h": p.get("imageHeight"), "page": p.get("pageURL"), "author": p.get("user", ""), "desc": str(p.get("tags") or "")}
-            for p in data.get("hits") or [] if p.get("largeImageURL")]
+            for p in data.get("hits") or [] if p.get("largeImageURL") and not _pix_bad(p)]
 
 
 _PD = re.compile(r"^(public domain|pd\b|pd-|cc0|cc-zero|no restrictions)", re.I)
@@ -684,7 +692,8 @@ def _commit(job_dir, data_dir, i, cand, q, historic, tried=()):
     with _REC_LOCK:
         rec = record(job_dir)
         rec[str(i)] = {"src": cand["src"], "id": cand["id"], "kind": cand["kind"], "q": q, "page": cand.get("page"),
-                       "author": cand.get("author"), "historic": bool(historic), "tried": list(tried)[-30:]}
+                       "author": cand.get("author"), "historic": bool(historic), "tried": list(tried)[-30:],
+                       "small": bool(cand.get("small")), "w": cand.get("w"), "h": cand.get("h")}
         _save_rec(job_dir, rec)
         _set_img_state(job_dir, i, {"ok": True, "model": f"stock:{cand['src']}:{cand['kind']}"})
 
@@ -854,10 +863,10 @@ REVIEW_SYSTEM = (
     'Ответ строго JSON: {"verdict": "ok" | "doubt" | "bad", "why": "по-русски, до 12 слов: что на кадре и почему не подходит (для ok — что подходит)"}')
 
 
-def review_frame(client, scene, prev_text, next_text, still_path):
+def review_frame(client, scene, prev_text, next_text, still_path, setting=""):
     """→ (verdict, why). verdict '' — проверить не удалось (ошибка зрителя): кадр остаётся без метки."""
     try:
-        user = (f"Фраза сцены: {str(scene.get('text') or '')[:300]}\nДо неё: {str(prev_text or '')[:160]}\nПосле неё: {str(next_text or '')[:160]}\n"
+        user = (f"{_setting_line(setting)}Фраза сцены: {str(scene.get('text') or '')[:300]}\nДо неё: {str(prev_text or '')[:160]}\nПосле неё: {str(next_text or '')[:160]}\n"
                 f"Описание желаемого кадра: {str(scene.get('raw_prompt') or scene.get('prompt') or '')[:300]}\nОцени кадр.")
         j = client.see_json(REVIEW_SYSTEM, user, still_path, max_tokens=300)
         v = str(j.get("verdict") or "").strip().lower()
@@ -920,4 +929,277 @@ def update_review(job_dir, fn):
         fn(d)
         with open(review_path(job_dir), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False)
+
+
+def _setting_line(setting):
+    return f"Где и когда происходит ролик: {setting}\n" if setting else ""
+
+
+def review_setting(llm, topic, log=print):
+    """Одна короткая строка «страна, эпоха, обстановка» по началу сценария: зрителю, чтобы ловил горы вместо равнины и современность вместо старины."""
+    if llm is None or not str(topic or "").strip():
+        return ""
+    try:
+        r = llm.chat_json("Определи по началу сценария ролика, где и когда происходит действие. "
+                          'Ответ строго JSON: {"setting": "страна или регион, эпоха, обстановка — одной короткой строкой по-русски, например: Мексика, начало XX века, сельская местность"}',
+                          str(topic)[:900], max_tokens=200)
+        return " ".join(str((r.get("setting") if isinstance(r, dict) else "") or "").split())[:160]
+    except Exception as e:
+        log(f"стоки: место и время ролика не определились ({str(e)[:80]})")
+        return ""
+
+
+SHEET_SYSTEM = (
+    "Ты проверяешь стоковые кадры видеоролика по ЛИСТУ: на нём плитки с номерами, под каждой плиткой фраза закадрового текста. "
+    "Для каждой плитки оцени, показывает ли кадр то, о чём фраза: по смыслу, месту и времени действия ролика, а не по красоте. "
+    "ok — кадр показывает то, о чём фраза, или близкую сцену того же места и времени. "
+    "doubt — похоже, но не уверен. "
+    "bad — другая тема; чужая география, климат или эпоха (горы вместо равнины, современный город там, где речь про старину); крупный текст, логотип, водяной знак. "
+    "rep — кадр почти не отличается от другой плитки листа (тот же клип, тот же план или место); тогда в same_as номер плитки, на которую он похож. "
+    'Ответ строго JSON: {"frames": [{"n": номер плитки, "verdict": "ok" | "doubt" | "bad" | "rep", "why": "по-русски до 12 слов", "same_as": номер или null}, ...]} — по одному на каждую плитку.')
+
+TILE_W, TILE_H, TILE_LH, TILE_COLS = 480, 270, 62, 4
+
+
+def _font(size):
+    from PIL import ImageFont
+    for name in ("arial.ttf", "Arial.ttf", "segoeui.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except Exception:
+            continue
+    try:
+        return ImageFont.load_default(size)
+    except Exception:
+        return ImageFont.load_default()
+
+
+def make_sheet(job_dir, scenes, idxs, out_path):
+    """Лист проверки: плитки 480×270 по 4 в ряд, на каждой номер сцены, под ней фраза (как в офисе: review-sheets)."""
+    from PIL import Image, ImageDraw
+    rows = (len(idxs) + TILE_COLS - 1) // TILE_COLS
+    sheet = Image.new("RGB", (TILE_COLS * TILE_W, rows * (TILE_H + TILE_LH)), (14, 16, 20))
+    f_n, f_t = _font(22), _font(15)
+    for k, i in enumerate(idxs):
+        x, y = (k % TILE_COLS) * TILE_W, (k // TILE_COLS) * (TILE_H + TILE_LH)
+        try:
+            im = Image.open(os.path.join(job_dir, "images", f"{i:04d}.png")).convert("RGB")
+            r = max(TILE_W / im.width, TILE_H / im.height)
+            im = im.resize((max(1, int(im.width * r)), max(1, int(im.height * r))))
+            l, t = (im.width - TILE_W) // 2, (im.height - TILE_H) // 2
+            sheet.paste(im.crop((l, t, l + TILE_W, t + TILE_H)), (x, y))
+        except Exception:
+            pass
+        d = ImageDraw.Draw(sheet)
+        d.rectangle((x, y, x + 58, y + 30), fill=(0, 0, 0))
+        d.text((x + 8, y + 3), str(i + 1), font=f_n, fill=(255, 255, 255))
+        d.rectangle((x, y + TILE_H, x + TILE_W - 1, y + TILE_H + TILE_LH), fill=(24, 27, 33))
+        text = str((scenes[i] or {}).get("text") or "") if i < len(scenes) else ""
+        words, lines, cur = text.split(), [], ""
+        for w in words:
+            if len(cur) + len(w) + 1 > 52:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = (cur + " " + w).strip()
+        lines.append(cur)
+        for n, ln in enumerate(lines[:3]):
+            d.text((x + 6, y + TILE_H + 4 + n * 19), ln, font=f_t, fill=(225, 228, 235))
+        d.rectangle((x, y, x + TILE_W - 1, y + TILE_H + TILE_LH - 1), outline=(60, 64, 72))
+    sheet.save(out_path, "JPEG", quality=85)
+
+
+def review_sheet(client, setting, sheet_path, idxs, scenes):
+    """Один запрос на лист → {индекс сцены: (verdict, why)}. Нет ответа по плитке — её нет в словаре (уйдёт на проверку по одному)."""
+    listing = "\n".join(f"{i + 1}. {str((scenes[i] or {}).get('text') or '')[:200]}" for i in idxs)
+    j = client.see_json(SHEET_SYSTEM, f"{_setting_line(setting)}Плитки листа и их фразы:\n{listing}\nОцени каждую плитку.", sheet_path, max_tokens=2000)
+    arr = j.get("frames") if isinstance(j, dict) else (j if isinstance(j, list) else [])
+    ok_n = {i + 1: i for i in idxs}
+    out = {}
+    for it in arr or []:
+        if not isinstance(it, dict):
+            continue
+        try:
+            n = int(it.get("n"))
+        except (TypeError, ValueError):
+            continue
+        if n not in ok_n:
+            continue
+        v = {"ok": "ok", "doubt": "doubt", "bad": "bad", "rep": "rep"}.get(str(it.get("verdict") or "").strip().lower(), "")
+        if not v:
+            continue
+        why = " ".join(str(it.get("why") or "").split())[:110]
+        if v == "rep":
+            sa = it.get("same_as")
+            why = (why or "Похож на другой кадр") + (f" (кадр {int(sa)})" if isinstance(sa, (int, float)) else "")
+        out[ok_n[n]] = (v, why)
+    return out
+
+
+def _key(rec, i):
+    r = rec.get(str(i)) or {}
+    return f"{r.get('src')}:{r.get('id')}"
+
+
+def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, cancelled=None, log=print, workers=3, sheets=None):
+    """Две ступени: лист по 12 кадров (дёшево, зритель видит соседей рядом), потом по одному, крупно, только то, что не получило чёткое «годится».
+    Результат — в stock_review.json; on_progress(сколько кадров получили итоговый вердикт). → число проверенных."""
+    import concurrent.futures as cf
+    rec = record(job_dir)
+    idxs = [i for i in idxs if str(i) in rec and (rec[str(i)] or {}).get("src")]
+    if not idxs:
+        return 0
+    cancelled = cancelled or (lambda: False)
+    data = load_review(job_dir)
+    setting = data.get("setting") or ""
+    if not setting:
+        setting = review_setting(llm, topic, log)
+        if setting:
+            update_review(job_dir, lambda dd: dd.__setitem__("setting", setting))
+    need = [i for i in idxs if not (data.get("ru") or {}).get(str(i))]
+    if need and llm is not None:
+        tr = translate_texts(llm, [str((scenes[i] or {}).get("text") or "") for i in need], log)
+        def putr(dd):
+            r = dd.setdefault("ru", {})
+            for i, t in zip(need, tr):
+                if t:
+                    r[str(i)] = t
+        update_review(job_dir, putr)
+    lock = threading.Lock()
+    state = {"done": 0}
+    sheet_v = {}
+
+    def put(i, v, why):
+        def f(dd):
+            it = dd.setdefault("items", {}).setdefault(str(i), {})
+            it.update({"key": _key(rec, i), "v": v, "why": why, "at": int(time.time())})
+        update_review(job_dir, f)
+        with lock:
+            state["done"] += 1
+            if on_progress:
+                on_progress(state["done"])
+
+    def stext(i):
+        return str((scenes[i] or {}).get("text") or "") if 0 <= i < len(scenes) else ""
+
+    suspects = []
+    use_sheets = (len(idxs) > 3) if sheets is None else bool(sheets)
+    if use_sheets:
+        chunks = [idxs[k:k + 12] for k in range(0, len(idxs), 12)]
+
+        def do_chunk(ch):
+            if cancelled():
+                return
+            path = os.path.join(job_dir, f"_review_sheet_{ch[0]}.jpg")
+            res = {}
+            try:
+                make_sheet(job_dir, scenes, ch, path)
+                res = review_sheet(client, setting, path, ch, scenes)
+            except Exception as e:
+                log(f"стоки: лист проверки не вышел ({str(e)[:100]}) — кадры проверю по одному")
+            finally:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            for i in ch:
+                v, why = res.get(i, ("", ""))
+                if v in ("ok", "rep"):
+                    put(i, v, why)
+                else:
+                    with lock:
+                        suspects.append(i)
+                        if v:
+                            sheet_v[i] = (v, why)
+        with cf.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            list(ex.map(do_chunk, chunks))
+    else:
+        suspects = list(idxs)
+
+    def detail(i):
+        if cancelled():
+            return
+        v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+        if not v and i in sheet_v:
+            v, why = sheet_v[i]
+        put(i, v, why)
+    with cf.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        list(ex.map(detail, sorted(suspects)))
+    return state["done"]
+
+
+def video_map(job_dir):
+    """{номер сцены: путь к видео со стока} по записи стоков (после замен и переходов на генерацию)."""
+    vid_dir = os.path.join(job_dir, "videos")
+    return {int(i): os.path.join(vid_dir, f"{int(i):04d}.mp4") for i, r in record(job_dir).items()
+            if isinstance(r, dict) and r.get("src") and r.get("kind") == "video" and os.path.exists(os.path.join(vid_dir, f"{int(i):04d}.mp4"))}
+
+
+def auto_check(cfg, scenes, job_dir, data_dir, client, llm, topic="", clear=None, verify=None, ffmpeg="ffmpeg", creationflags=0,
+               log=print, say=None, check_cancel=None):
+    """Проверка при создании ролика (до генерации картинок): «Не то» и «Повтор» заменяются другим стоком (до двух попыток),
+    не нашлось — сцена идёт в генерацию по своему промпту. «Сомнительно» не трогаем: их видно в окне «Проверка стоков».
+    → {"checked", "fixed", "generated", "kept"}."""
+    rec = record(job_dir)
+    idxs = sorted(int(k) for k, v in rec.items() if isinstance(v, dict) and v.get("src") and k.isdigit() and int(k) < len(scenes)
+                  and os.path.exists(os.path.join(job_dir, "images", f"{int(k):04d}.png")))
+    if not idxs:
+        return {"checked": 0, "fixed": 0, "generated": 0, "kept": 0}
+    if say:
+        say(0, len(idxs), f"стоки: нейросеть-зритель проверяет {len(idxs)} кадров рядом с текстом")
+    def stopped():
+        if not check_cancel:
+            return False
+        try:
+            check_cancel()
+            return False
+        except BaseException:
+            return True
+    review_job(job_dir, scenes, idxs, client, llm, topic, on_progress=(lambda n: say(n, len(idxs), "стоки: проверяю кадры") if say else None),
+               cancelled=stopped, log=log)
+    if check_cancel:
+        check_cancel()
+    items = (load_review(job_dir).get("items")) or {}
+    rec = record(job_dir)
+    seen, bad = {}, []
+    for i in idxs:
+        k = _key(rec, i)
+        if k in seen:
+            bad.append(i)  # тот же клип во второй сцене — повтор
+            continue
+        seen[k] = i
+        it = items.get(str(i)) or {}
+        if it.get("key") == k and it.get("v") in ("bad", "rep"):
+            bad.append(i)
+    fixed = gen = 0
+    setting = (load_review(job_dir).get("setting")) or ""
+
+    def stext(i):
+        return str((scenes[i] or {}).get("text") or "") if 0 <= i < len(scenes) else ""
+    for i in bad:
+        if check_cancel:
+            check_cancel()
+        good = False
+        for _ in range(2):
+            r = replace(cfg, job_dir, data_dir, scenes[i], None, ffmpeg=ffmpeg, creationflags=creationflags, log=log, clear=clear, verify=verify, llm=llm, topic=topic)
+            if not r.get("ok"):
+                break
+            v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+            rec2 = record(job_dir)
+            def f(dd, i=i, v=v, why=why, key=_key(rec2, i)):
+                dd.setdefault("items", {}).setdefault(str(i), {}).update({"key": key, "v": v, "why": why, "at": int(time.time())})
+            update_review(job_dir, f)
+            if v in ("ok", "doubt", ""):
+                good = True
+                break
+        if good:
+            fixed += 1
+        else:
+            to_generation(job_dir, i, clear=clear)
+            gen += 1
+    left = len(idxs) - gen
+    log(f"стоки: после проверки {left} из {len(idxs)} сток-кадров, заменено другим стоком {fixed}, будет сгенерировано {gen}")
+    if say:
+        say(len(idxs), len(idxs), f"стоки: после проверки {left} из {len(idxs)}, заменено {fixed}, сгенерировано {gen}")
+    return {"checked": len(idxs), "fixed": fixed, "generated": gen, "kept": left}
 

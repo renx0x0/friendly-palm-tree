@@ -7219,6 +7219,27 @@ def make_video(audio_path=None, progress_cb=None, out_dir=None, provider=None, m
                 raise
             except Exception as e:
                 log(f"стоки: не получилось ({str(e)[:160]}) — все сцены будут сгенерированы")
+        if stock.settings(cfg)["active"] and stock.settings(cfg).get("check"):  # проверка стоков зрителем до генерации картинок: плохие заменяются или уходят в генерацию
+            try:
+                qa = make_qa_client(cfg, force=True)
+                if qa is None:
+                    log("стоки: проверка при создании пропущена — нет ключа нейросети-зрителя (Gemini / Claude / OpenAI в «Автоотборе»)")
+                else:
+                    def _stk_clear(i):
+                        for rel in (f"images/{i:04d}.png", f"videos/{i:04d}.mp4"):
+                            try:
+                                os.remove(os.path.join(job_dir, rel))
+                            except OSError:
+                                pass
+                        remove_scene_clips(job_dir, i)
+                    stock.auto_check(cfg, scenes, job_dir, data_dir(), qa, llm, topic=" ".join(str(tr.get("text") or "").split())[:400], clear=_stk_clear,
+                                     verify=stock_verify(cfg, log), ffmpeg=ffmpeg_bin(), creationflags=NO_WINDOW, log=log,
+                                     say=(lambda d, n, m: progress("images", d, n, m)), check_cancel=check_cancel)
+                    stock_vids = stock.video_map(job_dir)
+            except (Cancelled, SystemExit):
+                raise
+            except Exception as e:
+                log(f"стоки: проверка при создании не вышла ({str(e)[:160]}) — оставляю как подобрано")
         anim_now = animated_scenes(scenes, mode, video_first) if (mode in ("video", "mixed") or video_first) else []
         anim_now = [sc for sc in anim_now if not os.path.exists(os.path.join(job_dir, "videos", f"{sc['index']:04d}.mp4"))]
         motion_prof = prof or look_prof

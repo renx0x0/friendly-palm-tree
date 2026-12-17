@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p209"
+VERSION = "1.7.1-p210"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2252,7 +2252,8 @@ class Api:
         """Проверить один кадр и записать вердикт в stock_review.json."""
         sc = scenes[i]
         key = f"{rec[str(i)]['src']}:{rec[str(i)]['id']}"
-        v, why = pipeline.stock.review_frame(client, sc, self._stext(scenes, i - 1), self._stext(scenes, i + 1), os.path.join(d, "images", f"{i:04d}.png"))
+        v, why = pipeline.stock.review_frame(client, sc, self._stext(scenes, i - 1), self._stext(scenes, i + 1), os.path.join(d, "images", f"{i:04d}.png"),
+                                             pipeline.stock.load_review(d).get("setting") or "")
         def put(dd):
             it = dd.setdefault("items", {}).setdefault(str(i), {})
             it.update({"key": key, "v": v, "why": why, "at": int(time.time())})
@@ -2260,29 +2261,11 @@ class Api:
         return v
 
     def _review_run(self, d, st, idxs, client, llm):
-        import concurrent.futures as cf
         try:
             scenes, rec, _all = self._review_ctx(d)
-            # перевод фраз: один раз, потом из файла
-            need = [i for i in idxs if not (pipeline.stock.load_review(d).get("ru") or {}).get(str(i))]
-            if need and llm is not None:
-                tr = pipeline.stock.translate_texts(llm, [self._stext(scenes, i) for i in need], pipeline.log)
-                def putr(dd):
-                    r = dd.setdefault("ru", {})
-                    for i, t in zip(need, tr):
-                        if t:
-                            r[str(i)] = t
-                pipeline.stock.update_review(d, putr)
-            def one(i):
-                if st["cancel"]:
-                    return
-                try:
-                    self._review_one(d, scenes, rec, i, client)
-                except Exception as e:
-                    st["error"] = str(e)[:120]
-                st["done"] += 1
-            with cf.ThreadPoolExecutor(max_workers=3) as ex:
-                list(ex.map(one, idxs))
+            def prog(n):
+                st["done"] = n
+            pipeline.stock.review_job(d, scenes, idxs, client, llm, topic=self._topic(scenes), on_progress=prog, cancelled=lambda: st["cancel"], log=pipeline.log)
         except Exception as e:
             st["error"] = str(e)[:160]
         finally:
@@ -2343,7 +2326,7 @@ class Api:
                 v, why = "rep", f"Тот же клип, что в кадре {first[key] + 1}"
             bak = os.path.join(d, "_stock_bak", f"{i:04d}.png")
             row = {"i": i, "text": self._stext(scenes, i), "ru": ru.get(str(i), ""), "prev": self._stext(scenes, i - 1)[:160], "next": self._stext(scenes, i + 1)[:160],
-                   "v": v, "why": why, "src": pipeline.stock.SOURCE_NAMES.get(rec[str(i)]["src"], rec[str(i)]["src"]), "pending": os.path.exists(bak),
+                   "v": v, "why": why, "src": pipeline.stock.SOURCE_NAMES.get(rec[str(i)]["src"], rec[str(i)]["src"]), "pending": os.path.exists(bak), "small": bool(rec[str(i)].get("small")),
                    "old_v": (items_d.get(str(i)) or {}).get("old_v", "") if os.path.exists(bak) else "", "old_why": (items_d.get(str(i)) or {}).get("old_why", "") if os.path.exists(bak) else ""}
             if i in want:
                 row["img"] = make_thumb(os.path.join(d, "images", f"{i:04d}.png"), 420)
@@ -2397,6 +2380,19 @@ class Api:
         except Exception:
             pass
         return {"ok": True}
+
+    def stock_review_to_gen(self, job_id, i):
+        """«Сгенерировать вместо»: сток с этой сцены убирается, картинка рисуется по её промпту при пересборке."""
+        d = self._frame_dir(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        if self._running_dir() and os.path.normcase(self._running_dir()) == os.path.normcase(d):
+            return {"ok": False, "error": "Ролик сейчас делается — сделайте это, когда он закончится."}
+        i = int(i)
+        self.stock_review_keep(job_id, i)
+        r = pipeline.stock.to_generation(d, i, clear=self._stock_clear(d))
+        self._srec_dir = None
+        return r
 
     def stock_review_keep(self, job_id, i):
         """«Взять новый»: прежний кадр забываем."""

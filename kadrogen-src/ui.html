@@ -1716,6 +1716,7 @@
     <label></label><div class="skr"><label class="jdc"><input type="checkbox" id="sk_pixabay">Pixabay</label><input type="text" id="sk_kpixabay" spellcheck="false" autocomplete="off"><button class="ghost" id="sk_cpixabay"></button><span class="lk" id="sk_gpixabay"></span></div>
     <label id="sk_l4"></label><div class="skr"><label class="jdc" style="min-width:0"><input type="checkbox" id="sk_select"><span id="sk_stt"></span></label></div>
     <label></label><div class="skr"><label class="jdc" style="min-width:0"><input type="checkbox" id="sk_verify"><span id="sk_vt"></span></label></div>
+    <label></label><div class="skr"><label class="jdc" style="min-width:0"><input type="checkbox" id="sk_check"><span id="sk_ct"></span></label></div>
     <label></label><div class="skr"><label class="jdc"><input type="checkbox" id="sk_openverse">Openverse</label><span class="note" id="sk_ot"></span></div>
     <label></label><div class="skr"><label class="jdc"><input type="checkbox" id="sk_archive"><span id="sk_at"></span></label></div>
   </div>
@@ -2888,6 +2889,8 @@ function openStock() {
   $('sk_select').checked = STK.select !== false;
   $('sk_vt').textContent = pt('дополнительно: нейросеть-зритель смотрит сам кадр (нужен ключ Gemini / Claude / OpenAI)', 'additionally: a vision model looks at the frame');
   $('sk_verify').checked = STK.verify !== false;
+  $('sk_ct').textContent = pt('при создании ролика проверить все стоки зрителем до генерации картинок: «не то» и «повтор» заменить другим стоком, а если нет — сгенерировать по промпту (нужен тот же ключ зрителя)', 'on creation: check all stock frames and replace wrong or repeated ones');
+  $('sk_check').checked = STK.check !== false;
   $('sk_ot').textContent = pt('свободные фото, только общественное достояние · ключ не нужен', 'free photos, public domain only · no key');
   $('sk_openverse').checked = (STK.sources || []).includes('openverse');
   $('sk_share').value = STK.share; $('sk_sv').textContent = skShareText(STK.share); $('sk_media').value = STK.media;
@@ -2908,7 +2911,7 @@ function openStock() {
   $('sk_x').onclick = () => $('stock_dlg').classList.remove('show');
   $('sk_save').onclick = async () => {
     const sources = ['pexels', 'pixabay', 'openverse'].filter(s => $('sk_' + s).checked);
-    STK = {select: $('sk_select').checked, verify: $('sk_verify').checked, on: +$('sk_share').value > 0, share: +$('sk_share').value, media: $('sk_media').value, sources: sources.concat($('sk_archive').checked ? ['commons'] : []), archive: $('sk_archive').checked};
+    STK = {select: $('sk_select').checked, verify: $('sk_verify').checked, check: $('sk_check').checked, on: +$('sk_share').value > 0, share: +$('sk_share').value, media: $('sk_media').value, sources: sources.concat($('sk_archive').checked ? ['commons'] : []), archive: $('sk_archive').checked};
     const data = {stock: STK};
     for (const s of ['pexels', 'pixabay']) { const v = $('sk_k' + s).value.trim(); if (!v.includes('•')) { data[s] = v; STKK[s] = !!v; } }
     await pywebview.api.save_config(data);
@@ -4246,6 +4249,8 @@ const SR_META = () => ({ok: [pt('Годится', 'Fits'), pt('Картинка 
 const srV = it => it.v || (SR.running ? 'run' : 'new');
 const srTip = (k, inner) => `<span class="sr_tp">${inner}<span class="t">${esc(SR_META()[k][1])}</span></span>`;
 const srChip = (k, label) => srTip(k, `<span class="sr_ch v-${k}">${srSvg(k)}${esc(label || SR_META()[k][0])}</span>`);
+const srTag = (t, tip) => `<span class="sr_tp"><span class="sr_ch v-new">${esc(t)}</span><span class="t">${esc(tip)}</span></span>`;
+const srSmall = it => it.small ? srTag(pt('мелкий клип', 'small clip'), pt('Клип небольшого разрешения: на весь кадр может выйти мыльным', 'Low resolution: may look soft full-screen')) : '';
 const srBadge = k => srTip(k, `<span class="sr_bdg" style="color:${SR_META()[k][2]}">${srSvg(k)}</span>`);
 const srCnt = () => { const c = {ok: 0, doubt: 0, bad: 0, rep: 0, new: 0}; SR.items.forEach(x => { c[x.v || 'new']++; }); return c; };
 const srBad = it => ['doubt', 'bad', 'rep'].includes(it.v);
@@ -4310,12 +4315,12 @@ function srActs(it) {
   const busy = SR.busy.has(it.i), dis = (busy || SR.running || SR.bulk) ? ' disabled' : '';
   if (it.pending) return `<button class="primary" onclick="srKeep(${it.i})"${dis}>${srSvg('ok')}${pt('Взять новый', 'Keep new')}</button><button class="ghost" onclick="srUndo(${it.i})"${dis}>${srSvg('undo')}${pt('Оставить старый', 'Keep old')}</button><button class="ghost warn" onclick="srReplace(${it.i})"${dis}>${srSvg('swap')}${pt('Ещё вариант', 'Another')}</button>`;
   return `<button class="ghost" onclick="srStart([${it.i}])"${dis}>${srSvg('search')}${it.v ? pt('Ещё раз', 'Again') : pt('Проверить', 'Check')}</button>`
-    + (it.v && it.v !== 'ok' ? `<button class="ghost warn" onclick="srReplace(${it.i})"${dis}>${srSvg('swap')}${busy ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button>` : '');
+    + (it.v && it.v !== 'ok' ? `<button class="ghost warn" onclick="srReplace(${it.i})"${dis}>${srSvg('swap')}${busy ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button><button class="ghost" onclick="srToGen(${it.i})"${dis} title="${pt('Сток уберётся, картинка нарисуется по промпту сцены при пересборке', 'Remove the stock, draw by prompt')}">${pt('Сгенерировать', 'Generate')}</button>` : '');
 }
 function srCard(it, scan, dim) {
   const k = srV(it), vd = it.pending
     ? `<div class="sr_vd"><div style="display:flex;gap:6px;flex-wrap:wrap">${it.old_v ? srChip(it.old_v, pt('было: ', 'was: ') + SR_META()[it.old_v][0]) : ''}${it.v ? srChip(it.v, pt('стало: ', 'now: ') + SR_META()[it.v][0]) : ''}</div>${it.why ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`
-    : `<div class="sr_vd"><div>${srChip(k)}</div>${it.why && it.v ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`;
+    : `<div class="sr_vd"><div style="display:flex;gap:6px;flex-wrap:wrap">${srChip(k)}${srSmall(it)}</div>${it.why && it.v ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`;
   const th = it.pending
     ? `<div class="sr_pair"><div><div class="lbl">${pt('Было', 'Was')}</div><div class="sr_th" style="cursor:default">${SR.olds[it.i] ? `<img src="${SR.olds[it.i]}" alt="">` : ''}</div></div><div><div class="lbl">${pt('Стало', 'Now')}</div><div class="sr_th" onclick="srBigOpen(${it.i})">${srImg(it.i)}<span class="n">${it.i + 1}</span></div></div></div>`
     : srThumb(it, scan);
@@ -4324,9 +4329,9 @@ function srCard(it, scan, dim) {
 function srRow(it) {
   const k = srV(it);
   return `<div class="sr_row v-${k}">${srThumb(it, false)}<div class="mid"><div class="ctx">… ${esc(it.prev)}</div><div class="main">${esc(it.text)}</div>${it.ru ? `<div class="ctx" style="white-space:normal">${esc(it.ru)}</div>` : ''}<div class="ctx">${esc(it.next)} …</div>`
-    + `<div style="display:flex;align-items:center;gap:10px;margin-top:3px">${srChip(k)}<span style="font-size:13px">${esc(it.why || '')}</span></div></div>`
+    + `<div style="display:flex;align-items:center;gap:10px;margin-top:3px;flex-wrap:wrap">${srChip(k)}${srSmall(it)}<span style="font-size:13px">${esc(it.why || '')}</span></div></div>`
     + `<div class="act">${it.pending ? `<button class="primary" onclick="srKeep(${it.i})">${pt('Взять новый', 'Keep new')}</button><button class="ghost" onclick="srUndo(${it.i})">${pt('Оставить старый', 'Keep old')}</button>`
-      : `<button class="ghost warn" onclick="srReplace(${it.i})"${(SR.busy.has(it.i) || SR.running || SR.bulk) ? ' disabled' : ''}>${SR.busy.has(it.i) ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button><button class="ghost" onclick="srBigOpen(${it.i})">${pt('Открыть', 'Open')}</button>`}</div></div>`;
+      : `<button class="ghost warn" onclick="srReplace(${it.i})"${(SR.busy.has(it.i) || SR.running || SR.bulk) ? ' disabled' : ''}>${SR.busy.has(it.i) ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button><button class="ghost" onclick="srToGen(${it.i})"${(SR.busy.has(it.i) || SR.running || SR.bulk) ? ' disabled' : ''}>${pt('Сгенерировать', 'Generate')}</button><button class="ghost" onclick="srBigOpen(${it.i})">${pt('Открыть', 'Open')}</button>`}</div></div>`;
 }
 function srBigHtml() {
   const ix = SR.items.findIndex(x => x.i === SR.view), it = SR.items[ix]; if (!it) return '';
@@ -4386,6 +4391,13 @@ async function srReplaceAll() {
   await Promise.all([worker(), worker()]);
   SR.bulk = null; SR.mode = 'bad'; srRender();
   toast(pt('Замены готовы: сравните «было / стало» и нажмите «Взять новый» или «Оставить старый».', 'Done: compare and choose.'), 8000);
+}
+async function srToGen(i) {
+  if (!confirm(pt('Убрать сток с этой сцены? Картинка нарисуется по её промпту при пересборке ролика (это потратит кредиты).', 'Remove the stock from this scene? It will be drawn by its prompt on rebuild.'))) return;
+  let r; try { r = await pywebview.api.stock_review_to_gen(SR.job, i); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || !r.ok) { toast(esc((r && r.error) || ''), 6000); return; }
+  SR.view = null; delete SR.imgs[i]; delete SR.olds[i]; delete SR.big[i]; await srPull(false); srRender();
+  toast(pt('Сток убран: сцена нарисуется при пересборке.', 'Stock removed: it will be drawn on rebuild.'), 6000);
 }
 async function srKeep(i) { try { await pywebview.api.stock_review_keep(SR.job, i); } catch (e) {} delete SR.olds[i]; await srPull(false); srRender(); }
 async function srKeepAll() { for (const x of SR.items.filter(y => y.pending)) { try { await pywebview.api.stock_review_keep(SR.job, x.i); } catch (e) {} delete SR.olds[x.i]; } await srPull(false); srRender(); }
