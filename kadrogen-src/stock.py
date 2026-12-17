@@ -863,6 +863,22 @@ REVIEW_SYSTEM = (
     'Ответ строго JSON: {"verdict": "ok" | "doubt" | "bad", "why": "по-русски, до 12 слов: что на кадре и почему не подходит (для ok — что подходит)"}')
 
 
+class QuotaError(Exception):
+    """Дневной лимит ключа исчерпан: ждать секунды бесполезно, нужно другую модель, другой ключ или завтра."""
+
+
+def _quota_msg(text):
+    t = str(text or "")
+    low = t.lower()
+    if any(w in low for w in ("per day", "perday", "daily", "retry in 1", "retry in 2", "billing details")) and ("429" in low or "quota" in low or "resource_exhausted" in low):
+        import re as _re
+        m = _re.search(r"model: ([\w.\-]+)", t)
+        lim = _re.search(r"limit: (\d+)", t)
+        return ("Дневной лимит ключа исчерпан" + (f" для модели {m.group(1)}" if m else "") + (f" (на бесплатном тарифе {lim.group(1)} запросов в сутки)" if lim else "")
+                + ". Выберите другую модель зрителя (например, gemini-3.5-flash-lite) в «Автоотборе», вставьте другой ключ или подождите до завтра.")
+    return ""
+
+
 def _see(client, system, user, img, max_tokens, tries=4):
     """Запрос зрителю с ожиданием при лимитах (бесплатный ключ Gemini: ~10–15 запросов в минуту): 429 / quota / rate — подождать и повторить."""
     last = None
@@ -871,6 +887,9 @@ def _see(client, system, user, img, max_tokens, tries=4):
             return client.see_json(system, user, img, max_tokens=max_tokens)
         except Exception as e:
             last = e
+            qm = _quota_msg(e)
+            if qm:
+                raise QuotaError(qm)
             t = str(e).lower()
             if k + 1 < tries and any(w in t for w in ("429", "quota", "rate", "resource_exhausted", "too many", "overloaded", "503")):
                 time.sleep((8, 20, 40)[k])
@@ -890,6 +909,8 @@ def review_frame(client, scene, prev_text, next_text, still_path, setting=""):
         if not v:
             return "", "зритель ответил непонятно"
         return v, " ".join(str(j.get("why") or "").split())[:110]
+    except QuotaError:
+        raise
     except Exception as e:
         return "", str(e)[:80]
 
@@ -1084,6 +1105,9 @@ def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, c
     lock = threading.Lock()
     state = {"done": 0}
     sheet_v = {}
+    fatal = []
+    _cancelled = cancelled
+    cancelled = lambda: bool(fatal) or _cancelled()
 
     def put(i, v, why):
         def f(dd):
@@ -1111,6 +1135,9 @@ def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, c
             try:
                 make_sheet(job_dir, scenes, ch, path)
                 res = review_sheet(client, setting, path, ch, scenes)
+            except QuotaError as e:
+                fatal.append(str(e))
+                return
             except Exception as e:
                 log(f"стоки: лист проверки не вышел ({str(e)[:100]}) — кадры проверю по одному")
             finally:
@@ -1135,12 +1162,18 @@ def review_job(job_dir, scenes, idxs, client, llm, topic="", on_progress=None, c
     def detail(i):
         if cancelled():
             return
-        v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+        try:
+            v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+        except QuotaError as e:
+            fatal.append(str(e))
+            return
         if not v and i in sheet_v:
             v, why = sheet_v[i]
         put(i, v, why)
     with cf.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         list(ex.map(detail, sorted(suspects)))
+    if fatal:
+        raise QuotaError(fatal[0])
     return state["done"]
 
 
@@ -1200,7 +1233,10 @@ def auto_check(cfg, scenes, job_dir, data_dir, client, llm, topic="", clear=None
             r = replace(cfg, job_dir, data_dir, scenes[i], None, ffmpeg=ffmpeg, creationflags=creationflags, log=log, clear=clear, verify=verify, llm=llm, topic=topic)
             if not r.get("ok"):
                 break
-            v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+            try:
+                v, why = review_frame(client, scenes[i], stext(i - 1), stext(i + 1), os.path.join(job_dir, "images", f"{i:04d}.png"), setting)
+            except QuotaError:
+                v, why = "", ""  # лимит кончился посреди замен: новый кадр оставляем как есть
             rec2 = record(job_dir)
             def f(dd, i=i, v=v, why=why, key=_key(rec2, i)):
                 dd.setdefault("items", {}).setdefault(str(i), {}).update({"key": key, "v": v, "why": why, "at": int(time.time())})
