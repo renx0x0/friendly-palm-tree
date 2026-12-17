@@ -494,6 +494,42 @@
   .frsel { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 12px; border:1px solid var(--acc2); background:var(--bg2); font-size:13px; }
   .frsel .lk { color:var(--acc2); cursor:pointer; font-size:12px; } .frsel button { padding:7px 12px; font-size:11px; letter-spacing:.12em; }
   .gfr.empty { cursor:default; display:grid; place-items:center; color:var(--ink2); font-size:11px; letter-spacing:.2em; }
+  #sr_dlg { position:fixed; inset:0; z-index:66; display:none; place-items:center; background:rgba(0,0,0,.62); } #sr_dlg.show { display:grid; }
+  #sr_dlg .box { background:var(--side); border:1.5px solid var(--line); border-radius:18px; width:min(1220px, calc(100% - 32px)); height:min(900px, 92vh); display:flex; flex-direction:column; overflow:hidden; padding:0; }
+  #sr_dlg { --srok:var(--ok); --srdoubt:var(--warn); --srbad:var(--err); --srrep:#8e7cf0; --srnew:var(--ink2); }
+  #sr_dlg button { display:inline-flex; align-items:center; gap:7px; } #sr_dlg button svg { width:14px; height:14px; flex:none; }
+  .sr_h { display:flex; align-items:center; gap:12px; padding:16px 24px 12px; border-bottom:1px solid var(--line2); } .sr_h b { font:600 17px/1.3 "Exo 2", sans-serif; } .sr_h small { color:var(--ink2); font-size:12.5px; display:block; margin-top:2px; }
+  .sr_b { flex:1 1 auto; overflow-y:auto; padding:16px 24px; display:flex; flex-direction:column; gap:14px; min-height:0; }
+  .sr_f { display:flex; align-items:center; gap:10px; padding:12px 24px; border-top:1px solid var(--line2); background:var(--bg2); flex-wrap:wrap; } .sr_f .sr_hint { color:var(--ink2); font-size:12px; flex:1; min-width:180px; line-height:1.4; }
+  .sr_sum { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border:1px solid var(--line2); background:var(--bg2); border-radius:14px; }
+  .sr_sum .top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .sr_sum .top b { font-size:14.5px; } .sr_sum .sp { flex:1; }
+  .sr_bar { display:flex; height:9px; border-radius:5px; overflow:hidden; gap:3px; background:var(--bg3); } .sr_bar i { display:block; transition:flex .4s ease; }
+  .sr_prog { height:8px; border-radius:4px; background:var(--bg3); overflow:hidden; } .sr_prog i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc)); background-size:200% 100%; animation:srsh 1.4s linear infinite; transition:width .4s ease; }
+  @keyframes srspin { to { transform:rotate(360deg); } } @keyframes srsh { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } } @keyframes srpl { 0%,100% { transform:scale(1); } 50% { transform:scale(1.28); } } @keyframes srscan { 0% { top:0; } 50% { top:calc(100% - 3px); } 100% { top:0; } }
+  .sr_dots { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .sr_dots i { width:15px; height:15px; border-radius:50%; display:block; cursor:pointer; flex:none; background:var(--bg3); } .sr_dots i.cur { animation:srpl 1.2s ease-in-out infinite; box-shadow:0 0 0 4px rgba(59,130,246,.35); }
+  .sr_tog { display:inline-flex; gap:2px; padding:3px; border-radius:11px; background:var(--bg3); border:1px solid var(--line2); } .sr_tog button { border:0; background:transparent; color:var(--ink2); padding:6px 13px; border-radius:8px; font-size:12.5px; font-weight:600; letter-spacing:0; cursor:pointer; } .sr_tog button.on { background:var(--acc); color:var(--onacc); }
+  .sr_grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:14px; }
+  .sr_c { border-radius:16px; border:1px solid var(--line); background:var(--bg2); padding:8px; display:flex; flex-direction:column; gap:8px; min-width:0; transition:box-shadow .25s, border-color .25s; } .sr_c.v-doubt { border-color:var(--srdoubt); box-shadow:0 0 0 1px var(--srdoubt), 0 8px 22px rgba(0,0,0,.18); } .sr_c.v-bad { border-color:var(--srbad); box-shadow:0 0 0 1px var(--srbad), 0 8px 22px rgba(0,0,0,.18); } .sr_c.v-rep { border-color:var(--srrep); box-shadow:0 0 0 1px var(--srrep), 0 8px 22px rgba(0,0,0,.18); }
+  .sr_th { position:relative; border-radius:11px; overflow:hidden; aspect-ratio:16/9; background:var(--bg3); cursor:zoom-in; } .sr_th img { width:100%; height:100%; object-fit:cover; display:block; transition:filter .3s, opacity .3s; } .sr_c.dim .sr_th img { filter:saturate(.3) brightness(.75); opacity:.7; } .sr_c.wait .sr_th img { opacity:.55; }
+  .sr_th .n { position:absolute; left:8px; top:8px; height:21px; padding:0 8px; border-radius:11px; background:rgba(10,12,16,.62); color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:5px; } .sr_th .n em { font-style:normal; font-weight:600; opacity:.8; }
+  .sr_th .bd { position:absolute; right:8px; bottom:8px; } .sr_th .scan { position:absolute; left:0; right:0; height:3px; top:0; background:linear-gradient(90deg,transparent,var(--acc2),transparent); box-shadow:0 0 14px var(--acc2); animation:srscan 1.6s ease-in-out infinite; }
+  .sr_bdg { width:27px; height:27px; border-radius:50%; background:#0f1218; border:2px solid currentColor; display:grid; place-items:center; box-shadow:0 2px 10px rgba(0,0,0,.5); } .sr_bdg svg { width:14px; height:14px; }
+  .sr_tx { padding:0 3px; min-height:46px; } .sr_tx .es { font-size:12.5px; color:var(--ink); line-height:1.35; } .sr_tx .ru { font-size:12px; color:var(--ink2); line-height:1.35; margin-top:2px; }
+  .sr_vd { padding:0 3px; display:flex; flex-direction:column; gap:5px; min-height:44px; justify-content:center; } .sr_vd .why { font-size:12.5px; line-height:1.35; }
+  .sr_ch { display:inline-flex; align-items:center; gap:6px; height:25px; padding:0 10px 0 7px; border-radius:13px; font-size:12px; font-weight:650; border:1px solid currentColor; background:transparent; white-space:nowrap; width:max-content; } .sr_ch svg { width:12px; height:12px; }
+  .sr_ch.v-ok { color:var(--srok); background:rgba(76,195,138,.12); } .sr_ch.v-doubt { color:var(--srdoubt); background:rgba(240,179,90,.12); } .sr_ch.v-bad { color:var(--srbad); background:rgba(255,128,133,.12); } .sr_ch.v-rep { color:var(--srrep); background:rgba(142,124,240,.14); } .sr_ch.v-new { color:var(--srnew); background:var(--bg3); } .sr_ch.v-run { color:var(--acc2); background:rgba(59,130,246,.12); }
+  .sr_ac { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; } .sr_ac button { padding:6px 11px; font-size:12px; letter-spacing:0; border-radius:9px; display:inline-flex; align-items:center; gap:6px; } .sr_ac button svg { width:13px; height:13px; } .sr_ac button.warn { color:var(--srdoubt); border-color:var(--srdoubt); }
+  .sr_tp { position:relative; display:inline-flex; } .sr_tp .t { position:absolute; left:0; top:calc(100% + 7px); padding:6px 11px; border-radius:9px; background:var(--tipbg); color:var(--tipink); font-size:12px; font-weight:500; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); pointer-events:none; z-index:7; opacity:0; transform:translateY(4px); transition:opacity .22s ease, transform .22s ease; } .sr_tp:hover .t { opacity:1; transform:none; } .sr_th .sr_tp .t { left:auto; right:0; top:auto; bottom:calc(100% + 7px); }
+  .sr_pair { display:flex; gap:8px; } .sr_pair > div { flex:1; min-width:0; position:relative; } .sr_pair .lbl { font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin-bottom:4px; }
+  .sr_row { display:flex; gap:16px; align-items:center; padding:10px; border-radius:16px; border:1px solid var(--line); background:var(--bg2); } .sr_row .sr_th { width:200px; flex:none; } .sr_row .mid { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; } .sr_row .ctx { font-size:11.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sr_row .main { font-size:14.5px; font-weight:600; line-height:1.4; } .sr_row .act { display:flex; flex-direction:column; gap:6px; width:140px; flex:none; }
+  .sr_row.v-doubt { border-color:var(--srdoubt); } .sr_row.v-bad { border-color:var(--srbad); } .sr_row.v-rep { border-color:var(--srrep); } .sr_row .act button { padding:7px 11px; font-size:12px; letter-spacing:0; }
+  .sr_big { display:flex; gap:22px; align-items:flex-start; } .sr_big .pic { position:relative; flex:1; min-width:0; border-radius:16px; overflow:hidden; aspect-ratio:16/9; background:var(--bg3); } .sr_big .pic img { width:100%; height:100%; object-fit:contain; display:block; background:#000; }
+  .sr_big .nv { position:absolute; top:50%; margin-top:-22px; width:44px; height:44px; border-radius:50%; background:rgba(10,12,16,.55); border:1px solid rgba(255,255,255,.2); color:#fff; display:grid; place-items:center; cursor:pointer; font-size:22px; line-height:1; } .sr_big .nv.l { left:12px; } .sr_big .nv.r { right:12px; }
+  .sr_big .pic .vc .sr_ch { background:rgba(10,12,16,.78); } .sr_big .pic .tag { position:absolute; left:12px; top:12px; height:25px; padding:0 11px; border-radius:13px; background:rgba(10,12,16,.62); color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; } .sr_big .pic .vc { position:absolute; right:12px; top:12px; }
+  .sr_big .side { width:330px; flex:none; display:flex; flex-direction:column; gap:12px; } .sr_big .side .sr_ph { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); } .sr_big .side .sr_q { font-size:16px; font-weight:650; line-height:1.4; margin-top:6px; } .sr_big .side .sr_qr { font-size:13.5px; color:var(--ink2); margin-top:3px; line-height:1.4; }
+  .sr_op { padding:11px 13px; border-radius:13px; border:1px solid currentColor; } .sr_op.v-ok { color:var(--srok); background:rgba(76,195,138,.1); } .sr_op.v-doubt { color:var(--srdoubt); background:rgba(240,179,90,.1); } .sr_op.v-bad { color:var(--srbad); background:rgba(255,128,133,.1); } .sr_op.v-rep { color:var(--srrep); background:rgba(142,124,240,.1); } .sr_op b { font-size:12px; display:block; } .sr_op span { display:block; margin-top:3px; font-size:13.5px; color:var(--ink); line-height:1.4; }
+  .sr_strip { display:flex; gap:9px; overflow-x:auto; padding:2px 2px 8px; } .sr_strip div { position:relative; width:104px; height:58px; flex:none; border-radius:9px; overflow:hidden; cursor:pointer; opacity:.75; box-shadow:0 0 0 1px var(--line); } .sr_strip div.on { opacity:1; box-shadow:0 0 0 3px var(--acc2); } .sr_strip img { width:100%; height:100%; object-fit:cover; display:block; } .sr_strip i { position:absolute; right:5px; bottom:5px; width:11px; height:11px; border-radius:50%; box-shadow:0 0 0 2px #0f1218; }
+  @media (prefers-reduced-motion: reduce) { .sr_prog i, .sr_dots i.cur, .sr_th .scan { animation:none !important; } }
   #fr_dlg .row, #sub_dlg .row { display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap; }
   #fr_dlg button, #sub_dlg button { padding:9px 14px; font-size:11px; letter-spacing:.16em; }
   .rjob .fr { padding:7px 10px; }
@@ -1647,8 +1683,9 @@
 <div id="fr_dlg"><div class="box"><h3 id="fr_t"></h3><div class="note" id="fr_info"></div><div id="fr_grid"></div>
   <div class="frsel" id="fr_selbar"><b id="fr_scount"></b><span class="lk" id="fr_sall"></span><span class="lk" id="fr_snone"></span><span style="flex:1"></span>
     <button class="ghost" id="fr_ato"></button><button class="ghost" id="fr_aredo"></button><button class="ghost" id="fr_anext"></button></div>
-  <div class="row"><button class="ghost" id="fr_pick"></button><button class="ghost" id="fr_more"></button><button class="ghost" id="fr_imgs"></button><button class="ghost" id="fr_vids"></button><button class="ghost" id="fr_res"></button>
+  <div class="row"><button class="ghost" id="sr_open" style="display:none"></button><button class="ghost" id="fr_pick"></button><button class="ghost" id="fr_more"></button><button class="ghost" id="fr_imgs"></button><button class="ghost" id="fr_vids"></button><button class="ghost" id="fr_res"></button>
   <span style="flex:1"></span><button class="primary" id="fr_close" onclick="$('fr_dlg').classList.remove('show')"></button></div></div></div>
+<div id="sr_dlg"><div class="box" id="sr_box"></div></div>
 <div id="sub_dlg"><div class="box"><h3 id="sd_t"></h3>
   <div class="sbody"><div><div id="sub_pv"><video id="sub_vid" autoplay loop muted playsinline></video><img id="sub_img" alt=""><span class="busy" id="sub_busy"></span></div><div id="sub_err"></div><div class="pvset"></div><div class="spres" id="sub_pres"></div></div>
   <div class="sform" id="sub_form"></div></div>
@@ -3655,6 +3692,7 @@ function frFilter() {
   });
   document.querySelectorAll('#fr_tabs button').forEach(b => { const c = b.querySelector('.c'); if (c) c.textContent = cnt[b.dataset.t] || (b.dataset.t === 'all' ? '0' : ''); b.style.display = b.dataset.t === 'stk' && !cnt.stk ? 'none' : ''; });
   document.querySelectorAll('#fr_tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === FRTAB));
+  const sb = $('fr_srbtn'); if (sb) sb.style.display = cnt.stk ? '' : 'none';
 }
 function frTabs() {
   const h = $('g_title'); if (!h || $('fr_tabs')) return;
@@ -3667,6 +3705,7 @@ function frTabs() {
   tb.innerHTML = [['all', 'Все кадры', 'All'], ['img', 'Картинки', 'Images'], ['vid', 'Видео (оживлённые)', 'Video'], ['stk', 'Стоки', 'Stock'], ['wait', 'Ещё делаются', 'In progress']]
     .map(([k, r, e]) => `<button type="button" class="ghost ic" data-t="${k}" title="${pt(r, e)}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span class="c"></span></button>`).join('');
   tb.querySelectorAll('button').forEach(b => b.onclick = () => { FRTAB = b.dataset.t; frFilter(); });
+  const srb = document.createElement('button'); srb.type = 'button'; srb.className = 'ghost'; srb.id = 'fr_srbtn'; srb.style.cssText = 'display:none;margin-left:auto;padding:5px 12px;font-size:12px;letter-spacing:0'; srb.textContent = pt('Проверить стоки', 'Check stock'); srb.onclick = () => srOpen(FRJOB || null, ''); tb.appendChild(srb);
   h.after(tb);
   const bar = document.createElement('div'); bar.id = 'fsel'; bar.style.display = 'none';
   bar.innerHTML = '<b id="fs_cnt"></b><span class="lk" id="fs_all" onclick="fsAll()"></span><span class="lk" id="fs_none" onclick="fsClear()"></span><span class="sp"></span>'
@@ -4191,9 +4230,177 @@ async function showFrames(id) {
   $('fr_vids').onclick = () => pywebview.api.open_job_folder(id, 'videos');
   $('fr_more').onclick = () => moreFrames();
   $('fr_res').style.display = 'none'; $('fr_vids').style.display = 'none';
+  $('sr_open').style.display = 'none';
   $('fr_dlg').classList.add('show');
   await moreFrames();
 }
+// ===== «Проверка стоков»: зритель смотрит каждый сток-кадр рядом с текстом сцены; список спорных, «все с текстом», крупный просмотр, «другой клип» с возвратом =====
+const SR = {job: null, title: '', items: [], imgs: {}, olds: {}, big: {}, mode: 'all', view: null, busy: new Set(), timer: null, running: false, total: 0, done: 0, msg: '', bulk: null};
+const SR_ICO = {ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', doubt: '<path d="M9.2 9a3 3 0 115 2c-.9.8-2.2 1.3-2.2 2.8"/><circle cx="12" cy="17.8" r=".6"/>', bad: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  rep: '<path d="M4 9a7 7 0 0112-3l2 2M20 15a7 7 0 01-12 3l-2-2"/><path d="M18 4v4h-4M6 20v-4h4"/>', new: '<circle cx="12" cy="12" r="4" fill="currentColor"/>', run: '<circle cx="12" cy="12" r="4" fill="currentColor"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'};
+const srSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SR_ICO[k] || ''}</svg>`;
+const SR_META = () => ({ok: [pt('Годится', 'Fits'), pt('Картинка подходит к тексту', 'The picture fits the text'), 'var(--srok)'], doubt: [pt('Сомнительно', 'Doubtful'), pt('Похоже, но не уверен', 'Similar, but not sure'), 'var(--srdoubt)'],
+  bad: [pt('Не то', 'Wrong'), pt('Другая тема или место', 'Another subject or place'), 'var(--srbad)'], rep: [pt('Повтор', 'Repeat'), pt('То же, что в соседней сцене', 'Same as another scene'), 'var(--srrep)'],
+  new: [pt('Не проверен', 'Not checked'), pt('Эту сцену проверка ещё не смотрела', 'Not checked yet'), 'var(--srnew)'], run: [pt('Смотрю…', 'Looking…'), pt('Зритель смотрит этот кадр', 'The viewer is looking'), 'var(--acc2)']});
+const srV = it => it.v || (SR.running ? 'run' : 'new');
+const srTip = (k, inner) => `<span class="sr_tp">${inner}<span class="t">${esc(SR_META()[k][1])}</span></span>`;
+const srChip = (k, label) => srTip(k, `<span class="sr_ch v-${k}">${srSvg(k)}${esc(label || SR_META()[k][0])}</span>`);
+const srBadge = k => srTip(k, `<span class="sr_bdg" style="color:${SR_META()[k][2]}">${srSvg(k)}</span>`);
+const srCnt = () => { const c = {ok: 0, doubt: 0, bad: 0, rep: 0, new: 0}; SR.items.forEach(x => { c[x.v || 'new']++; }); return c; };
+const srBad = it => ['doubt', 'bad', 'rep'].includes(it.v);
+async function srOpen(job, title) {
+  SR.job = job || null; SR.title = title || ''; SR.items = []; SR.imgs = {}; SR.olds = {}; SR.big = {}; SR.view = null; SR.mode = 'all'; SR.msg = ''; SR.busy = new Set(); SR.bulk = null; SR.running = false;
+  $('sr_dlg').classList.add('show'); srRender();
+  await srPull(true);
+  if (SR.items.some(x => x.v)) SR.mode = SR.items.some(x => srBad(x) || x.pending) ? 'bad' : 'all';
+  srRender();
+  if (SR.running) srPoll();
+}
+function srClose() { $('sr_dlg').classList.remove('show'); clearInterval(SR.timer); SR.timer = null; }
+async function srPull(first) {
+  let r = null;
+  try {
+    const need = first ? 'all' : SR.items.filter(x => !SR.imgs[x.i]).map(x => x.i);
+    const old = first ? 'all' : SR.items.filter(x => x.pending && !SR.olds[x.i]).map(x => x.i);
+    r = await pywebview.api.stock_review_status(SR.job, need, old);
+  } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || !r.ok) { SR.msg = (r && r.error) || ''; return; }
+  SR.items = r.items; SR.running = !!r.running; SR.total = r.total; SR.done = r.done;
+  if (r.error) SR.msg = r.error;
+  r.items.forEach(x => { if (x.img) SR.imgs[x.i] = x.img; if (x.old_img) SR.olds[x.i] = x.old_img; });
+}
+async function srStart(only) {
+  SR.msg = '';
+  let r; try { r = await pywebview.api.stock_review_start(SR.job, only || null); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r.ok) { SR.msg = r.error || ''; toast(esc(SR.msg), 8000); srRender(); return; }
+  SR.running = true; SR.done = 0; SR.total = r.total || 0; srRender(); srPoll();
+}
+function srPoll() {
+  clearInterval(SR.timer);
+  SR.timer = setInterval(async () => {
+    if (!$('sr_dlg').classList.contains('show')) { clearInterval(SR.timer); SR.timer = null; return; }
+    await srPull(false); srRender();
+    if (!SR.running) {
+      clearInterval(SR.timer); SR.timer = null;
+      const c = srCnt(), n = c.doubt + c.bad + c.rep;
+      if (SR.mode === 'all' && n) SR.mode = 'bad';
+      toast(n ? pt(`Проверка готова: требуют внимания ${n}`, `Done: ${n} need attention`) : pt('Проверка готова: всё подходит', 'Done: everything fits'), 5000); srRender();
+    }
+  }, 1000);
+}
+async function srCancel() { try { await pywebview.api.stock_review_cancel(SR.job); } catch (e) {} }
+function srMode(m) { SR.mode = m; SR.view = null; srRender(); }
+function srImg(i, cls) { const u = SR.imgs[i]; return u ? `<img src="${u}" alt="">` : ''; }
+function srBigOpen(i) { SR.view = i; srRender(); srLoadBig(i); }
+async function srLoadBig(i) {
+  if (SR.big[i]) return;
+  try { const r = await pywebview.api.frame_media(SR.job, i); if (r && r.ok && r.img) { SR.big[i] = r.img; if (SR.view === i) srRender(); } } catch (e) {}
+}
+function srNav(d) {
+  const ix = SR.items.findIndex(x => x.i === SR.view); if (ix < 0) return;
+  const nx = SR.items[ix + d]; if (nx) { SR.view = nx.i; srRender(); srLoadBig(nx.i); }
+}
+function srTx(it) { return `<div class="sr_tx"><div class="es">${esc(it.text)}</div>${it.ru ? `<div class="ru">${esc(it.ru)}</div>` : ''}</div>`; }
+function srThumb(it, scan) {
+  const k = srV(it), bd = (it.v && !(SR.running && !it.v)) ? `<span class="bd">${srBadge(k)}</span>` : '';
+  return `<div class="sr_th" onclick="srBigOpen(${it.i})">${srImg(it.i)}<span class="n">${it.i + 1}<em>· ${pt('сток', 'stock')}</em></span>${bd}${scan ? '<span class="scan"></span>' : ''}</div>`;
+}
+function srActs(it) {
+  const busy = SR.busy.has(it.i), dis = (busy || SR.running || SR.bulk) ? ' disabled' : '';
+  if (it.pending) return `<button class="primary" onclick="srKeep(${it.i})"${dis}>${srSvg('ok')}${pt('Взять новый', 'Keep new')}</button><button class="ghost" onclick="srUndo(${it.i})"${dis}>${srSvg('undo')}${pt('Оставить старый', 'Keep old')}</button><button class="ghost warn" onclick="srReplace(${it.i})"${dis}>${srSvg('swap')}${pt('Ещё вариант', 'Another')}</button>`;
+  return `<button class="ghost" onclick="srStart([${it.i}])"${dis}>${srSvg('search')}${it.v ? pt('Ещё раз', 'Again') : pt('Проверить', 'Check')}</button>`
+    + (it.v && it.v !== 'ok' ? `<button class="ghost warn" onclick="srReplace(${it.i})"${dis}>${srSvg('swap')}${busy ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button>` : '');
+}
+function srCard(it, scan, dim) {
+  const k = srV(it), vd = it.pending
+    ? `<div class="sr_vd"><div style="display:flex;gap:6px;flex-wrap:wrap">${it.old_v ? srChip(it.old_v, pt('было: ', 'was: ') + SR_META()[it.old_v][0]) : ''}${it.v ? srChip(it.v, pt('стало: ', 'now: ') + SR_META()[it.v][0]) : ''}</div>${it.why ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`
+    : `<div class="sr_vd"><div>${srChip(k)}</div>${it.why && it.v ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`;
+  const th = it.pending
+    ? `<div class="sr_pair"><div><div class="lbl">${pt('Было', 'Was')}</div><div class="sr_th" style="cursor:default">${SR.olds[it.i] ? `<img src="${SR.olds[it.i]}" alt="">` : ''}</div></div><div><div class="lbl">${pt('Стало', 'Now')}</div><div class="sr_th" onclick="srBigOpen(${it.i})">${srImg(it.i)}<span class="n">${it.i + 1}</span></div></div></div>`
+    : srThumb(it, scan);
+  return `<div class="sr_c v-${k}${dim ? ' dim' : ''}${(!it.v && SR.running && !scan) ? ' wait' : ''}">${th}${srTx(it)}${vd}<div class="sr_ac">${srActs(it)}</div></div>`;
+}
+function srRow(it) {
+  const k = srV(it);
+  return `<div class="sr_row v-${k}">${srThumb(it, false)}<div class="mid"><div class="ctx">… ${esc(it.prev)}</div><div class="main">${esc(it.text)}</div>${it.ru ? `<div class="ctx" style="white-space:normal">${esc(it.ru)}</div>` : ''}<div class="ctx">${esc(it.next)} …</div>`
+    + `<div style="display:flex;align-items:center;gap:10px;margin-top:3px">${srChip(k)}<span style="font-size:13px">${esc(it.why || '')}</span></div></div>`
+    + `<div class="act">${it.pending ? `<button class="primary" onclick="srKeep(${it.i})">${pt('Взять новый', 'Keep new')}</button><button class="ghost" onclick="srUndo(${it.i})">${pt('Оставить старый', 'Keep old')}</button>`
+      : `<button class="ghost warn" onclick="srReplace(${it.i})"${(SR.busy.has(it.i) || SR.running || SR.bulk) ? ' disabled' : ''}>${SR.busy.has(it.i) ? pt('Ищу…', 'Searching…') : pt('Другой клип', 'Another clip')}</button><button class="ghost" onclick="srBigOpen(${it.i})">${pt('Открыть', 'Open')}</button>`}</div></div>`;
+}
+function srBigHtml() {
+  const ix = SR.items.findIndex(x => x.i === SR.view), it = SR.items[ix]; if (!it) return '';
+  const k = srV(it), img = SR.big[it.i] || SR.imgs[it.i] || '', c = srCnt();
+  const strip = SR.items.map(x => `<div class="${x.i === it.i ? 'on' : ''}" onclick="srBigOpen(${x.i})">${SR.imgs[x.i] ? `<img src="${SR.imgs[x.i]}" alt="">` : ''}<i style="background:${SR_META()[srV(x)][2]}"></i></div>`).join('');
+  return `<div class="sr_big"><div class="pic"><img src="${img}" alt=""><span class="tag">${pt('Кадр', 'Frame')} ${it.i + 1} · ${ix + 1} ${pt('из', 'of')} ${SR.items.length} · ${esc(it.src || '')}</span><span class="vc">${srChip(k)}</span>`
+    + `${ix > 0 ? '<span class="nv l" onclick="srNav(-1)">&#8249;</span>' : ''}${ix < SR.items.length - 1 ? '<span class="nv r" onclick="srNav(1)">&#8250;</span>' : ''}</div>`
+    + `<div class="side"><div><div class="sr_ph">${pt('Фраза сцены', 'Scene phrase')}</div><div class="sr_q">«${esc(it.text)}»</div>${it.ru ? `<div class="sr_qr">${esc(it.ru)}</div>` : ''}</div>`
+    + (it.v ? `<div class="sr_op v-${k}"><b>${pt('Мнение зрителя', 'Viewer says')}</b><span>${esc(it.why || '')}</span></div>` : `<div class="sr_op v-new" style="color:var(--ink2)"><b>${pt('Не проверен', 'Not checked')}</b><span>${pt('Нажмите «Проверить»', 'Press Check')}</span></div>`)
+    + `<div style="font-size:12px;color:var(--ink2);line-height:1.5">${pt('до: ', 'before: ')}${esc(it.prev)}<br>${pt('после: ', 'after: ')}${esc(it.next)}</div><span style="flex:1"></span><div class="sr_ac" style="flex-direction:column;align-items:stretch">${srActs(it)}</div></div></div>`
+    + `<div class="sr_strip">${strip}</div>`;
+}
+function srRender() {
+  const box = $('sr_box'); if (!box) return;
+  const its = SR.items, c = srCnt(), done = its.length - c.new, rev = done > 0;
+  const bad = its.filter(x => srBad(x) || x.pending), pend = its.filter(x => x.pending).length;
+  const dots = its.map((x, n) => `<i onclick="srBigOpen(${x.i})" title="${x.i + 1}" class="${(SR.running && !x.v && its.findIndex(y => !y.v) === n) ? 'cur' : ''}" style="background:${x.v ? SR_META()[x.v][2] : (SR.running && its.findIndex(y => !y.v) === n ? 'var(--acc2)' : 'var(--bg3)')}"></i>`).join('');
+  let top;
+  if (SR.running) top = `<span style="width:17px;height:17px;border-radius:50%;border:2px solid rgba(59,130,246,.3);border-top-color:var(--acc2);display:block;animation:srspin 1s linear infinite"></span><b>${pt('Смотрю кадры', 'Checking frames')} · ${SR.done} ${pt('из', 'of')} ${SR.total}</b><span class="sp"></span><button class="ghost" onclick="srCancel()">${pt('Отмена', 'Cancel')}</button>`;
+  else top = `<b>${rev ? pt(`Проверено ${done} из ${its.length}`, `Checked ${done} of ${its.length}`) : pt(`Стоковых кадров: ${its.length}. Ещё не проверены`, `${its.length} stock frames, not checked yet`)}</b>`
+    + (rev && bad.length ? `<span style="color:var(--ink2);font-size:12.5px">${pt(`внимания требуют: ${bad.length}`, `need attention: ${bad.length}`)}</span>` : '') + '<span class="sp"></span>'
+    + (rev ? `<span class="sr_tog"><button class="${SR.mode === 'bad' ? 'on' : ''}" onclick="srMode('bad')">${pt('Только спорные', 'Only doubtful')} · ${bad.length}</button><button class="${SR.mode === 'all' ? 'on' : ''}" onclick="srMode('all')">${pt('Все с текстом', 'All with text')} · ${its.length}</button></span>` : '')
+    + `<button class="primary" onclick="srStart()"${its.length ? '' : ' disabled'}>${srSvg('search')} ${rev ? pt('Проверить заново', 'Check again') : pt('Проверить стоки', 'Check stock')}</button>`;
+  const seg = ['ok', 'doubt', 'bad', 'rep'].filter(k => c[k]).map(k => `<i style="flex:${c[k]};background:${SR_META()[k][2]}"></i>`).join('') + (c.new ? `<i style="flex:${c.new};background:var(--bg3)"></i>` : '');
+  const bar = SR.running ? `<div class="sr_prog"><i style="width:${SR.total ? Math.round(SR.done / SR.total * 100) : 0}%"></i></div>` : (rev ? `<div class="sr_bar">${seg}</div>` : '');
+  const chips = rev ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${['ok', 'doubt', 'bad', 'rep'].filter(k => c[k]).map(k => srChip(k, c[k] + ' ' + SR_META()[k][0].toLowerCase())).join('')}</div>` : '';
+  const sum = `<div class="sr_sum"><div class="top">${top}</div>${bar}${(rev || SR.running) ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${chips}<span class="sp" style="flex:1"></span><div class="sr_dots">${dots}</div></div>` : ''}</div>`;
+  let body = '';
+  if (SR.view != null) body = `<div><button class="ghost" onclick="SR.view=null;srRender()" style="margin-bottom:10px">&#8592; ${pt('К списку', 'Back')}</button></div>` + srBigHtml();
+  else if (!its.length) body = `<div style="color:var(--ink2);padding:30px;text-align:center">${esc(SR.msg || pt('В ролике нет кадров со стоков.', 'No stock frames in this video.'))}</div>`;
+  else if (SR.mode === 'bad' && rev && !SR.running) body = bad.length ? bad.map(srRow).join('') : `<div style="color:var(--ink2);padding:26px;text-align:center">${pt('Спорных кадров нет: всё подходит к тексту.', 'No doubtful frames.')}</div>`;
+  else { const first = its.filter(x => !x.v).slice(0, 3).map(x => x.i); body = `<div class="sr_grid">${its.map(x => srCard(x, SR.running && first.includes(x.i), rev && !SR.running && SR.mode === 'all' && x.v === 'ok' && !x.pending)).join('')}</div>`; }
+  const nb = bad.filter(x => !x.pending && srBad(x)).length;
+  const foot = `<div class="sr_f"><span class="sr_hint">${SR.bulk ? pt(`Ищу другие клипы: ${SR.bulk.i} из ${SR.bulk.n}…`, `Replacing: ${SR.bulk.i} of ${SR.bulk.n}…`) : (SR.msg ? esc(SR.msg) : pt('Замены попадут в ролик при пересборке. Прежний кадр хранится, пока вы не нажмёте «Взять новый».', 'Replacements apply on rebuild. The old frame is kept until you press Keep new.'))}</span>`
+    + (pend ? `<button class="ghost" onclick="srKeepAll()">${pt(`Взять все новые · ${pend}`, `Keep all new · ${pend}`)}</button>` : '')
+    + `<button class="ghost" onclick="srClose()">${pt('Закрыть', 'Close')}</button>`
+    + (nb ? `<button class="primary" onclick="srReplaceAll()"${(SR.running || SR.bulk) ? ' disabled' : ''}>${srSvg('swap')} ${pt(`Заменить все спорные · ${nb}`, `Replace all doubtful · ${nb}`)}</button>` : '') + '</div>';
+  const keepScroll = $('sr_body') ? $('sr_body').scrollTop : 0;
+  box.innerHTML = `<div class="sr_h"><div style="flex:1"><b>${pt('Проверка стоков', 'Stock check')}</b><small>${esc(SR.title || '')}${SR.title ? ' · ' : ''}${pt('кадр рядом с текстом сцены (оригинал и перевод) и двумя соседними', 'each frame next to its scene text')}</small></div><button class="ghost" onclick="srClose()" aria-label="${pt('Закрыть', 'Close')}">&#10005;</button></div><div class="sr_b" id="sr_body">${SR.view != null ? '' : sum}${body}</div>${foot}`;
+  if ($('sr_body') && keepScroll) $('sr_body').scrollTop = keepScroll;
+}
+async function srReplace(i) {
+  if (SR.busy.has(i)) return;
+  SR.busy.add(i); srRender();
+  let r; try { r = await pywebview.api.stock_review_replace(SR.job, i); } catch (e) { r = {ok: false, error: String(e)}; }
+  SR.busy.delete(i);
+  if (!r.ok) { SR.msg = r.error || ''; toast(esc(SR.msg), 8000); }
+  delete SR.imgs[i]; delete SR.olds[i]; delete SR.big[i];
+  await srPull(false); srRender();
+}
+async function srReplaceAll() {
+  const list = SR.items.filter(x => srBad(x) && !x.pending).map(x => x.i); if (!list.length) return;
+  if (!confirm(pt(`Найти другие клипы для ${list.length} кадров? Прежние сохранятся: каждый можно вернуть кнопкой «Оставить старый».`, `Find other clips for ${list.length} frames? Old ones are kept.`))) return;
+  SR.bulk = {i: 0, n: list.length}; srRender();
+  let k = 0;
+  const worker = async () => { while (k < list.length) { const i = list[k++]; await srReplace(i); SR.bulk.i++; srRender(); } };
+  await Promise.all([worker(), worker()]);
+  SR.bulk = null; SR.mode = 'bad'; srRender();
+  toast(pt('Замены готовы: сравните «было / стало» и нажмите «Взять новый» или «Оставить старый».', 'Done: compare and choose.'), 8000);
+}
+async function srKeep(i) { try { await pywebview.api.stock_review_keep(SR.job, i); } catch (e) {} delete SR.olds[i]; await srPull(false); srRender(); }
+async function srKeepAll() { for (const x of SR.items.filter(y => y.pending)) { try { await pywebview.api.stock_review_keep(SR.job, x.i); } catch (e) {} delete SR.olds[x.i]; } await srPull(false); srRender(); }
+async function srUndo(i) {
+  let r; try { r = await pywebview.api.stock_review_undo(SR.job, i); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r.ok) toast(esc(r.error || ''), 6000);
+  delete SR.imgs[i]; delete SR.olds[i]; delete SR.big[i]; await srPull(false); srRender();
+}
+document.addEventListener('keydown', e => {
+  if (!$('sr_dlg') || !$('sr_dlg').classList.contains('show')) return;
+  if (e.key === 'Escape') { if (SR.view != null) { SR.view = null; srRender(); } else srClose(); e.stopPropagation(); }
+  else if (SR.view != null && e.key === 'ArrowLeft') srNav(-1);
+  else if (SR.view != null && e.key === 'ArrowRight') srNav(1);
+});
+function srLabels() { const b = $('sr_open'); if (b) b.textContent = pt('Проверить стоки', 'Check stock'); }
 // ===== окно «Кадры»: выбор нескольких кадров — перерисовать / другие стоки / сгенерировать вместо стоков =====
 function frPickUI() {
   $('fr_pick').textContent = FR.pick ? pt('Готово', 'Done') : pt('Выбрать несколько', 'Select');
@@ -4236,6 +4443,7 @@ async function moreFrames() {
     FR.total = g.total;
     $('fr_info').textContent = `${pt('картинки', 'images')} ${g.images}/${g.total}${g.videos ? ` · ${pt('видео', 'videos')} ${g.videos}` : ''} · ${pt('нажмите на кадр — посмотреть здесь же, стрелки ← → листают; ▶ — оживлённый', 'click a frame to view it here, ← → to flip; ▶ — animated')}`;
     $('fr_vids').style.display = g.videos ? '' : 'none';
+    srLabels(); $('sr_open').onclick = () => srOpen(FR.id, $('fr_t').textContent); if (g.items.some(it => it.stock)) $('sr_open').style.display = '';
     if (g.result) { $('fr_res').style.display = ''; $('fr_res').onclick = () => pywebview.api.open_path(g.result); }
     const grid = $('fr_grid');
     g.items.forEach(it => {

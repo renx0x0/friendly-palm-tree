@@ -840,3 +840,84 @@ def to_generation(job_dir, i, clear=None):
         clear(i)
     _set_img_state(job_dir, i, None)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- проверка стоковых кадров по тексту (окно «Проверка стоков»)
+
+REVIEW_SYSTEM = (
+    "Ты проверяешь стоковый кадр для видеоролика: показывает ли он то, о чём говорит диктор. Дано: фраза сцены, фразы до и после неё, "
+    "описание желаемого кадра и сам кадр. Оцени ТОЛЬКО по смыслу фразы, а не по красоте. "
+    "ok — кадр показывает то, о чём фраза, или близкую по смыслу сцену того же места, времени и обстановки. "
+    "doubt — похоже, но не уверен: общий фон, не те детали, возможно не та эпоха, место или обстановка. "
+    "bad — другая тема; чужая география, климат или эпоха (горы вместо равнины, современный город там, где речь про старину); "
+    "крупный текст, логотип или водяной знак; кадр без связи с фразой. "
+    'Ответ строго JSON: {"verdict": "ok" | "doubt" | "bad", "why": "по-русски, до 12 слов: что на кадре и почему не подходит (для ok — что подходит)"}')
+
+
+def review_frame(client, scene, prev_text, next_text, still_path):
+    """→ (verdict, why). verdict '' — проверить не удалось (ошибка зрителя): кадр остаётся без метки."""
+    try:
+        user = (f"Фраза сцены: {str(scene.get('text') or '')[:300]}\nДо неё: {str(prev_text or '')[:160]}\nПосле неё: {str(next_text or '')[:160]}\n"
+                f"Описание желаемого кадра: {str(scene.get('raw_prompt') or scene.get('prompt') or '')[:300]}\nОцени кадр.")
+        j = client.see_json(REVIEW_SYSTEM, user, still_path, max_tokens=300)
+        v = str(j.get("verdict") or "").strip().lower()
+        v = {"ok": "ok", "good": "ok", "doubt": "doubt", "unsure": "doubt", "maybe": "doubt", "bad": "bad", "no": "bad"}.get(v, "")
+        if not v:
+            return "", "зритель ответил непонятно"
+        return v, " ".join(str(j.get("why") or "").split())[:110]
+    except Exception as e:
+        return "", str(e)[:80]
+
+
+def _is_ru(t):
+    t = str(t or "")
+    letters = [c for c in t if c.isalpha()]
+    return bool(letters) and sum(1 for c in letters if "\u0400" <= c <= "\u04ff") / len(letters) > 0.5
+
+
+TRANSLATE_SYSTEM = ("Переведи фразы закадрового текста на русский: точно, коротко, одной строкой каждую, без пояснений. "
+                    'Ответ строго JSON: {"ru": ["перевод 1", "перевод 2", ...]} — по одному на каждую фразу, в том же порядке.')
+
+
+def translate_texts(llm, texts, log=print):
+    """Русский перевод фраз пачками по 25 одним запросом. Нет модели или ошибка — пустые строки (окно покажет только оригинал)."""
+    out = ["" for _ in texts]
+    if llm is None:
+        return out
+    todo = [i for i, t in enumerate(texts) if str(t or "").strip() and not _is_ru(t)]
+    for b in range(0, len(todo), 25):
+        part = todo[b:b + 25]
+        try:
+            r = llm.chat_json(TRANSLATE_SYSTEM, "\n".join(f"{k + 1}. {str(texts[i])[:300]}" for k, i in enumerate(part)), max_tokens=3000)
+            ru = (r.get("ru") if isinstance(r, dict) else r) or []
+            for i, t in zip(part, ru):
+                out[i] = " ".join(str(t or "").split())[:300]
+        except Exception as e:
+            log(f"стоки: перевод фраз не вышел ({str(e)[:100]})")
+    return out
+
+
+def review_path(job_dir):
+    return os.path.join(job_dir, "stock_review.json")
+
+
+def load_review(job_dir):
+    try:
+        with open(review_path(job_dir), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+_REVIEW_LOCK = threading.Lock()
+
+
+def update_review(job_dir, fn):
+    """Прочитать stock_review.json, изменить fn(dict) и записать (под замком: проверка идёт в нескольких потоках)."""
+    with _REVIEW_LOCK:
+        d = load_review(job_dir)
+        fn(d)
+        with open(review_path(job_dir), "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+

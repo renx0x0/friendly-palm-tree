@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p208"
+VERSION = "1.7.1-p209"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -595,6 +595,8 @@ def make_thumb(path, size=480):
 LOCK = threading.Lock()
 PREVIEW_LOCK = threading.Lock()
 PREP_LOCK = threading.Lock()
+REVIEW = {}  # проверка стоков: папка ролика → {running, cancel, total, done, error}
+REVIEW_LOCK = threading.Lock()
 REG_LOCK = threading.Lock()
 PREP = {"id": 0, "run": False, "cancel": False, "items": [], "res": {"snd": {}, "mus": {}}, "t0": 0, "t1": 0}  # «Подготовить всё»
 COLOR_PV_LOCK = threading.Lock()  # предпросмотр «Цвета и света» не ждёт плитки пресетов
@@ -2232,6 +2234,217 @@ class Api:
                         errors.append(f"{i + 1}: {r.get('error')}")
         self._srec_dir = None
         return {"ok": True, "done": done, "skipped": skipped, "kept": len(errors) if action == "to_stock" else 0, "errors": errors[:5]}
+
+    # ---------- «Проверка стоков»: зритель смотрит каждый сток-кадр рядом с текстом сцены ----------
+    def _review_ctx(self, d):
+        """Сцены, запись стоков и номера сток-кадров, у которых есть картинка."""
+        scenes = pipeline.read_json(os.path.join(d, "scenes.json"), []) or []
+        rec = pipeline.stock.record(d)
+        idx = sorted(int(k) for k, v in rec.items() if isinstance(v, dict) and v.get("src") and k.isdigit() and int(k) < len(scenes)
+                     and os.path.exists(os.path.join(d, "images", f"{int(k):04d}.png")))
+        return scenes, rec, idx
+
+    @staticmethod
+    def _stext(scenes, i):
+        return str((scenes[i] or {}).get("text") or "") if 0 <= i < len(scenes) and isinstance(scenes[i], dict) else ""
+
+    def _review_one(self, d, scenes, rec, i, client):
+        """Проверить один кадр и записать вердикт в stock_review.json."""
+        sc = scenes[i]
+        key = f"{rec[str(i)]['src']}:{rec[str(i)]['id']}"
+        v, why = pipeline.stock.review_frame(client, sc, self._stext(scenes, i - 1), self._stext(scenes, i + 1), os.path.join(d, "images", f"{i:04d}.png"))
+        def put(dd):
+            it = dd.setdefault("items", {}).setdefault(str(i), {})
+            it.update({"key": key, "v": v, "why": why, "at": int(time.time())})
+        pipeline.stock.update_review(d, put)
+        return v
+
+    def _review_run(self, d, st, idxs, client, llm):
+        import concurrent.futures as cf
+        try:
+            scenes, rec, _all = self._review_ctx(d)
+            # перевод фраз: один раз, потом из файла
+            need = [i for i in idxs if not (pipeline.stock.load_review(d).get("ru") or {}).get(str(i))]
+            if need and llm is not None:
+                tr = pipeline.stock.translate_texts(llm, [self._stext(scenes, i) for i in need], pipeline.log)
+                def putr(dd):
+                    r = dd.setdefault("ru", {})
+                    for i, t in zip(need, tr):
+                        if t:
+                            r[str(i)] = t
+                pipeline.stock.update_review(d, putr)
+            def one(i):
+                if st["cancel"]:
+                    return
+                try:
+                    self._review_one(d, scenes, rec, i, client)
+                except Exception as e:
+                    st["error"] = str(e)[:120]
+                st["done"] += 1
+            with cf.ThreadPoolExecutor(max_workers=3) as ex:
+                list(ex.map(one, idxs))
+        except Exception as e:
+            st["error"] = str(e)[:160]
+        finally:
+            st["running"] = False
+
+    def stock_review_start(self, job_id, only=None):
+        """Запустить проверку всех сток-кадров ролика (или только номеров only) в фоне."""
+        d = self._frame_dir(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        cfg = load_cfg()
+        client = pipeline.make_qa_client(cfg, force=True)
+        if client is None:
+            return {"ok": False, "error": "Для проверки нужен ключ нейросети-зрителя (Gemini, Claude или OpenAI): впишите его в Настройках, в блоке «Автоотбор»."}
+        scenes, rec, idxs = self._review_ctx(d)
+        if only is not None:
+            want = {int(x) for x in only}
+            idxs = [i for i in idxs if i in want]
+        if not idxs:
+            return {"ok": False, "error": "В ролике нет кадров со стоков."}
+        with REVIEW_LOCK:
+            old = REVIEW.get(d)
+            if old and old.get("running"):
+                return {"ok": True, "already": True, "total": old["total"]}
+            st = {"running": True, "cancel": False, "total": len(idxs), "done": 0, "error": ""}
+            REVIEW[d] = st
+        threading.Thread(target=self._review_run, args=(d, st, idxs, client, pipeline.stock_llm(cfg)), daemon=True).start()
+        return {"ok": True, "total": len(idxs)}
+
+    def stock_review_cancel(self, job_id):
+        d = self._frame_dir(job_id)
+        st = REVIEW.get(d) if d else None
+        if st:
+            st["cancel"] = True
+        return {"ok": True}
+
+    def stock_review_status(self, job_id, img_for=None, old_for=None):
+        """Состояние проверки и вердикты. img_for — номера кадров, для которых нужна миниатюра (или «all»); old_for — для прежних (до замены)."""
+        d = self._frame_dir(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        scenes, rec, idxs = self._review_ctx(d)
+        data = pipeline.stock.load_review(d)
+        items_d, ru = data.get("items") or {}, data.get("ru") or {}
+        first = {}
+        for i in idxs:
+            first.setdefault(f"{rec[str(i)]['src']}:{rec[str(i)]['id']}", i)
+        want = set(idxs) if img_for == "all" else {int(x) for x in (img_for or [])}
+        want_old = set(idxs) if old_for == "all" else {int(x) for x in (old_for or [])}
+        out = []
+        for i in idxs:
+            key = f"{rec[str(i)]['src']}:{rec[str(i)]['id']}"
+            it = items_d.get(str(i)) or {}
+            v, why = (it.get("v") or ""), (it.get("why") or "")
+            if it.get("key") != key:
+                v, why = "", ""  # кадр заменён после проверки — вердикт устарел
+            if v in ("ok", "doubt") and first.get(key, i) != i:
+                v, why = "rep", f"Тот же клип, что в кадре {first[key] + 1}"
+            bak = os.path.join(d, "_stock_bak", f"{i:04d}.png")
+            row = {"i": i, "text": self._stext(scenes, i), "ru": ru.get(str(i), ""), "prev": self._stext(scenes, i - 1)[:160], "next": self._stext(scenes, i + 1)[:160],
+                   "v": v, "why": why, "src": pipeline.stock.SOURCE_NAMES.get(rec[str(i)]["src"], rec[str(i)]["src"]), "pending": os.path.exists(bak),
+                   "old_v": (items_d.get(str(i)) or {}).get("old_v", "") if os.path.exists(bak) else "", "old_why": (items_d.get(str(i)) or {}).get("old_why", "") if os.path.exists(bak) else ""}
+            if i in want:
+                row["img"] = make_thumb(os.path.join(d, "images", f"{i:04d}.png"), 420)
+            if i in want_old and os.path.exists(bak):
+                row["old_img"] = make_thumb(bak, 420)
+            out.append(row)
+        st = REVIEW.get(d) or {}
+        return {"ok": True, "running": bool(st.get("running")), "total": st.get("total", 0), "done": st.get("done", 0), "error": st.get("error", ""),
+                "items": out, "n": len(idxs)}
+
+    def stock_review_replace(self, job_id, i):
+        """«Другой клип»: ищем замену, старый кадр откладываем в _stock_bak — его можно вернуть («Оставить старый») или забыть («Взять новый»)."""
+        import shutil
+        d = self._frame_dir(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        if self._running_dir() and os.path.normcase(self._running_dir()) == os.path.normcase(d):
+            return {"ok": False, "error": "Ролик сейчас делается — заменяйте кадры, когда он закончится."}
+        i = int(i)
+        scenes = pipeline.read_json(os.path.join(d, "scenes.json"), []) or []
+        if not (0 <= i < len(scenes)):
+            return {"ok": False, "error": "Нет такой сцены."}
+        bak = os.path.join(d, "_stock_bak")
+        os.makedirs(bak, exist_ok=True)
+        keep = os.path.join(bak, f"{i:04d}.json")
+        created = not os.path.exists(keep)
+        if created:  # первый «другой клип» запоминает исходный кадр; следующие «ещё вариант» его не затирают
+            rec = pipeline.stock.record(d)
+            for rel in (f"images/{i:04d}.png", f"videos/{i:04d}.mp4"):
+                src = os.path.join(d, rel)
+                if os.path.exists(src):
+                    shutil.copy2(src, os.path.join(bak, os.path.basename(src)))
+            old_it = (pipeline.stock.load_review(d).get("items") or {}).get(str(i)) or {}
+            with open(keep, "w", encoding="utf-8") as f:
+                json.dump({"rec": rec.get(str(i)), "has_video": os.path.exists(os.path.join(d, "videos", f"{i:04d}.mp4"))}, f, ensure_ascii=False)
+            def putold(dd):
+                it = dd.setdefault("items", {}).setdefault(str(i), {})
+                it["old_v"], it["old_why"] = old_it.get("v", ""), old_it.get("why", "")
+            pipeline.stock.update_review(d, putold)
+        r = self.stock_replace(job_id, i)
+        if not r.get("ok"):
+            if created:  # ничего не заменили — прежний кадр на месте, копию не держим
+                self.stock_review_keep(job_id, i)
+            return r
+        try:  # новый кадр сразу проверяем тем же зрителем
+            client = pipeline.make_qa_client(load_cfg(), force=True)
+            if client is not None:
+                scenes, rec, _ = self._review_ctx(d)
+                if str(i) in rec:
+                    self._review_one(d, scenes, rec, i, client)
+        except Exception:
+            pass
+        return {"ok": True}
+
+    def stock_review_keep(self, job_id, i):
+        """«Взять новый»: прежний кадр забываем."""
+        d = self._frame_dir(job_id)
+        i = int(i)
+        if d:
+            bak = os.path.join(d, "_stock_bak")
+            if os.path.isdir(bak):
+                for f in os.listdir(bak):
+                    if f.startswith(f"{i:04d}."):
+                        try:
+                            os.remove(os.path.join(bak, f))
+                        except OSError:
+                            pass
+        return {"ok": True}
+
+    def stock_review_undo(self, job_id, i):
+        """«Оставить старый»: вернуть прежний кадр и его запись."""
+        import shutil
+        d = self._frame_dir(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        i = int(i)
+        bak = os.path.join(d, "_stock_bak")
+        meta = pipeline.read_json(os.path.join(bak, f"{i:04d}.json"), None)
+        png = os.path.join(bak, f"{i:04d}.png")
+        if meta is None or not os.path.exists(png):
+            return {"ok": False, "error": "Прежнего кадра нет."}
+        self._stock_clear(d)(i)
+        os.makedirs(os.path.join(d, "images"), exist_ok=True)
+        shutil.copy2(png, os.path.join(d, "images", f"{i:04d}.png"))
+        mp4 = os.path.join(bak, f"{i:04d}.mp4")
+        if meta.get("has_video") and os.path.exists(mp4):
+            os.makedirs(os.path.join(d, "videos"), exist_ok=True)
+            shutil.copy2(mp4, os.path.join(d, "videos", f"{i:04d}.mp4"))
+        rec = pipeline.stock.record(d)
+        if meta.get("rec"):
+            rec[str(i)] = meta["rec"]
+            pipeline.stock._save_rec(d, rec)
+        self._srec_dir = None
+        pipeline.stock._set_img_state(d, i, {"ok": True, "model": f"stock:{(meta.get('rec') or {}).get('src', '')}:{(meta.get('rec') or {}).get('kind', 'photo')}"})
+        old_v = (pipeline.stock.load_review(d).get("items") or {}).get(str(i)) or {}
+        def back(dd):
+            it = dd.setdefault("items", {}).setdefault(str(i), {})
+            it.update({"key": f"{(meta.get('rec') or {}).get('src')}:{(meta.get('rec') or {}).get('id')}", "v": old_v.get("old_v", ""), "why": old_v.get("old_why", "")})
+        pipeline.stock.update_review(d, back)
+        self.stock_review_keep(job_id, i)
+        return {"ok": True}
 
     def stock_check(self, source, key=None):
         """Проверить ключ стока (Pexels / Pixabay): введённый в окне или сохранённый."""
