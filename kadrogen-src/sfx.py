@@ -693,7 +693,42 @@ def find_cues(llm, text, duration_s=None, user_lib=None, limit=None, density=3):
     for i, o in enumerate(out):
         o["key"] = i in set(keys)
         o["on"] = o["key"]  # остальные найдены, но выключены: включаются по желанию
+    fix_ru_names(llm, out)
     return out
+
+
+def _has_ru(t):
+    return bool(re.search("[а-яёА-ЯЁ]", str(t or "")))
+
+
+def fix_ru_names(llm, cues):
+    """Название карточки по-русски: если нейросеть его не дала (пусто, «Звук» или не по-русски) — берём из каталога по звуку,
+    иначе одним запросом просим перевести описание. Не вышло — оставляем как есть (карточка не падает)."""
+    bad = [c for c in cues if not c.get("ru") or c["ru"] == "Звук" or not _has_ru(c["ru"])]
+    if not bad:
+        return
+    idx = index()
+    left = []
+    for c in bad:
+        e = idx.get(str(c.get("sound") or ""))
+        if e and e.get("ru") and _has_ru(e["ru"]):
+            c["ru"] = str(e["ru"])[:80]
+        else:
+            left.append(c)
+    if not left or llm is None:
+        return
+    try:
+        lst = "\n".join(f'{i + 1}. {str(c.get("prompt") or c.get("ru") or "")[:140]} | фраза: {str(c.get("trigger") or c.get("text") or "")[:100]}' for i, c in enumerate(left[:40]))
+        r = llm.chat_json("Дай короткое русское название звука для карточки (2–4 слова, без точки), по описанию звука и фразе из сценария. "
+                          'Ответ строго JSON: {"names": ["название 1", "название 2", ...]} — по одному на каждый пункт, в том же порядке.',
+                          lst, max_tokens=600)
+        names = (r.get("names") if isinstance(r, dict) else r) or []
+        for c, n in zip(left, names):
+            n = " ".join(str(n or "").split())[:80]
+            if n and _has_ru(n):
+                c["ru"] = n
+    except Exception:
+        pass
 
 
 # ---------- сведение ----------
