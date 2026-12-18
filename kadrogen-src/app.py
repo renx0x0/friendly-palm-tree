@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p212"
+VERSION = "1.7.1-p213"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -597,6 +597,7 @@ PREVIEW_LOCK = threading.Lock()
 PREP_LOCK = threading.Lock()
 REVIEW = {}  # проверка стоков: папка ролика → {running, cancel, total, done, error}
 REVIEW_LOCK = threading.Lock()
+REMIXA = {}  # быстрая пересборка звука: папка ролика → {running, step, total, msg, out, error}
 REG_LOCK = threading.Lock()
 PREP = {"id": 0, "run": False, "cancel": False, "items": [], "res": {"snd": {}, "mus": {}}, "t0": 0, "t1": 0}  # «Подготовить всё»
 COLOR_PV_LOCK = threading.Lock()  # предпросмотр «Цвета и света» не ждёт плитки пресетов
@@ -5019,6 +5020,95 @@ class Api:
         rec = pipeline.read_json(os.path.join(d, "job.json"), {}) if d else {}
         res = (rec or {}).get("result") or ""
         return os.path.dirname(res) if res and os.path.isdir(os.path.dirname(res)) else ""
+
+    # ---------- «Пересобрать только звук»: музыка, звуки и фон готового ролика меняются без генерации и без перекодирования картинки ----------
+    def job_audio_settings(self, job_id):
+        """Настройки музыки и звуков готового ролика (как при сборке) и озвучка: чтобы открыть окна «Музыка» и «Звуки» на этом ролике."""
+        d = self._job_path(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        spec = pipeline.read_json(os.path.join(d, pipeline.ASSEMBLE_SPEC), {}) or {}
+        rec = pipeline.read_json(os.path.join(d, "job.json"), {}) or {}
+        audio = spec.get("audio_path") or ""
+        res = rec.get("result") or ""
+        music = pipeline.read_json(os.path.join(d, "music.json"), None)
+        sounds = pipeline.read_json(os.path.join(d, "sounds.json"), None)
+        if music is None and isinstance(rec.get("args"), dict):
+            music = rec["args"].get("music")
+        if sounds is None and isinstance(rec.get("cfg"), dict):
+            sounds = rec["cfg"].get("sounds")
+        why = ""
+        if not spec.get("audio_path"):
+            why = "Для этого ролика нет данных о монтаже (он собран старой версией): быструю пересборку звука сделать нельзя, только полную."
+        elif not (res and os.path.isfile(res)):
+            why = "Готовое видео не найдено: возможно, его переместили или удалили."
+        return {"ok": True, "music": music if isinstance(music, dict) else None, "sounds": sounds if isinstance(sounds, dict) else None,
+                "audio": audio if audio and os.path.isfile(audio) else "", "result": res if res and os.path.isfile(res) else "", "can_fast": not why, "why": why}
+
+    def job_save_audio(self, job_id, music, sounds):
+        """Запомнить новые настройки музыки и звуков за роликом (для полной пересборки «из готового»): music.json, sounds.json, job.json."""
+        d = self._job_path(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        try:
+            if isinstance(music, dict):
+                pipeline.write_json(os.path.join(d, "music.json"), music if music.get("on") else {"on": False})
+            if isinstance(sounds, dict):
+                pipeline.write_json(os.path.join(d, "sounds.json"), pipeline.sfx.settings(sounds))
+            jp = os.path.join(d, "job.json")
+            rec = pipeline.read_json(jp, None)
+            if isinstance(rec, dict):
+                if isinstance(music, dict) and isinstance(rec.get("args"), dict):
+                    rec["args"]["music"] = music if music.get("on") else None
+                if isinstance(sounds, dict) and isinstance(rec.get("cfg"), dict):
+                    rec["cfg"]["sounds"] = pipeline.sfx.settings(sounds)
+                pipeline.write_json(jp, rec)
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:200]}
+
+    def job_remix_audio(self, job_id, music, sounds):
+        d = self._job_path(job_id)
+        if not d:
+            return {"ok": False, "error": "Папка ролика не найдена."}
+        if self._running_dir() or assembly_busy():
+            return {"ok": False, "error": "Сейчас делается или монтируется другой ролик. Дождитесь конца."}
+        info = self.job_audio_settings(job_id)
+        if not info.get("can_fast"):
+            return {"ok": False, "error": info.get("why") or "Нельзя."}
+        with REVIEW_LOCK:
+            old = REMIXA.get(d)
+            if old and old.get("running"):
+                return {"ok": True, "already": True}
+            st = {"running": True, "step": 0, "total": 3, "msg": "начинаю", "out": "", "error": ""}
+            REMIXA[d] = st
+        cfg = load_cfg()
+        src = info["result"]
+
+        def prog(stage, done, total, msg=""):
+            st["step"], st["total"] = done, max(1, total or 3)
+            if msg:
+                st["msg"] = msg
+
+        def run():
+            try:
+                _clear_stale_stop()
+                st["out"] = pipeline.remix_audio(d, src, music if isinstance(music, dict) else None, sounds if isinstance(sounds, dict) else None, cfg, prog)
+            except pipeline.Cancelled:
+                st["error"] = "Остановлено."
+            except Exception as e:
+                st["error"] = str(e)[:300]
+            finally:
+                st["running"] = False
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True}
+
+    def job_remix_status(self, job_id):
+        d = self._job_path(job_id)
+        st = REMIXA.get(d) if d else None
+        if not st:
+            return {"ok": True, "running": False, "idle": True}
+        return {"ok": True, "running": bool(st["running"]), "step": st["step"], "total": st["total"], "msg": st["msg"], "out": st["out"], "error": st["error"]}
 
     def remix_job(self, job_id, audio, opts=None):
         """«Новая озвучка»: тот же визуал готового ролика под другую озвучку. Картинки и клипы не генерируются заново,

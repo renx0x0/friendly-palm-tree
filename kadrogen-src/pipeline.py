@@ -6914,6 +6914,85 @@ def finish_video(spec, progress):
     return out_mp4
 
 
+def remix_audio(job_dir, src_mp4, music, sounds, cfg, progress=None):
+    """«Пересобрать только звук»: музыка, звуки и фон собираются заново по новым настройкам, готовая картинка не трогается (видео копируется как есть).
+    Звук считается теми же функциями, что при сборке: озвучка + музыка → звуки и фон поверх (на чёрной «болванке»), затем эта дорожка ставится под видео из готового ролика.
+    → путь к новому файлу «… · звук N.mp4» рядом со старым. Настройки запоминаются за роликом (music.json, sounds.json, assemble.json, job.json)."""
+    spec_path = os.path.join(job_dir, ASSEMBLE_SPEC)
+    spec = read_json(spec_path)
+    if not isinstance(spec, dict) or not spec.get("audio_path"):
+        raise RuntimeError("Для этого ролика нет данных о монтаже (он собран старой версией). Пересоберите его целиком кнопкой «Весь ролик заново из готового».")
+    if not src_mp4 or not os.path.isfile(src_mp4):
+        raise RuntimeError("Готовое видео не найдено: возможно, его переместили или удалили. Пересоберите ролик целиком.")
+    audio_path = spec["audio_path"]
+    if not os.path.isfile(audio_path):
+        raise RuntimeError("Файл озвучки ролика не найден в его папке.")
+    tr = read_json(os.path.join(job_dir, "transcript.json")) or {}
+    words = tr.get("words") or []
+    if not words:
+        raise RuntimeError("Нет распознанного текста ролика (transcript.json): пересоберите ролик целиком.")
+    say = progress or (lambda *a: None)
+    total = audio_duration(audio_path)
+    sounds = sounds if isinstance(sounds, dict) else (cfg or {}).get("sounds")
+    new_music = music_resolve(cfg, music)
+    say("render", 0, 3, "звук: музыка под озвучку")
+    new = dict(spec, music=new_music)
+    mixed = mix_music(new, audio_path, job_dir, None)
+    check_cancel()
+    say("render", 1, 3, "звук: звуки и фон")
+    snd_spec = sfx_resolve(sounds, cfg, words, total, spec.get("overlays"), spec.get("bars")) if sounds else []
+    voice_lu = None
+    if snd_spec:
+        try:
+            voice_lu = _lufs(audio_path, 600)
+            if voice_lu <= -69:
+                voice_lu = None
+        except Exception:
+            voice_lu = None
+    atm_ranges, atm_depth = None, 1.0
+    if new_music and new_music.get("segs") and snd_spec and new_music.get("atm", "low") != "keep":
+        atm_ranges = [(float(sg["a"]) * total, float(sg["b"]) * total) for sg in new_music["segs"]]
+        atm_depth = sfx.ATM_UNDER_MUSIC.get(new_music.get("atm", "low"), 0.08)
+    carrier = os.path.join(job_dir, "_remix_carrier.mp4")
+    try:
+        run_ffmpeg(["-f", "lavfi", "-i", f"color=c=black:s=160x90:r=5:d={total + 1:.2f}", "-i", mixed, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "45",
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", carrier])
+        apply_extras(carrier, None, None, None, snd_spec, voice_lu, atm_ranges, atm_depth)  # звуки и фон — тем же кодом, что при сборке
+        check_cancel()
+        say("render", 2, 3, "звук: склейка с готовым видео")
+        base = os.path.splitext(src_mp4)[0]
+        base = re.sub(r" · звук \d+$", "", base)
+        n = 2
+        while os.path.exists(f"{base} · звук {n}.mp4"):
+            n += 1
+        out = f"{base} · звук {n}.mp4"
+        run_ffmpeg(["-i", src_mp4, "-i", carrier, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", out + ".tmp.mp4"])
+        os.replace(out + ".tmp.mp4", out)
+    finally:
+        for f in (carrier, ):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+    try:  # после проверки настройки становятся «настройками ролика»: полная пересборка и «Новая озвучка» возьмут их
+        write_json(os.path.join(job_dir, "music.json"), music if (isinstance(music, dict) and music.get("on")) else {"on": False})
+        write_json(os.path.join(job_dir, "sounds.json"), sfx.settings(sounds) if sounds else {})
+        spec["music"], spec["sounds"] = new_music, snd_spec
+        write_json(spec_path, spec)
+        jp = os.path.join(job_dir, "job.json")
+        rec = read_json(jp)
+        if isinstance(rec, dict):
+            if isinstance(rec.get("args"), dict):
+                rec["args"]["music"] = music if (isinstance(music, dict) and music.get("on")) else None
+            if isinstance(rec.get("cfg"), dict):
+                rec["cfg"]["sounds"] = sfx.settings(sounds) if sounds else {}
+            write_json(jp, rec)
+    except Exception as e:
+        log(f"звук: настройки ролика не обновились ({str(e)[:100]})")
+    say("render", 3, 3, "звук пересобран")
+    return out
+
+
 def assemble_from_spec(spec_path):
     """Фоновый монтаж в отдельном процессе (KadroGen.exe --assemble <assemble.json>): пишет ход в assemble_status.json
     и итог в job.json — окно может быть уже закрыто, ролик всё равно доделается."""

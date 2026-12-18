@@ -494,6 +494,12 @@
   .frsel { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 12px; border:1px solid var(--acc2); background:var(--bg2); font-size:13px; }
   .frsel .lk { color:var(--acc2); cursor:pointer; font-size:12px; } .frsel button { padding:7px 12px; font-size:11px; letter-spacing:.12em; }
   .gfr.empty { cursor:default; display:grid; place-items:center; color:var(--ink2); font-size:11px; letter-spacing:.2em; }
+  #ra_dlg { position:fixed; inset:0; z-index:67; display:none; place-items:center; background:rgba(0,0,0,.62); } #ra_dlg.show { display:grid; }
+  #ra_dlg .box { background:var(--bg); border:1.5px solid var(--line); border-radius:16px; padding:22px 26px; width:min(560px, calc(100% - 40px)); display:flex; flex-direction:column; gap:14px; }
+  #ra_dlg h3 { margin:0; font:600 16px/1.3 "Exo 2", sans-serif; } #ra_dlg .note { color:var(--ink2); font-size:13px; line-height:1.5; }
+  #ra_dlg .prog { padding:14px 16px; border:1px solid rgba(59,130,246,.4); background:rgba(59,130,246,.08); border-radius:12px; display:flex; flex-direction:column; gap:10px; } #ra_dlg .prog .bar { height:8px; border-radius:4px; background:var(--bg3); overflow:hidden; } #ra_dlg .prog .bar i { display:block; height:100%; background:var(--acc2); border-radius:4px; transition:width .4s; }
+  #ra_dlg .okb { padding:14px 16px; border:1px solid rgba(76,195,138,.5); background:rgba(76,195,138,.1); border-radius:12px; color:var(--ok); } #ra_dlg .errb { padding:14px 16px; border:1px solid rgba(255,128,133,.5); background:rgba(255,128,133,.08); border-radius:12px; color:var(--err); font-size:13px; line-height:1.5; }
+  #ra_dlg .bt { display:flex; gap:10px; justify-content:flex-end; } #jd_re .jdadv a { cursor:pointer; color:var(--acc2); white-space:nowrap; } #jd_re .jdadv.chg { border-color:var(--acc2); }
   #sr_dlg { position:fixed; inset:0; z-index:66; display:none; place-items:center; background:rgba(0,0,0,.62); } #sr_dlg.show { display:grid; }
   #sr_dlg .box { background:var(--side); border:1.5px solid var(--line); border-radius:18px; width:min(1220px, calc(100% - 32px)); height:min(900px, 92vh); display:flex; flex-direction:column; overflow:hidden; padding:0; }
   #sr_dlg { --srok:var(--ok); --srdoubt:var(--warn); --srbad:var(--err); --srrep:#8e7cf0; --srnew:var(--ink2); }
@@ -1669,6 +1675,12 @@
   </div>
   <div id="jd_re" style="display:none">
     <div class="jdok" id="jd_ok"></div>
+    <div class="jdq" id="jd_qa"></div>
+    <div class="jdadv" id="jd_ar_m"><div class="tx"><b id="jd_am_t"></b><small id="jd_am_s"></small></div><a id="jd_am_a"></a></div>
+    <div class="jdadv" id="jd_ar_s"><div class="tx"><b id="jd_as_t"></b><small id="jd_as_s"></small></div><a id="jd_as_a"></a></div>
+    <div id="jd_how" style="display:none"><div class="jdq" id="jd_qh"></div>
+      <label class="jdopt" id="jd_h_fast"><input type="radio" name="jd_how" id="jd_hf"><span><b id="jd_hf_t"></b><small id="jd_hf_s"></small></span></label>
+      <label class="jdopt" id="jd_h_full"><input type="radio" name="jd_how" id="jd_hl"><span><b id="jd_hl_t"></b><small id="jd_hl_s"></small></span></label></div>
     <div class="jdq" id="jd_q2"></div>
     <label class="jdopt" id="jd_o_img"><input type="checkbox" id="jd_rimg"><span><b id="jd_t_rimg"></b><small id="jd_s_rimg"></small></span></label>
     <label class="jdopt" id="jd_o_vid"><input type="checkbox" id="jd_rvid"><span><b id="jd_t_rvid"></b><small id="jd_s_rvid"></small></span></label>
@@ -1676,6 +1688,7 @@
     <div class="jdg" id="jd_advb" style="display:none"><label id="jd_l_img"></label><select id="jd_img"></select><label id="jd_l_vid"></label><select id="jd_vid"></select><label id="jd_l_mode"></label><select id="jd_mode"></select></div>
     <div class="jdfoot"><div class="sum" id="jd_sum"></div><div class="bt"><button class="ghost" id="jd_cancel"></button><button class="primary" id="jd_go"></button></div></div>
   </div></div></div>
+<div id="ra_dlg"><div class="box" id="ra_box"></div></div>
 <div id="rec_dlg"><div class="box"><h3 id="rec_t"></h3><div id="rec_all"></div><div class="row"><button class="ghost" id="rec_close" onclick="$('rec_dlg').classList.remove('show')"></button></div></div></div>
 <div id="vo_dlg"><div class="box"><h3 id="vo_t"></h3><p id="vo_p"></p><div class="row">
   <button class="ghost" id="vo_cancel"></button><button class="ghost" id="vo_tts"></button><button class="primary" id="vo_file"></button>
@@ -3371,6 +3384,8 @@ function jobMenu(id) {
   $('jd_t_files').textContent = pt('Файлы ролика', 'Video files'); $('jd_d_files').textContent = pt('Сценарий и субтитры (.srt), папка с готовым видео.', 'Script and subtitles, the output folder.');
   $('jd_t_short').textContent = pt('Укоротить путь к видео', 'Shorten the video path'); $('jd_d_short').textContent = pt('Название файла и папки слишком длинное для Windows — переименуем покороче, чтобы видео открывалось.', 'The path is too long for Windows.');
   $('jd_d_del').innerHTML = pt(`<b>Удаление</b><br>«Удалить проект» убирает картинки и клипы, готовое видео остаётся.${r.has_video ? ' «Вместе с видео» удаляет всё.' : ''}`, 'Delete: the project, optionally with the video.');
+  clearInterval(JA.timer); jaLeave(); JA = {id, info: null, music: null, sounds: null, dm: false, ds: false, bak: null, timer: null}; $('jd_hf').checked = false; $('jd_hl').checked = false; jaPaint();
+  pywebview.api.job_audio_settings(id).then(i => { if (JA.id === id) { JA.info = i; jaPaint(); } });
   $('jd_ok').textContent = done ? pt(`Всё готово: ${r.images} картинок. Если ничего не отмечать, программа просто заново соберёт ролик из готового, кредиты не тратятся.`, `All ${r.images} images are ready. Without ticks the video is just rebuilt, no credits.`)
     : pt(`Готово ${r.images} из ${r.scenes || '?'} картинок. Если ничего не отмечать, программа доделает недостающее.`, `${r.images} of ${r.scenes || '?'} images are ready. Without ticks the rest is made.`);
   $('jd_t_rimg').textContent = pt('Нарисовать картинки заново', 'Redraw the images');
@@ -3381,10 +3396,10 @@ function jobMenu(id) {
   $('jd_rimg').checked = false; $('jd_rvid').checked = false;
   $('jd_adv_t').textContent = pt('Дополнительно', 'Advanced'); $('jd_adv_s').textContent = pt('Модель картинок, модель видео, режим: как в прошлый раз', 'Image model, video model, mode: as last time'); $('jd_adv_a').textContent = pt('изменить ›', 'change ›');
   $('jd_advb').style.display = 'none'; $('jd_adv_a').onclick = () => { const b = $('jd_advb'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
-  const sum = () => { const a = []; if ($('jd_rimg').checked) a.push(pt(`картинки заново · ≈ ${r.images} кредитов`, 'images again')); if ($('jd_rvid').checked) a.push(pt('оживление заново', 'animation again')); $('jd_sum').innerHTML = pt('Будет сделано: ', 'Will do: ') + '<b>' + esc(a.length ? a.join(' · ') : (done ? pt('пересборка из готового, без кредитов', 'rebuild only') : pt('доделать недостающее', 'finish the rest'))) + '</b>'; };
-  $('jd_rimg').onchange = sum; $('jd_rvid').onchange = sum; sum();
-  const showMenu = () => { $('jd_menu').style.display = ''; $('jd_re').style.display = 'none'; }, showRe = () => { $('jd_menu').style.display = 'none'; $('jd_re').style.display = ''; };
-  showMenu(); $('jd_restart').onclick = showRe; $('jd_x').onclick = () => $('job_dlg').classList.remove('show');
+  const sum = () => { const a = []; if ($('jd_rimg').checked) a.push(pt(`картинки заново · ≈ ${r.images} кредитов`, 'images again')); if ($('jd_rvid').checked) a.push(pt('оживление заново', 'animation again')); if (!a.length && (JA.dm || JA.ds) && $('jd_hf').checked) { $('jd_sum').innerHTML = pt('Будет сделано: ', 'Will do: ') + '<b>' + esc(pt('пересобрать только звук, без кредитов', 'rebuild the sound only')) + '</b>'; return; } $('jd_sum').innerHTML = pt('Будет сделано: ', 'Will do: ') + '<b>' + esc(a.length ? a.join(' · ') : (done ? pt('пересборка из готового, без кредитов', 'rebuild only') : pt('доделать недостающее', 'finish the rest'))) + '</b>'; };
+  JA.sum = sum; $('jd_rimg').onchange = () => { sum(); jaHow(); }; $('jd_rvid').onchange = () => { sum(); jaHow(); }; $('jd_hf').onchange = () => { sum(); jaGoLbl(); }; $('jd_hl').onchange = () => { sum(); jaGoLbl(); }; sum();
+  const showMenu = () => { jaLeave(); $('jd_menu').style.display = ''; $('jd_re').style.display = 'none'; }, showRe = () => { $('jd_menu').style.display = 'none'; $('jd_re').style.display = ''; };
+  showMenu(); $('jd_restart').onclick = showRe; $('jd_x').onclick = () => { jaLeave(); $('job_dlg').classList.remove('show'); };
   $('jd_del').textContent = pt('Удалить проект', 'Delete project'); $('jd_delv').textContent = pt('Удалить проект и видео', 'Delete project and video');
   $('jd_del').title = pt('Картинки, промпты, озвучка, клипы этого ролика. Готовое видео останется.', 'Images, prompts, voice-over, clips. The finished video stays.');
   $('jd_delv').title = pt('То же самое плюс готовый файл видео.', 'Same plus the finished video file.');
@@ -3396,7 +3411,13 @@ function jobMenu(id) {
   $('jd_shortrow').style.display = r.long_path ? '' : 'none'; $('jd_short').textContent = pt('Укоротить', 'Shorten');
   $('jd_short').onclick = async () => { const x = await pywebview.api.shorten_result(id); if (x && x.ok) { toast(pt('Готово: ', 'Done: ') + esc(x.result), 8000); refreshRecent(); $('job_dlg').classList.remove('show'); } else toast(esc((x && x.error) || ''), 8000); };
   $('jd_files').onclick = async () => { const x = await pywebview.api.open_job_files(id); if (!x.ok) toast(esc(x.error || ''), 6000); };
-  $('jd_go').onclick = () => {
+  const jaHow = () => { const heavy = $('jd_rimg').checked || $('jd_rvid').checked; if (heavy && $('jd_hf').checked) { $('jd_hl').checked = true; $('jd_hf').checked = false; } jaGoLbl(); };
+  const jaGoLbl = () => { $('jd_go').textContent = ((JA.dm || JA.ds) && $('jd_hf').checked && !$('jd_hf').disabled) ? pt('Пересобрать звук', 'Rebuild sound') : (done ? pt('Перезапустить', 'Restart') : pt('Продолжить', 'Continue')); };
+  JA.lbl = jaGoLbl;
+  $('jd_go').onclick = async () => {
+    if ((JA.dm || JA.ds) && $('jd_hf').checked && !$('jd_hf').disabled && !$('jd_rimg').checked && !$('jd_rvid').checked) { jaLeave(); jaRun(); return; }
+    if ((JA.dm || JA.ds) && !(await jaSaveOnly())) return;
+    jaLeave();
     const o = {fg_image_model: $('jd_img').value, fg_video_model: $('jd_vid').value, mode: $('jd_mode').value, reset_images: $('jd_rimg').checked, reset_videos: $('jd_rvid').checked};
     if (o.reset_images && !confirm(pt(`Удалить ${r.images} картинок этого ролика и нарисовать заново? Это снова потратит кредиты.`, `Delete ${r.images} images and redraw? This spends credits again.`))) return;
     $('job_dlg').classList.remove('show'); continueJob(id, o);
@@ -4413,6 +4434,90 @@ document.addEventListener('keydown', e => {
   else if (SR.view != null && e.key === 'ArrowRight') srNav(1);
 });
 function srLabels() { const b = $('sr_open'); if (b) b.textContent = pt('Проверить стоки', 'Check stock'); }
+// ===== «Что изменить без генерации»: музыка, звуки и фон готового ролика; быстрая пересборка только звука =====
+let JA = {id: null, info: null, music: null, sounds: null, dm: false, ds: false, bak: null, timer: null};
+const jaSnDefault = () => ({on: true, cues: [], gfx: {on: false, ovl: true, bars: true, vol: 45}, atm: {on: false, vol: 50, segs: []}});
+function jaMusicText() {
+  const m = JA.music || (JA.info && JA.info.music); if (!m || !m.on || !(m.segs || []).length) return pt('музыки нет', 'no music');
+  return pt(`тише голоса на ${Math.abs(m.rel == null ? -11 : m.rel)} дБ · блоков ${m.segs.length}`, `${m.segs.length} blocks`);
+}
+function jaSoundText() {
+  const x = JA.sounds || (JA.info && JA.info.sounds); if (!x || x.on === false) return pt('звуков нет', 'no sounds');
+  const c = (x.cues || []).filter(q => q.on !== false && q.sound).length, a = x.atm && x.atm.on ? ((x.atm.segs || []).length) : 0;
+  return pt(`звуков ${c} · фон: ${a ? a + ' участков' : 'нет'}`, `${c} sounds · background ${a || 'off'}`);
+}
+const esc0 = t => String(t || '');
+function jaPaint() {
+  if (!$('jd_ar_m')) return;
+  const i = JA.info, ok = !!(i && i.ok && i.audio);
+  $('jd_qa').textContent = pt('Что изменить без генерации', 'Change without generating');
+  $('jd_am_t').textContent = pt('Музыка', 'Music'); $('jd_am_s').textContent = ok ? jaMusicText() : (i ? pt('нет данных ролика', 'no data') : pt('загружаю…', 'loading…'));
+  $('jd_as_t').textContent = pt('Звуки и фон', 'Sounds and background'); $('jd_as_s').textContent = ok ? jaSoundText() : (i ? pt('нет данных ролика', 'no data') : pt('загружаю…', 'loading…'));
+  $('jd_am_a').textContent = ok ? pt('изменить ›', 'change ›') : ''; $('jd_as_a').textContent = ok ? pt('изменить ›', 'change ›') : '';
+  $('jd_ar_m').classList.toggle('chg', JA.dm); $('jd_ar_s').classList.toggle('chg', JA.ds);
+  $('jd_am_a').onclick = ok ? jaMusic : null; $('jd_as_a').onclick = ok ? jaSounds : null;
+  const changed = JA.dm || JA.ds, fast = !!(i && i.can_fast);
+  $('jd_how').style.display = changed ? '' : 'none';
+  $('jd_qh').textContent = pt('Как пересобрать', 'How to rebuild');
+  $('jd_hf_t').textContent = pt('Только звук — быстро', 'Sound only — fast');
+  $('jd_hf_s').textContent = fast ? pt('Картинку не трогаем: новая музыка, звуки и фон кладутся на готовое видео. Новый файл рядом со старым.', 'Picture untouched; new sound is laid over the finished video.') : esc0(i && i.why);
+  $('jd_hl_t').textContent = pt('Весь ролик заново из готового', 'Whole video again from ready parts');
+  $('jd_hl_s').textContent = pt('Видео собирается заново, но без генерации и кредитов. Нужно, если менялось ещё что-то кроме звука.', 'Rebuilds the video without generating.');
+  $('jd_hf').disabled = !fast;
+  if (changed && !$('jd_hf').checked && !$('jd_hl').checked) { $('jd_hf').checked = fast; $('jd_hl').checked = !fast; }
+  if (JA.sum) JA.sum();
+  if (JA.lbl) JA.lbl();
+}
+async function jaEnter() {
+  if (!JA.bak) JA.bak = {SND: snClean(SND), MXV: mxCopy(MXV), audioPath, MXTOT, MXTOTKEY};
+  SND = snNorm(snClean(JA.sounds || (JA.info && JA.info.sounds) || jaSnDefault())); MXV = mxCopy(JA.music || (JA.info && JA.info.music) || mxNew());
+  audioPath = JA.info.audio; MXTOT = null;
+}
+function jaLeave() {
+  if (!JA.bak) return;
+  SND = JA.bak.SND; MXV = JA.bak.MXV; audioPath = JA.bak.audioPath; MXTOT = JA.bak.MXTOT; MXTOTKEY = JA.bak.MXTOTKEY; JA.bak = null;
+}
+let SNTGT = null;
+async function jaMusic() {
+  if (!JA.info || !JA.info.audio) return;
+  await jaEnter();
+  await openMusic({v: MXV, onSave: m => { JA.music = m; JA.dm = true; MXV = mxCopy(m); jaPaint(); }});
+}
+async function jaSounds() {
+  if (!JA.info || !JA.info.audio) return;
+  await jaEnter();
+  SNTGT = {onSave: v => { JA.sounds = v; JA.ds = true; SND = snNorm(snClean(v)); jaPaint(); }};
+  await openSounds();
+}
+async function jaSaveOnly() {
+  if (!(JA.dm || JA.ds)) return true;
+  const r = await pywebview.api.job_save_audio(JA.id, JA.music, JA.sounds);
+  if (!r || !r.ok) { toast(esc((r && r.error) || ''), 7000); return false; }
+  return true;
+}
+async function jaRun() {
+  const id = JA.id;
+  $('job_dlg').classList.remove('show');
+  const box = $('ra_box'); $('ra_dlg').classList.add('show');
+  const head = `<h3>${pt('Пересобрать звук', 'Rebuild the sound')}</h3>`, closeB = `<div class="bt"><button class="ghost" onclick="$('ra_dlg').classList.remove('show')">${pt('Закрыть', 'Close')}</button></div>`;
+  box.innerHTML = head + `<div class="note">${pt('Готовлю…', 'Starting…')}</div>`;
+  let r; try { r = await pywebview.api.job_remix_audio(id, JA.music || (JA.info && JA.info.music), JA.sounds || (JA.info && JA.info.sounds)); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || !r.ok) { box.innerHTML = head + `<div class="errb">${esc((r && r.error) || '')}</div>` + closeB; return; }
+  clearInterval(JA.timer);
+  JA.timer = setInterval(async () => {
+    let st; try { st = await pywebview.api.job_remix_status(id); } catch (e) { return; }
+    if (!st || !st.ok) return;
+    const pct = st.total ? Math.round(st.step / st.total * 100) : 0;
+    if (st.running) { box.innerHTML = head + `<div class="prog"><div style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;border-radius:50%;border:2px solid rgba(59,130,246,.3);border-top-color:var(--acc2);display:block;animation:srspin 1s linear infinite"></span><b style="font-size:14px">${esc(st.msg || '')}</b></div><div class="bar"><i style="width:${Math.max(6, pct)}%"></i></div></div><div class="note">${pt('Картинка не пересобирается: видео копируется как есть.', 'The picture is not re-encoded.')}</div>`; return; }
+    clearInterval(JA.timer);
+    if (st.error) { box.innerHTML = head + `<div class="errb">${esc(st.error)}</div>` + closeB; return; }
+    const nm = String(st.out || '').split(/[\\/]/).pop();
+    box.innerHTML = `<h3>${pt('Звук пересобран', 'Sound rebuilt')}</h3><div class="okb"><b>${esc(nm)}</b><div class="note" style="margin-top:4px">${pt('Новый файл рядом со старым. Старый остался: можно сравнить.', 'A new file next to the old one.')}</div></div><div class="bt"><button class="ghost" id="ra_dir">${pt('Папка', 'Folder')}</button><button class="primary" id="ra_open">${pt('Открыть', 'Open')}</button><button class="ghost" onclick="$('ra_dlg').classList.remove('show')">${pt('Закрыть', 'Close')}</button></div>`;
+    $('ra_open').onclick = () => pywebview.api.open_path(st.out); $('ra_dir').onclick = () => pywebview.api.open_path(String(st.out || '').replace(/[\\/][^\\/]*$/, ''));
+    JA.dm = JA.ds = false; JA.music = JA.sounds = null;
+    try { refreshRecent(); } catch (e) {}
+  }, 1000);
+}
 // ===== окно «Кадры»: выбор нескольких кадров — перерисовать / другие стоки / сгенерировать вместо стоков =====
 function frPickUI() {
   $('fr_pick').textContent = FR.pick ? pt('Готово', 'Done') : pt('Выбрать несколько', 'Select');
@@ -5061,7 +5166,8 @@ function clRenderBars() {
   if ($('cl_find')) $('cl_find').onclick = clFind;
   if ($('cl_add')) { const add = () => { const v = $('cl_new').value.trim(); if (!v) return; CLW.bars.moments.push({text: v, on: true, pos: clPosOf(v), why: ''}); CLMSG = ''; clRenderBars(); }; $('cl_add').onclick = add; $('cl_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
 }
-function findFresh(has, what) {  // список уже есть: повторный поиск заменит его и может дать другой набор — спросим; нет — берётся прежний результат по этому сценарию
+function findFresh(has, what) {
+  if (typeof JA !== 'undefined' && JA.bak) { toast(pt('Для готового ролика поиск по сценарию отключён: он взял бы текст нового ролика. Меняйте громкость, включайте и выключайте блоки и звуки, меняйте треки.', 'Search by script is off for a finished video.'), 7000); return null; }  // список уже есть: повторный поиск заменит его и может дать другой набор — спросим; нет — берётся прежний результат по этому сценарию
   if (!has) return false;
   return confirm(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`)) ? true : null;
 }
@@ -5550,8 +5656,9 @@ async function openSounds() {
 let SNBASE = '';
 function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
 function snCloseAsk() { if (snDirty() && !confirm(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'))) return; snClose(); }
-function snClose() { try { atdClose(); } catch (e) {} audStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
+function snClose() { SNTGT = null; try { atdClose(); } catch (e) {} audStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
 async function snSaveClick() {
+  if (SNTGT) { const v = snNorm(SNW); v.on = true; const t = SNTGT; SNTGT = null; snClose(); t.onSave(v); toast(pt('Звуки ролика изменены: ', 'Changed: ') + esc(snSummary(v)), 3500); return; }
   SND = snNorm(SNW); SND.on = true; snClose(); await snSave(); toast(pt('Звуки сохранены: ', 'Saved: ') + esc(snSummary(SND)), 4000);
 }
 async function snFind() {
