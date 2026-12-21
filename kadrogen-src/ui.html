@@ -6201,7 +6201,7 @@ function mxSnap() { try { MXUNDO.push(JSON.stringify(MXW)); if (MXUNDO.length > 
 function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -11; MXW.duck = true; MXW.duck_db = 5; MXW.atm = 'low'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = 0; s.lock = false; }); mxRender(); toast(pt('Музыка: тише голоса на 11 дБ, под речью прижимается на 5 — в речи выходит примерно на 27 дБ тише голоса: слышно тихо, как фон. Поправки блоков 0. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); }; } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
 function mxUndo() { if (!MXUNDO.length) return; MXW = JSON.parse(MXUNDO.pop()); mxRender(); mxUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
 function mxResetAll() { if (!MXBASE || JSON.stringify(MXW) === MXBASE) { toast(pt('Всё и так как при открытии.', 'Nothing changed.'), 2500); return; } mxSnap(); MXW = JSON.parse(MXBASE); mxRender(); toast(pt('Возвращено как при открытии. Можно отменить.', 'Reset.'), 4000); }
-let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fit', MXMODE = 'mine_voicer', MXFINDING = false, MXMSG = '', MXMOODS_OPEN = false;
+let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fit', MXMODE = 'voicer', MXFINDING = false, MXMSG = '', MXMOODS_OPEN = false;
 const mxIsV = id => String(id || '').startsWith('voicer:');
 const mxTrk = id => MXLIB.find(t => t.id === id);
 const mxMoodOf = id => mxIsV(id) ? String(id).split(':')[1].split('~')[0] : ((mxTrk(id) || {}).mood || '');
@@ -6412,7 +6412,7 @@ async function mxFind() {
   if (text.trim().split(/\s+/).length < 60) { MXMSG = pt('Для подбора нужен сценарий хотя бы на несколько абзацев. Блоки можно добавить и вручную.', 'A script of a few paragraphs is needed.'); mxHero(); return; }
   const fr = findFresh(MXW.segs.length, pt('Блоки музыки', 'Music blocks')); if (fr === null) return; mxSnap();
   MXFINDING = true; MXMSG = ''; mxHero();
-  let r = null; try { r = await pywebview.api.music_auto_find(text, clDur(), MXMODE, fr, MXSCOPE); } catch (e) { r = {ok: false, error: String(e)}; }
+  let r = null; try { r = await pywebview.api.music_auto_find(text, clDur(), (MXMODE === 'voicer' && !MXKEY) ? 'mine' : MXMODE, fr, MXSCOPE); } catch (e) { r = {ok: false, error: String(e)}; }
   MXFINDING = false;
   if (r && r.ok) {
     MXKEY = !!r.voicer;
