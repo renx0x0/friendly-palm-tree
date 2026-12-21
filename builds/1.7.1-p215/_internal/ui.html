@@ -500,6 +500,11 @@
   #ra_dlg .prog { padding:14px 16px; border:1px solid rgba(59,130,246,.4); background:rgba(59,130,246,.08); border-radius:12px; display:flex; flex-direction:column; gap:10px; } #ra_dlg .prog .bar { height:8px; border-radius:4px; background:var(--bg3); overflow:hidden; } #ra_dlg .prog .bar i { display:block; height:100%; background:var(--acc2); border-radius:4px; transition:width .4s; }
   #ra_dlg .okb { padding:14px 16px; border:1px solid rgba(76,195,138,.5); background:rgba(76,195,138,.1); border-radius:12px; color:var(--ok); } #ra_dlg .errb { padding:14px 16px; border:1px solid rgba(255,128,133,.5); background:rgba(255,128,133,.08); border-radius:12px; color:var(--err); font-size:13px; line-height:1.5; }
   #ra_dlg .bt { display:flex; gap:10px; justify-content:flex-end; } #jd_re .jdadv a { cursor:pointer; color:var(--acc2); white-space:nowrap; } #jd_re .jdadv.chg { border-color:var(--acc2); }
+  #aq_dlg { position:fixed; inset:0; z-index:68; display:none; place-items:center; background:rgba(0,0,0,.55); } #aq_dlg.show { display:grid; }
+  #aq_dlg .box { background:var(--bg); border:1.5px solid var(--line); border-radius:16px; padding:22px 26px; width:min(560px, calc(100% - 40px)); display:flex; flex-direction:column; gap:14px; } #aq_dlg h3 { margin:0; font:600 16px/1.3 "Exo 2", sans-serif; } #aq_dlg .note { color:var(--ink2); font-size:13px; line-height:1.5; }
+  #aq_dlg .aqs { display:flex; flex-direction:column; gap:8px; } .aqr { display:flex; gap:12px; align-items:flex-start; padding:11px 14px; border:1px solid var(--line); border-radius:12px; background:var(--bg2); font-size:13.5px; } .aqr.run { border-color:var(--acc2); } .aqr small { display:block; color:var(--ink2); font-size:12px; margin-top:2px; } .aqr > span:first-child { width:18px; text-align:center; flex:none; margin-top:1px; }
+  .aqsp { width:15px; height:15px; border-radius:50%; border:2px solid rgba(59,130,246,.3); border-top-color:var(--acc2); display:block; animation:srspin 1s linear infinite; margin:0 auto; } #aq_dlg .aqb { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  body.aqhide #sn_dlg, body.aqhide #music_dlg, body.aqhide #sn_lib, body.aqhide #sn_make, body.aqhide #mx_lib_dlg { display:none !important; }
   #sr_dlg { position:fixed; inset:0; z-index:66; display:none; place-items:center; background:rgba(0,0,0,.62); } #sr_dlg.show { display:grid; }
   #sr_dlg .box { background:var(--side); border:1.5px solid var(--line); border-radius:18px; width:min(1220px, calc(100% - 32px)); height:min(900px, 92vh); display:flex; flex-direction:column; overflow:hidden; padding:0; }
   #sr_dlg { --srok:var(--ok); --srdoubt:var(--warn); --srbad:var(--err); --srrep:#8e7cf0; --srnew:var(--ink2); }
@@ -1689,6 +1694,7 @@
     <div class="jdfoot"><div class="sum" id="jd_sum"></div><div class="bt"><button class="ghost" id="jd_cancel"></button><button class="primary" id="jd_go"></button></div></div>
   </div></div></div>
 <div id="ra_dlg"><div class="box" id="ra_box"></div></div>
+<div id="aq_dlg"><div class="box" id="aq_box"></div></div>
 <div id="rec_dlg"><div class="box"><h3 id="rec_t"></h3><div id="rec_all"></div><div class="row"><button class="ghost" id="rec_close" onclick="$('rec_dlg').classList.remove('show')"></button></div></div></div>
 <div id="vo_dlg"><div class="box"><h3 id="vo_t"></h3><p id="vo_p"></p><div class="row">
   <button class="ghost" id="vo_cancel"></button><button class="ghost" id="vo_tts"></button><button class="primary" id="vo_file"></button>
@@ -2031,6 +2037,7 @@
       <div class="optx" id="fx_row"><svg viewBox="0 0 64 64"><circle cx="18" cy="20" r="3"/><circle cx="44" cy="14" r="2"/><circle cx="50" cy="40" r="3"/><circle cx="24" cy="46" r="2"/><path d="M32 22v20M22 32h20"/></svg><span class="t"><span id="fx_lbl"></span><small class="dsc fxsum" id="fx_sum"></small></span><button type="button" class="ghost subcfg" id="fx_btn" onclick="openFx()"></button><span class="dot" id="fx_dot" onclick="fxMaster(event)" title="" role="switch"></span></div>
       <div class="optx" id="hero_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="10"/><path d="M12 54c2-14 10-20 20-20s18 6 20 20"/></svg><span class="t"><span id="hero_lbl"></span><small class="dsc fxsum" id="hero_sum"></small></span><button type="button" class="ghost subcfg" id="hero_btn" onclick="openHeroes()"></button><span class="dot" id="hero_dot" onclick="heroMaster(event)" role="switch"></span></div>
       <div class="optx" id="mx_row"><svg viewBox="0 0 64 64"><path d="M24 46V16l26-6v30"/><circle cx="17" cy="46" r="7"/><circle cx="43" cy="40" r="7"/></svg><span class="t"><span id="mx_lbl"></span><small class="dsc fxsum" id="mx_sum"></small></span><button type="button" class="ghost subcfg" id="mx_btn" onclick="openMusic()"></button><span class="dot" id="mx_dot" onclick="mxMaster(event)" role="switch"></span></div>
+      <div class="optx" id="aq_row"><svg viewBox="0 0 64 64"><path d="M10 28v8h8l12 10V18L18 28z"/><path d="M38 24c4 4 4 12 0 16"/><path d="M44 12v28"/><circle cx="38" cy="42" r="5"/></svg><span class="t"><span id="aq_lbl"></span><small class="dsc fxsum" id="aq_sum"></small></span><button type="button" class="ghost subcfg" id="aq_btn" onclick="allSound()"></button></div>
       <div class="optx" id="vq_row"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="36" rx="3"/><path d="M18 40V24l8 10 8-10v16M42 24v16"/></svg><span class="t"><span id="vq_lbl"></span><small class="dsc" id="vq_hint"></small></span><select id="vquality"><option value="standard"></option><option value="high"></option><option value="max"></option></select></div>
       <div class="grp sec" data-i18n="g_extra"></div>
       <label class="opt sec" id="hd" data-tipkey="tip_hd"><input type="checkbox" id="use_hd"><svg viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="36" rx="3"/><path d="M16 24v16M16 32h10M26 24v16M36 24v16h7a8 8 0 0 0 0-16z"/></svg><span class="t" data-i18n="o_hd"></span><span class="dot"></span></label>
@@ -4518,6 +4525,61 @@ async function jaRun() {
     try { refreshRecent(); } catch (e) {}
   }, 1000);
 }
+// ===== «Весь звук ролика»: звуки по сюжету, фоны и музыка по сценарию + «Подготовить всё» одной кнопкой =====
+let AQ = null;
+const aqSleep = ms => new Promise(r => setTimeout(r, ms));
+function aqLabels() {
+  const l = $('aq_lbl'); if (!l) return;
+  l.textContent = pt('Весь звук ролика', 'All sound'); $('aq_sum').textContent = pt('звуки, фоны и музыка по сценарию одной кнопкой', 'sounds, backgrounds and music by script in one go');
+  $('aq_btn').textContent = pt('Подобрать всё', 'Find all');
+}
+function aqPaint() {
+  const box = $('aq_box'); if (!box || !AQ) return;
+  const ic = s => s === 'ok' ? '<span style="color:var(--ok)">&#10003;</span>' : s === 'run' ? '<span class="aqsp"></span>' : s === 'bad' ? '<span style="color:var(--err)">!</span>' : s === 'skip' ? '<span style="color:var(--ink2)">&ndash;</span>' : '<span style="color:var(--ink2)">&#9675;</span>';
+  const rows = AQ.steps.map(x => `<div class="aqr ${x.s}">${ic(x.s)}<div><b>${esc(x.t)}</b>${x.m ? `<small>${esc(x.m)}</small>` : ''}</div></div>`).join('');
+  const done = !AQ.run;
+  box.innerHTML = `<h3>${pt('Подбираю весь звук', 'Finding all sound')}</h3><div class="note">${done ? (AQ.cancel ? pt('Остановлено.', 'Stopped.') : pt('Готово. Звуки, фоны и музыка сохранены.', 'Done. Saved.')) : pt('Работает в фоне, окно можно оставить открытым. Дальше можно слушать «▶ в сцене» в окнах «Звуки» и «Музыка».', 'Working…')}</div><div class="aqs">${rows}</div>`
+    + `<div class="aqb">${done ? `<button class="ghost" onclick="aqClose();openSounds()">${pt('Открыть «Звуки»', 'Open Sounds')}</button><button class="ghost" onclick="aqClose();openMusic()">${pt('Открыть «Музыка»', 'Open Music')}</button><button class="primary" onclick="aqClose()">${pt('Закрыть', 'Close')}</button>` : `<button class="ghost" onclick="aqStop()">${pt('Остановить', 'Stop')}</button>`}</div>`;
+}
+function aqClose() { $('aq_dlg').classList.remove('show'); }
+function aqStop() { if (AQ) { AQ.cancel = true; try { pywebview.api.prep_cancel(); } catch (e) {} aqPaint(); } }
+async function allSound() {
+  if (AQ && AQ.run) { $('aq_dlg').classList.add('show'); return; }
+  if (!audioPath) { toast(pt('Нужна озвучка (mp3): выберите её на шаге «Озвучка и файлы».', 'Needs the voice-over (mp3).'), 5000); return; }
+  const text = clScript();
+  if (text.trim().split(/\s+/).length < 60) { toast(pt('Для подбора нужен сценарий хотя бы на несколько абзацев (или озвучка, которую программа распознает).', 'A script of a few paragraphs is needed.'), 6000); return; }
+  const have = (SND.cues || []).length || ((SND.atm && SND.atm.segs) || []).length || (MXV.segs || []).length;
+  if (have && !confirm(pt('Звуки, фоны или музыка уже подобраны. Подобрать всё заново? Наборы могут измениться, а ваши правки в списках будут заменены.', 'Already chosen. Search again? Your edits will be replaced.'))) return;
+  AQ = {run: true, cancel: false, steps: [{t: pt('Звуки по сюжету', 'Sounds by story'), s: 'wait', m: ''}, {t: pt('Фоны (атмосфера)', 'Backgrounds'), s: 'wait', m: ''}, {t: pt('Музыка по настроению', 'Music by mood'), s: 'wait', m: ''}, {t: pt('Подготовка: звуки, фоны, музыка, «в сцене»', 'Preparing everything'), s: 'wait', m: ''}]};
+  const st = (i, s, m) => { AQ.steps[i].s = s; AQ.steps[i].m = m || ''; aqPaint(); };
+  document.body.classList.add('aqhide'); $('aq_dlg').classList.add('show'); aqPaint();
+  try {
+    st(0, 'run'); await openSounds(); SNMSG = ''; await snFind();
+    const nc = SNW.cues.length; st(0, nc ? 'ok' : 'bad', nc ? pt(`моментов: ${nc}`, `${nc} cues`) : (SNMSG || pt('моментов не нашлось', 'none found')));
+    if (AQ.cancel) throw 0;
+    st(1, 'run'); SNAMSG = ''; await snAtmFind();
+    const na = SNW.atm.segs.length; if (na) SNW.atm.on = true; st(1, na ? 'ok' : 'bad', na ? pt(`участков: ${na}`, `${na} parts`) : (SNAMSG || pt('участков не нашлось', 'none found')));
+    await snSaveClick();
+    if (AQ.cancel) throw 0;
+    st(2, 'run'); await openMusic(); MXMSG = ''; await mxFind();
+    const nm = MXW.segs.length; if (nm) { mxSave(); st(2, 'ok', pt(`блоков: ${nm}`, `${nm} blocks`)); } else { mxClose(); st(2, 'bad', MXMSG || pt('блоков не нашлось', 'none found')); }
+    if (AQ.cancel) throw 0;
+    document.body.classList.remove('aqhide');
+    st(3, 'run'); await prepStart();
+    for (let k = 0; k < 7200 && !AQ.cancel; k++) {
+      await aqSleep(1000);
+      const p = PREPST; if (!p) { if (k > 8) break; continue; }
+      AQ.steps[3].m = p.run ? pt(`готово ${p.done || 0} из ${p.total || 0}`, `${p.done || 0} of ${p.total || 0}`) : ''; aqPaint();
+      if (!p.run && (PREPAPPLIED === p.id || !p.id)) break;
+    }
+    const p = PREPST; st(3, AQ.cancel ? 'skip' : 'ok', p && p.total ? pt(`сделано ${p.done || 0} из ${p.total}`, `${p.done || 0} of ${p.total}`) : '');
+  } catch (e) {
+    if (e !== 0) { const i = AQ.steps.findIndex(x => x.s === 'run'); if (i >= 0) st(i, 'bad', String(e && e.message || e)); }
+  } finally {
+    document.body.classList.remove('aqhide'); AQ.run = false; aqPaint();
+    try { snLabels(); mxLabels(); } catch (e) {}
+  }
+}
 // ===== окно «Кадры»: выбор нескольких кадров — перерисовать / другие стоки / сгенерировать вместо стоков =====
 function frPickUI() {
   $('fr_pick').textContent = FR.pick ? pt('Готово', 'Done') : pt('Выбрать несколько', 'Select');
@@ -5167,6 +5229,7 @@ function clRenderBars() {
   if ($('cl_add')) { const add = () => { const v = $('cl_new').value.trim(); if (!v) return; CLW.bars.moments.push({text: v, on: true, pos: clPosOf(v), why: ''}); CLMSG = ''; clRenderBars(); }; $('cl_add').onclick = add; $('cl_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
 }
 function findFresh(has, what) {
+  if (typeof AQ !== 'undefined' && AQ && AQ.run) return has ? true : false;
   if (typeof JA !== 'undefined' && JA.bak) { toast(pt('Для готового ролика поиск по сценарию отключён: он взял бы текст нового ролика. Меняйте громкость, включайте и выключайте блоки и звуки, меняйте треки.', 'Search by script is off for a finished video.'), 7000); return null; }  // список уже есть: повторный поиск заменит его и может дать другой набор — спросим; нет — берётся прежний результат по этому сценарию
   if (!has) return false;
   return confirm(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`)) ? true : null;
@@ -5419,6 +5482,7 @@ function snSummary(o) {
   return parts.join(' · ');
 }
 function snLabels() {
+  try { aqLabels(); } catch (e) {}
   if (!$('sn_lbl')) return;
   $('sn_lbl').textContent = pt('Звуки', 'Sounds'); $('sn_btn').textContent = pt('Настроить ›', 'Set up ›');
   const s = snSummary(SND), none = s === pt('нет', 'none');
