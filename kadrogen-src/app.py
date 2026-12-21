@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p213"
+VERSION = "1.7.1-p214"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3461,6 +3461,7 @@ class Api:
             cfg = load_cfg()
             user = [{**u, "ok": bool(sf.user_sound_path(u)), "wave": self._wave_of(sf.user_sound_path(u))} for u in (cfg.get("sound_lib") or [])]
             amb = [{"id": k, "ru": e.get("ru", ""), "theme": e.get("theme", ""), "group": e.get("group", "nature"), "have": bool(sf.amb_any(k)), "wave": e.get("wave") or (self._wave_of(sf.amb_any(k)) if sf.amb_any(k) else []), "dur": e.get("dur", 0), "mine": bool(e.get("user")), "video": e.get("video", ""), "made": e.get("made", 0)} for k, e in sf.amb_index().items()]
+            self._wave_flush()  # новые волны — на диск одним разом
             return {"ok": True, "builtin": built, "user": user, "amb": amb, "voicer": bool(pipeline.voicer_key(cfg)), "ambflags": {k: bool(v.get("noisy")) for k, v in sf.amb_flags().items()}}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300], "builtin": [], "user": []}
@@ -3525,27 +3526,49 @@ class Api:
                  "wind": "nature", "drip": "nature", "splash": "nature", "flap": "nature", "fire": "nature", "crack": "nature", "rumble": "nature",
                  "paper": "action", "tape": "action", "type": "action", "hit": "action", "swell": "action", "ding": "signal"}
 
+    _WC = None  # кэш волн звуков: читается с диска один раз, дальше в памяти; на диск пишется пачкой
+
+    def _wave_cache(self):
+        if Api._WC is None:
+            try:
+                with open(os.path.join(data_dir(), "sounds_wave.json"), encoding="utf-8") as f:
+                    Api._WC = json.load(f) or {}
+            except (OSError, ValueError):
+                Api._WC = {}
+        return Api._WC
+
+    def _wave_flush(self):
+        """Записать кэш волн на диск (после окна «Звуки» и пачками при расчёте)."""
+        c = Api._WC
+        if c is None:
+            return
+        try:
+            if len(c) > 5000:
+                Api._WC = c = dict(list(c.items())[-4000:])
+            tmp = os.path.join(data_dir(), "sounds_wave.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(c, f)
+            os.replace(tmp, os.path.join(data_dir(), "sounds_wave.json"))
+        except Exception:
+            pass
+
     def _wave_of(self, path, n=44):
-        """Волна для рисования (столбики 0…100); считается один раз на файл и кэшируется."""
+        """Волна для рисования (столбики 0…100); считается один раз на файл и кэшируется (в памяти и на диске).
+        Раньше кэш перечитывался и переписывался на каждый звук и обрезался до 300 записей: с ростом библиотеки (новые звуки под каждый ролик)
+        окно «Звуки» открывалось всё дольше — каждый раз волны считались заново."""
         if not path or not os.path.isfile(path):
             return []
         try:
             st = os.stat(path)
             key = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{n}"
-            cp = os.path.join(data_dir(), "sounds_wave.json")
-            try:
-                with open(cp, encoding="utf-8") as f:
-                    cache = json.load(f) or {}
-            except (OSError, ValueError):
-                cache = {}
+            cache = self._wave_cache()
             if key in cache:
                 return cache[key]
             w = self._sfx().wave(path, n)
             cache[key] = w
-            if len(cache) > 400:
-                cache = dict(list(cache.items())[-300:])
-            with open(cp, "w", encoding="utf-8") as f:
-                json.dump(cache, f)
+            Api._wave_new = getattr(Api, "_wave_new", 0) + 1
+            if Api._wave_new % 25 == 0:
+                self._wave_flush()
             return w
         except Exception:
             return []
