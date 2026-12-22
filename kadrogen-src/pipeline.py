@@ -5712,7 +5712,7 @@ def prune_old_jobs():
 
 
 QA_ENGINES = {  # движок автоотбора: (название, модель по умолчанию, адрес для OpenAI-совместимых)
-    "gemini": ("Gemini", "gemini-3.6-flash", None),
+    "gemini": ("Gemini", "gemini-3.5-flash-lite", None),  # у 3.6-flash на бесплатном ключе всего 20 запросов в сутки
     "anthropic": ("Claude", "claude-haiku-5-5", None),
     "openai": ("OpenAI", "gpt-4.1-mini", None),
     "openrouter": ("OpenRouter", "google/gemini-2.5-flash", "https://openrouter.ai/api/v1"),

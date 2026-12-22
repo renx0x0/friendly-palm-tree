@@ -1640,10 +1640,12 @@
   .prepdock .ph { display:flex; align-items:center; font-size:12.5px; margin-bottom:3px; } .prepdock .ph span { margin-left:auto; color:var(--ink2); }
   .prepdock .pr { display:flex; align-items:center; gap:7px; padding:3px 6px; border-radius:7px; font-size:12.5px; } .prepdock .pr.run { background:rgba(59,130,246,.1); } .prepdock .pr .pl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; } .prepdock .pr em { font-style:normal; font-size:11px; color:var(--ink2); white-space:nowrap; } .prepdock .pr.bad em { color:#e07070; }
   .prepdock .pi { width:16px; height:16px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:800; font-style:normal; flex:none; } .prepdock .pi.ok { background:rgba(127,214,168,.18); color:#7fd6a8; } .prepdock .pi.bad { background:rgba(224,112,112,.2); color:#e07070; } .prepdock .pi.skip { background:rgba(255,255,255,.08); color:var(--ink2); }
-  .prepdock .pi.wait { border:2px dashed color-mix(in srgb, var(--ink) 25%, transparent); } .prepdock .pi.run { border:2px solid rgba(59,130,246,.3); border-top-color:#3b82f6; animation:kgsp 1s linear infinite; }
+  .prepdock .pi.pwt { border:2px dashed color-mix(in srgb, var(--ink) 25%, transparent); } .prepdock .pi.run { border:2px solid rgba(59,130,246,.3); border-top-color:#3b82f6; animation:kgsp 1s linear infinite; }
   .atc.prepb, .mxcd.prepb { box-shadow:0 0 0 2px rgba(59,130,246,.55); animation:kgpulse 1.4s ease-in-out infinite; } .atc.prepw, .mxcd.prepw { opacity:.85; }
   .atc.prepb::after, .mxcd.prepb::after { content:'⟳ готовлю…'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:#3b82f6; color:#fff; font-size:11.5px; font-weight:700; }
-  .atc.prepw::after, .mxcd.prepw::after { content:'ждёт очереди'; position:absolute; top:-1px; right:120px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:color-mix(in srgb, var(--ink) 18%, var(--bg2)); color:var(--ink2); font-size:11.5px; font-weight:600; }
+  .gmood { display:block; font-size:11px; color:var(--ink2); font-weight:500; }
+  .pwhy { font-size:12px; color:var(--ink2); line-height:1.35; padding:2px 0 5px; }
+  .atc.prepw::after, .mxcd.prepw::after { content:attr(data-prepw); position:absolute; top:-1px; right:96px; z-index:3; padding:3px 11px 4px; border-radius:0 0 10px 10px; background:color-mix(in srgb, var(--ink) 18%, var(--bg2)); color:var(--ink2); font-size:11.5px; font-weight:600; }
   .atc, .mxcd { position:relative; } @keyframes kgpulse { 50% { box-shadow:0 0 0 4px rgba(59,130,246,.25); } }
 
   /* p205: места внутри блока в плеере */
@@ -1919,6 +1921,7 @@
       <div class="mxrow"><span class="mxl2" id="mx_l_rel"></span><input type="range" id="mx_rel" min="-30" max="-6" step="0.1" oninput="MXW.rel = Math.round(this.value * 10) / 10; $('mx_rel_v').textContent = mxGainText(MXW.rel); { const a = $('mx_aud'); const c = AUDBTN && AUDBTN.closest('.mxcd'); if (a && AUDEL === a && c) { const i = [...document.querySelectorAll('#mx_segs .mxcd')].indexOf(c); if (i >= 0) a.volume = mxPlayVol(MXW.segs[i].gain); } } mxRender()"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><b id="mx_rel_v" class="mxv dbv"></b></div>
       <div class="mxrow" id="mx_dkrow"><span class="mxl2" id="mx_l_dk"></span><input type="range" id="mx_dk" min="3" max="10" step="0.1" oninput="MXW.duck_db = Math.round(this.value * 10) / 10; $('mx_dk_v').textContent = MXW.duck_db.toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB'); mxRender()"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="−0,1">−</button><button type="button" class="pmb" data-pm="1" aria-label="+0,1">+</button></span><b id="mx_dk_v" class="mxv dbv"></b></div>
       <div class="mxlv"><div><span>Голос</span><div class="mxlb"><i style="width:85%;background:#7fd6a8"></i></div></div><div><span>Музыка</span><div class="mxlb"><i id="mx_bar_m" style="background:#6ea8ff"></i></div></div></div>
+      <label class="mxrow" id="mx_bmrow" style="cursor:pointer;gap:10px"><input type="checkbox" id="mx_bym"><span><span id="mx_bym_t"></span><small id="mx_bym_s" style="display:block;color:var(--ink2);font-size:12px;margin-top:2px"></small></span></label>
       <div class="mxrow" id="mx_atmrow" style="flex-wrap:wrap;gap:8px"><span class="mxl2" id="mx_l_atm" style="min-width:150px"></span><div class="mxmodes" id="mx_atm"></div></div>
       <div class="mxnote" id="mx_atmn"></div>
       <div class="mxnote" id="mx_txt"></div>
@@ -2171,7 +2174,7 @@ const STAGE_KEYS = ['rewrite','tts','transcribe','prompts','refs','images','vide
 const RW_LINKS = {fastgen:'https://fast-gen.ai/', openai:'https://platform.openai.com/api-keys', anthropic:'https://console.anthropic.com/settings/keys', gemini:'https://aistudio.google.com/apikey'};
 const RW_PH = {fastgen:'ключ fast-gen (тот же, что для картинок)', openai:'sk-...', anthropic:'sk-ant-...', gemini:'AIza...', openrouter:'sk-or-...'};
 const QA_ENGINES = [['gemini','Gemini'],['anthropic','Claude'],['openai','OpenAI'],['openrouter','OpenRouter']];
-const QA_DEFAULT = {gemini:'gemini-3.6-flash', anthropic:'claude-haiku-5-5', openai:'gpt-4.1-mini', openrouter:'google/gemini-2.5-flash'};
+const QA_DEFAULT = {gemini:'gemini-3.5-flash-lite', anthropic:'claude-haiku-5-5', openai:'gpt-4.1-mini', openrouter:'google/gemini-2.5-flash'};
 let rwEngine = 'fastgen', rwSrc = 'youtube'; const rwKeys = {};
 function rwOn() { return false; }  // рерайт убран из интерфейса: оставлено выключенным
 $('use_rw').addEventListener('change', () => { if (rwOn()) setSource('script'); mark(); pywebview.api.save_config({rewrite: rwOn()}); });
@@ -3874,7 +3877,7 @@ async function loadConfig(keepScreen) {
   PROFILES = c.profiles || []; profileName = PROFILES.includes(c.profile) ? c.profile : ''; profileManual = !!c.profile_manual; fillProfiles();
   FG_MODELS = c.fg_models || FG_MODELS; fgImg = c.fg_image_model || ''; fgVid = c.fg_video_model || ''; fillFg();
   OUTDIR = {dir: c.output_dir || '', def: c.default_output || '', sub: c.out_sub !== false};
-  MXKEY = !!c.has_voicer; if (c.music_opts) { MXMODE = c.music_opts.mode; MXBLK = c.music_opts.blk; MXSCOPE = c.music_opts.scope; } FXS = c.fx || {}; OVL = ovNorm(c.overlays); SND = snNorm(c.sounds); SLIB.user = c.sound_lib || []; if ($('fx_lbl')) fxLabels(); try { ovLabels(); snLabels(); } catch (e) {} lookLoad(); heroesLoad();
+  MXKEY = !!c.has_voicer; if (c.music_opts) { MXMODE = c.music_opts.mode; MXBLK = c.music_opts.blk; MXSCOPE = c.music_opts.scope; MXBYM = c.music_opts.bymood !== false; } FXS = c.fx || {}; OVL = ovNorm(c.overlays); SND = snNorm(c.sounds); SLIB.user = c.sound_lib || []; if ($('fx_lbl')) fxLabels(); try { ovLabels(); snLabels(); } catch (e) {} lookLoad(); heroesLoad();
   if (c.stock) STK = c.stock; if (c.stock_keys) STKK = c.stock_keys; STKV = !!c.stock_vision; stockLabels();
   if ($('vquality')) { $('vquality').value = c.video_quality || 'high'; vqLabels(); }
   STYLES = st.styles || c.styles || STYLES; styleKey = c.style || 'ultrareal'; queueStyles = !!c.queue_styles; QCONT = c.queue_continue !== false; if (!keepScreen) { $('custom_style').value = c.custom_style || ''; $('video_prompt').value = c.video_prompt || ''; $('vzoom').value = c.video_zoom_pct ?? 104; $('vanchor').value = c.video_anchor || 'top'; } fillStyles(); drawVf();
@@ -5713,10 +5716,29 @@ function snRenderAll() {
   snRenderCues(); snOffWarn();
 }
 async function openSounds() {
-  SNW = snNorm(snClean(SND)); SNMSG = ''; SNUNDO = []; SNALL = 0; await snLoadLib(); snRenderAll(); snUndoBtn(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW);
+  SNW = snNorm(snClean(SND)); SNMSG = ''; SNUNDO = []; SNALL = 0; await snLoadLib(); snRenderAll(); snUndoBtn(); $('sn_dlg').classList.add('show'); SNBASE = JSON.stringify(SNW); snFixNames();
   if (!clDur() && (audioPath || LASTFC)) { try { const e = await pywebview.api.estimate(opts()); if (e && e.ok && e.duration) { MXTOT = e.duration; MXTOTKEY = durKey(); if ($('sn_dlg').classList.contains('show')) snRenderCues(); } } catch (x) {} }
 }
 let SNBASE = '';
+const SNFIXED = new Set();  // по этим карточкам перевод уже просили: второй раз за запуск не спрашиваем
+async function snFixNames() {
+  if (L !== 'ru' || !SNW) return;
+  const noRu = t => !/[а-яё]/i.test(String(t || ''));
+  const items = SNW.cues.filter(c => noRu(c.ru) && !SNFIXED.has(c.id + '|' + c.ru)).map(c => ({id: 'c:' + c.id, ru: c.ru, sound: c.sound, prompt: c.prompt, trigger: c.trigger, text: c.text}))
+    .concat(SNW.atm.segs.filter(x => noRu(x.ru) && !SNFIXED.has(x.id + '|' + x.ru)).map(x => ({id: 'a:' + x.id, ru: x.ru, sound: '', prompt: 'background ambience: ' + (x.ru || ''), trigger: '', text: x.from_text})));
+  if (!items.length) return;
+  items.forEach(x => SNFIXED.add(x.id.slice(2) + '|' + x.ru));
+  const W0 = SNW, job = typeof JA !== 'undefined' && !!JA.bak;
+  let r = null; try { r = await pywebview.api.sounds_fix_names(items); } catch (e) {}
+  const nm = (r && r.names) || {}; if (!Object.keys(nm).length) return;
+  if (r.user) SLIB.user = r.user;
+  const was = {}; items.forEach(x => { was[x.id] = x.ru; });
+  const put = W => { if (!W) return; W.cues.forEach(c => { const n = nm['c:' + c.id]; if (n && c.ru === was['c:' + c.id]) c.ru = n; }); W.atm.segs.forEach(x => { const n = nm['a:' + x.id]; if (n && x.ru === was['a:' + x.id]) x.ru = n; }); };
+  if (SNW !== W0) return;  // пока ждали ответ, окно открыли заново или начали другой ролик
+  const clean = JSON.stringify(SNW) === SNBASE; put(SNW); if (clean) SNBASE = JSON.stringify(SNW); else { try { const b = JSON.parse(SNBASE); put(b); SNBASE = JSON.stringify(b); } catch (e) {} }
+  if (job === (typeof JA !== 'undefined' && !!JA.bak)) { put(SND); if (!job) { try { await snSave(); } catch (e) {} } }
+  if ($('sn_dlg').classList.contains('show')) snRenderAll();
+}
 function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
 function snCloseAsk() { if (snDirty() && !confirm(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'))) return; snClose(); }
 function snClose() { SNTGT = null; try { atdClose(); } catch (e) {} audStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
@@ -6197,12 +6219,15 @@ const mxCopy = v => JSON.parse(JSON.stringify(v));
 const MOOD = {calm: ['Спокойно', 'Calm', '#5b8def', '#16233a'], tense: ['Тревожно', 'Tense', '#e0a050', '#2e2314'], sad: ['Грустно', 'Sad', '#a08ae0', '#241f3a'], win: ['Торжественно', 'Triumphant', '#5fcf9a', '#14291f'], act: ['Действие', 'Action', '#e06a6a', '#2f1a1a']};
 let MXUNDO = [], MXBASE = '';
 function mxSnap() { try { MXUNDO.push(JSON.stringify(MXW)); if (MXUNDO.length > 20) MXUNDO.shift(); } catch (e) {} mxUndoBtn(); }
-function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -11; MXW.duck = true; MXW.duck_db = 5; MXW.atm = 'soft'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = 0; s.lock = false; }); mxRender(); toast(pt('Музыка: тише голоса на 11 дБ, под речью прижимается на 5 — в речи выходит примерно на 27 дБ тише голоса: слышно тихо, как фон. Поправки блоков 0. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); }; } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
+function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -11; MXW.duck = true; MXW.duck_db = 5; MXW.atm = 'soft'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = mxMG(s.mood); s.lock = false; }); mxRender(); toast(pt('Музыка: тише голоса на 11 дБ, под речью прижимается на 5 — в речи выходит примерно на 27 дБ тише голоса: слышно тихо, как фон. Поправки блоков сброшены. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); }; } b.textContent = '↶ ' + pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
 function mxUndo() { if (!MXUNDO.length) return; MXW = JSON.parse(MXUNDO.pop()); mxRender(); mxUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
 function mxResetAll() { if (!MXBASE || JSON.stringify(MXW) === MXBASE) { toast(pt('Всё и так как при открытии.', 'Nothing changed.'), 2500); return; } mxSnap(); MXW = JSON.parse(MXBASE); mxRender(); toast(pt('Возвращено как при открытии. Можно отменить.', 'Reset.'), 4000); }
 let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fit', MXMODE = 'voicer', MXFINDING = false, MXMSG = '', MXMOODS_OPEN = false;
+const MGAIN = {calm: -2, sad: -2, tense: 0, win: 2, act: 2};  // «громкость по настроению»: тихие места тише, торжественные и действие громче
+let MXBYM = true;
+const mxMG = mood => MXBYM ? (MGAIN[mood] || 0) : 0;
 let MXVS = null;  // общие треки, отобранные этому ролику: {настроение: [номера]}
-function mxOptsSave() { try { pywebview.api.save_config({music_opts: {mode: MXMODE, blk: MXBLK, scope: MXSCOPE}}); } catch (e) {} }
+function mxOptsSave() { try { pywebview.api.save_config({music_opts: {mode: MXMODE, blk: MXBLK, scope: MXSCOPE, bymood: MXBYM}}); } catch (e) {} }
 const mxIsV = id => String(id || '').startsWith('voicer:');
 const mxTrk = id => MXLIB.find(t => t.id === id);
 const mxMoodOf = id => mxIsV(id) ? String(id).split(':')[1].split('~')[0] : ((mxTrk(id) || {}).mood || '');
@@ -6293,6 +6318,8 @@ function mxRender() {
   $('mx_addseg').textContent = pt('+ Добавить блок', '+ Add a block'); $('mx_bt').textContent = pt('Блоки сценария', 'Script blocks'); $('mx_bn').textContent = W.segs.length ? pt(`блоков: ${W.segs.length} (отдельный трек под блок: ${W.segs.filter(s => mxIsB(s.track)).length}); нажатие на блок на дорожке выбирает его здесь${Object.keys(MXCONF).length ? ' · мест для проверки: ' + Object.keys(MXCONF).length : ''}`, `${W.segs.length} blocks`) : pt('пока нет: нажмите «Подобрать» или «+ Добавить блок»', 'none yet'); mxMoodsRender();
   $('mx_rel').value = W.rel; $('mx_rel_v').textContent = mxGainText(W.rel); $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = (+W.duck_db).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
   $('mx_dkrow').style.display = W.duck ? '' : 'none';
+  $('mx_bym').checked = MXBYM; $('mx_bym_t').textContent = pt('Громкость по настроению блока', 'Volume by mood'); $('mx_bym_s').textContent = pt('спокойно и грустно на 2 дБ тише, торжественно и действие на 2 дБ громче; блоки, которые вы подвинули сами, не меняются', 'calm and sad −2 dB, triumphant and action +2 dB');
+  $('mx_bym').onchange = () => { mxSnap(); const was = MXW.segs.map(s => Math.abs((s.gain || 0) - mxMG(s.mood)) < 0.05); MXBYM = $('mx_bym').checked; MXW.segs.forEach((s, i) => { if (was[i]) s.gain = mxMG(s.mood); }); mxOptsSave(); mxRender(); };
   { const am = mxAtm(W); $('mx_l_atm').textContent = pt('Атмосфера под музыкой', 'Ambience under music');
     $('mx_atm').innerHTML = [['off', 'Выключается', 'Off'], ['low', 'Едва слышна', 'Barely'], ['soft', 'Чуть тише', 'Softer'], ['keep', 'Как есть', 'Unchanged']].map(([k, r, e]) => `<button type="button" class="${am === k ? 'on' : ''}" data-mxatm="${k}">${pt(r, e)}</button>`).join('');
     $('mx_atm').querySelectorAll('[data-mxatm]').forEach(b => b.onclick = () => { mxSnap(); MXW.atm = b.dataset.mxatm; MXW.atm_set = true; mxRender(); });
@@ -6383,7 +6410,7 @@ function mxCard(s, i, total) {
     + (s.from_text ? `<div class="qt">«${esc(s.from_text)}»</div>` : '')
     + (s.prev ? `<div class="cwarn ok"><span>${pt('Трек заменён. Было: ', 'Replaced. Was: ')}<b>${esc(mxName(s.prev))}</b></span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxClipAny('${esc(s.prev)}', this)">▶ ${pt('Послушать старый', 'Play old')}</button><button type="button" class="scn plain" onclick="event.stopPropagation(); mxSwapPrev(${i})">${pt('Вернуть старый', 'Restore old')}</button></div>` : '')
     + (MXCONF[i] ? `<div class="cwarn"><span>⚠ ${pt('Проверить: поверх музыки идёт ', 'Check: over this music plays ')}${esc(MXCONF[i].join(', '))}. ${pt('Может навалиться на голос.', 'May overpower the voice.')}</span><button type="button" class="scn plain" onclick="event.stopPropagation(); mxDuck(${i}, -3)">${pt('Убавить музыку на 3 дБ тут', 'Lower music 3 dB here')}</button></div>` : '')
-    + `<div class="mxgain" onclick="event.stopPropagation()"><span class="gl">${pt('Поправка блока', 'Block adjust')}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" data-gi="${i}" oninput="mxGain(${i}, this.value)" onchange="mxGainDone(${i})"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="${pt('Тише на 0,1 дБ', '−0.1 dB')}">−</button><button type="button" class="pmb" data-pm="1" aria-label="${pt('Громче на 0,1 дБ', '+0.1 dB')}">+</button></span><b class="dbv" id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Как все', 'Same', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button" onclick="mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
+    + `<div class="mxgain" onclick="event.stopPropagation()"><span class="gl">${pt('Поправка блока', 'Block adjust')}${s.mood && mxMG(s.mood) && Math.abs((s.gain || 0) - mxMG(s.mood)) < 0.05 ? `<small class="gmood">${pt('по настроению', 'by mood')}</small>` : ''}</span><input type="range" min="-36" max="12" step="0.1" value="${s.gain || 0}" data-gi="${i}" oninput="mxGain(${i}, this.value)" onchange="mxGainDone(${i})"><span class="pmg"><button type="button" class="pmb" data-pm="-1" aria-label="${pt('Тише на 0,1 дБ', '−0.1 dB')}">−</button><button type="button" class="pmb" data-pm="1" aria-label="${pt('Громче на 0,1 дБ', '+0.1 dB')}">+</button></span><b class="dbv" id="mxgv${i}">${mxGainText(s.gain || 0)}</b><span class="gp">${[['−6', '−6', -6], ['Тише', 'Lower', -3], ['Как все', 'Same', 0], ['Громче', 'Louder', 3], ['+6', '+6', 6]].map(([r, e, d]) => `<button type="button" onclick="mxSnap(); MXW.segs[${i}].gain = ${d}; mxRender()"${Math.abs((s.gain || 0) - d) < 0.05 ? ' class="on"' : ''}>${pt(r, e)}</button>`).join('')}</span></div>`
     + `<div class="tr"><button type="button" class="snround" aria-label="${pt('Прослушать', 'Play')}" onclick="event.stopPropagation(); mxPlaySeg(${i}, this)">▶</button>`
     + `<span class="nm"><b>${esc(B ? pt('Под этот блок', 'For this block') : V ? pt('Сделает Voicer', 'Voicer makes it') : mxName(s.track))}</b><span>${B ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '»' + (s.dur ? ' · ' + Math.round(s.dur) + ' с' : ''), 'music')) : V ? esc(pt('музыка «' + (m ? m[0].toLowerCase() : '') + '», по кругу', 'music, looped')) : t ? esc(pt('ваш трек', 'your track') + (t.dur ? ' · ' + mxFmt(t.dur) : '')) : ''}</span></span>`
     + `<span class="wv">${swBars(B && MXLIB_BLK[s.track] && MXLIB_BLK[s.track].wave.length ? MXLIB_BLK[s.track].wave : mxWaveOf(s.track), 24, col)}</span>${badge}${same ? `<span class="swbadge warn">${pt('как у соседнего', 'same as neighbour')}</span>` : ''}</div>`
@@ -6417,7 +6444,7 @@ async function mxFind() {
   MXFINDING = false;
   if (r && r.ok) {
     MXKEY = !!r.voicer; if (r.vset) MXVS = r.vset;
-    MXW.segs = r.blocks.map(b => ({track: b.track, a: b.a, b: b.b, loop: true, mood: b.mood, from_text: b.from_text, role: b.role || '', on: true})); MXW.on = true; MXSEL = 0;
+    MXW.segs = r.blocks.map(b => ({track: b.track, a: b.a, b: b.b, loop: true, mood: b.mood, from_text: b.from_text, role: b.role || '', on: true, gain: mxMG(b.mood)})); MXW.on = true; MXSEL = 0;
     const nv = r.blocks.filter(b => b.match === 'voicer').length, nn = r.blocks.filter(b => !b.track).length;
     MXMSG = !r.blocks.length ? pt('Блоков не нашлось. Добавьте свои кнопкой «+ Добавить блок».', 'Nothing found.') : (nn ? pt(`Для ${nn} блок. нет трека: добавьте трек в библиотеку или впишите ключ Voicer.`, 'Some blocks have no track.') : nv ? pt(`${nv} блок. сделает Voicer при сборке ролика (около 10–30 секунд на настроение).`, 'Voicer makes some.') : '');
   } else MXMSG = (r && r.error) || pt('Не получилось подобрать', 'Failed');
@@ -6431,7 +6458,7 @@ function mxPickFor(mood) {
   const vs = ((MXVS && MXVS[mood]) || [0, 1, 2]).map(k => 'voicer:' + mood + (k ? '~' + k : '')).sort((a, b) => (use[a] || 0) - (use[b] || 0));  // общие треки настроения идут по кругу
   return vs[0];
 }
-function mxMood(i, mood) { mxSnap(); const s = MXW.segs[i]; s.mood = mood; if (mood) { const t = mxPickFor(mood); if (t) s.track = t; } mxRender(); }
+function mxMood(i, mood) { mxSnap(); const s = MXW.segs[i]; if (Math.abs((s.gain || 0) - mxMG(s.mood)) < 0.05) s.gain = mxMG(mood); s.mood = mood; if (mood) { const t = mxPickFor(mood); if (t) s.track = t; } mxRender(); }
 async function mxPlaySeg(i, btn) {
   const s = MXW.segs[i]; if (!s || !s.track) return; if (AUDBTN === btn) { audStop(); return; } audStop(); btn.classList.add('busy');
   const r = mxIsV(s.track) ? await pywebview.api.music_voicer_clip(String(s.track).split(':')[1]) : await pywebview.api.music_clip(s.track);
@@ -7468,11 +7495,11 @@ function prepPaintDock(pn, w) {
   const grp = g => it.filter(x => x.g === g), cnt = g => { const a = grp(g); return [a.filter(x => x.st === 'ok' || x.st === 'bad' || x.st === 'skip').length, a.length]; };
   const gs = ['snd', 'atm', 'mus', 'pre'].filter(g => grp(g).length);
   const eta = st.eta != null ? ' · ≈ ' + (st.eta >= 60 ? Math.round(st.eta / 60) + ' ' + pt('мин', 'min') : st.eta + ' ' + pt('с', 's')) : '';
-  const ico = x => x.st === 'ok' ? '<i class="pi ok">✓</i>' : x.st === 'run' ? '<i class="pi run"></i>' : x.st === 'bad' ? '<i class="pi bad">!</i>' : x.st === 'skip' ? '<i class="pi skip">–</i>' : '<i class="pi wait"></i>';
+  const ico = x => x.st === 'ok' ? '<i class="pi ok">✓</i>' : x.st === 'run' ? '<i class="pi run"></i>' : x.st === 'bad' ? '<i class="pi bad">!</i>' : x.st === 'skip' ? '<i class="pi skip">–</i>' : '<i class="pi pwt"></i>';
   const nbad = it.filter(x => x.st === 'bad').length;
   const head = st.run ? `<span class="pt"><i class="spin"></i>${pt('Готовлю звук и музыку', 'Preparing')}</span>` : `<span class="pt">${nbad ? '⚠ ' + pt('Готово, не всё вышло', 'Done with errors') : '✓ ' + pt('Всё подготовлено', 'All ready')}</span>`;
   const bars = gs.map(g => { const [d, t] = cnt(g); return `<div style="flex:${Math.max(1, t)}"><i style="width:${t ? d / t * 100 : 0}%;background:${PG[g][0]}"></i></div>`; }).join('');
-  const cols = open ? `<div class="pcols">` + gs.map(g => { const [d, t] = cnt(g); return `<div class="pc"><div class="ph"><i style="background:${PG[g][0]}"></i><b>${pt(PG[g][1], PG[g][2])}</b><span>${d}/${t}</span></div>${grp(g).map(x => `<div class="pr ${x.st}">${ico(x)}<span class="pl">${esc(x.l)}</span>${x.st === 'bad' ? `<em title="${esc(x.n)}">${esc((x.n || '').slice(0, 40))}</em>` : x.n && x.st === 'run' ? `<em>${esc(x.n)}</em>` : ''}</div>`).join('')}</div>`; }).join('') + `</div>` : '';
+  const cols = open ? `<div class="pcols">` + gs.map(g => { const [d, t] = cnt(g); return `<div class="pc"><div class="ph"><i style="background:${PG[g][0]}"></i><b>${pt(PG[g][1], PG[g][2])}</b><span>${d}/${t}</span></div>${st.run && g === 'pre' && it.some(x => x.g !== 'pre' && (x.st === 'wait' || x.st === 'run')) ? `<div class="pwhy">${pt('начнётся, когда сделаются звуки, фоны и музыка', 'starts when sounds and music are made')}</div>` : ''}${st.run && g !== 'pre' && grp(g).some(x => x.st === 'wait') ? `<div class="pwhy">${pt('Voicer делает по 3 за раз', 'Voicer makes 3 at a time')}</div>` : ''}${grp(g).map(x => `<div class="pr ${x.st === 'wait' ? 'pwt' : x.st}">${ico(x)}<span class="pl">${esc(x.l)}</span>${x.st === 'bad' ? `<em title="${esc(x.n)}">${esc((x.n || '').slice(0, 40))}</em>` : x.n && x.st === 'run' ? `<em>${esc(x.n)}</em>` : ''}</div>`).join('')}</div>`; }).join('') + `</div>` : '';
   const leg = gs.map(g => { const [d, t] = cnt(g); return `<span><i style="background:${PG[g][0]}"></i>${pt(PG[g][1], PG[g][2])} ${d}/${t}</span>`; }).join('');
   pn.innerHTML = `<div class="ptop">${head}<div class="pbars">${bars}</div><span class="pn"><b>${st.done}</b> ${pt('из', 'of')} ${st.total}${st.run ? eta : ''}</span><button type="button" class="ghost" data-pp="list">${open ? pt('Скрыть список ▾', 'Hide ▾') : pt('Список ▴', 'List ▴')}</button>${st.run ? `<button type="button" class="ghost pcancel" data-pp="cancel"${st.cancel ? ' disabled' : ''}>${st.cancel ? pt('Останавливаю…', 'Stopping…') : pt('Отмена', 'Cancel')}</button>` : `<button type="button" class="ghost" data-pp="close">✕</button>`}</div><div class="pleg">${leg}<span style="margin-left:auto">${st.run ? pt('работает в фоне: окно можно закрыть', 'runs in the background') : ''}</span></div>${cols}`;
   pn.querySelectorAll('[data-pp]').forEach(b => b.onclick = async () => { const k = b.dataset.pp; if (k === 'list') { pn.dataset.open = open ? '0' : '1'; prepPaintDock(pn, w); } else if (k === 'cancel') { try { await pywebview.api.prep_cancel(); } catch (e) {} } else if (k === 'close') { PREPDISMISS = st.id; prepPaint(); } });
@@ -7482,7 +7509,8 @@ function prepMarkCards() {
   if (!PREPST || !PREPST.run) return;
   try {
     const keyOf = {}; (PREPST.items || []).forEach(x => { keyOf[x.k] = x; });
-    const mark = (el, x) => { if (el && x && (x.st === 'run' || x.st === 'wait')) el.classList.add(x.st === 'run' ? 'prepb' : 'prepw'); };
+    const gen = (PREPST.items || []).filter(x => x.g !== 'pre' && x.st === 'wait');
+    const mark = (el, x) => { if (!el || !x || (x.st !== 'run' && x.st !== 'wait')) return; if (x.st === 'wait') { const n = gen.indexOf(x) + 1; el.dataset.prepw = pt('ждёт Voicer', 'waiting for Voicer') + (n > 0 ? pt(` · ${n}-й`, ` · #${n}`) : ''); } el.classList.add(x.st === 'run' ? 'prepb' : 'prepw'); };
     if (SNW) {
       SNW.cues.forEach(c => mark(document.querySelector(`[data-snc="${c.id}"]`), keyOf['snd:' + c.id]));
       SNW.atm.segs.forEach((x, i) => { const b = document.querySelector(`#sn_a_list [data-snas="${i}"]`), card = b && b.closest('.atc'); const k = keyOf['atm:' + x.kind]; if (card && k) mark(card, k); });

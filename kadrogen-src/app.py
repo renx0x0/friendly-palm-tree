@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p218"
+VERSION = "1.7.1-p219"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -984,7 +984,8 @@ def music_opts(cfg):
     o = cfg.get("music_opts") if isinstance(cfg.get("music_opts"), dict) else {}
     return {"mode": o.get("mode") if o.get("mode") in ("mine_voicer", "mine", "voicer") else "voicer",
             "blk": o.get("blk") if o.get("blk") in ("none", "main", "all") else "main",
-            "scope": o.get("scope") if o.get("scope") in ("fit", "all") else "fit"}
+            "scope": o.get("scope") if o.get("scope") in ("fit", "all") else "fit",
+            "bymood": o.get("bymood", True) is not False}
 
 
 def _find_key(kind, text, seconds):
@@ -3533,6 +3534,36 @@ class Api:
         save_cfg(cfg)
         return {"ok": True, "user": keep}
 
+    def sounds_fix_names(self, items):
+        """Названия карточек, которые когда-то записались не по-русски (фраза из сценария вместо названия): одним запросом к модели текстов.
+        items — [{id, ru, sound, prompt, trigger, text}] → {id: русское название}. Имена сделанных под них звуков в библиотеке правятся тоже."""
+        try:
+            sf = self._sfx()
+            todo = [dict(x) for x in (items or []) if isinstance(x, dict) and x.get("id") and not sf._has_ru(x.get("ru"))][:40]
+            if not todo:
+                return {"ok": True, "names": {}}
+            old = {str(x["id"]): str(x.get("ru") or "") for x in todo}
+            for x in todo:  # описание для Voicer часто собрано из того же названия: модели нужен сам смысл
+                x["prompt"] = x.get("prompt") or x.get("ru") or ""
+            sf.fix_ru_names(pipeline.stock_llm(load_cfg()), todo)
+            names = {str(x["id"]): x["ru"] for x in todo if sf._has_ru(x.get("ru"))}
+            ren = {old[i]: n for i, n in names.items() if old.get(i)}
+            user = None
+            if ren:
+                cfg = load_cfg()
+                hit = False
+                for u in cfg.get("sound_lib") or []:
+                    for k in ("ru", "name"):
+                        if u.get(k) in ren:
+                            u[k] = ren[u[k]]
+                            hit = True
+                if hit:
+                    save_cfg(cfg)
+                    user = cfg.get("sound_lib")
+            return {"ok": True, "names": names, "user": user}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:200], "names": {}}
+
     def sound_set_note(self, sid, ru):
         """Русское описание «моего» звука (для подбора по сценарию)."""
         cfg = load_cfg()
@@ -4120,7 +4151,8 @@ class Api:
                     return dict(r, a=o.get("a"), b=o.get("b"), i=o.get("i"))
                 (quick if cached_blk(o) else jobs).append((it, mk, ("mus", str(o.get("i")))))
             for tid in req.get("moods") or []:
-                it = add("mus", "mood:" + tid, "Общий трек · " + str(tid).split(":", 1)[-1])
+                md, vn = pipeline.mood_id_parts(tid)
+                it = add("mus", "mood:" + tid, "Общий трек: " + (pipeline.MOODS.get(md) or (md,))[0].lower() + (f", {vn + 1}-й" if vn else ""))
                 f = pipeline.mood_track_file(*pipeline.mood_id_parts(tid))
                 if os.path.isfile(f) and os.path.getsize(f) > 10000:
                     setst(it, "ok", "уже есть")
