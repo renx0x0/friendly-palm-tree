@@ -314,7 +314,9 @@ def prepared(src, kind="single", count=1, dur=3.0, cache_dir=None, trim=None):
 
 SND_MIN_DB = -34.0  # самый тихий уровень включённого звука по сюжету
 ATM_MAX_BELOW = 40.0  # фон не тише, чем на 40 дБ ниже голоса (иначе его просто нет)
-ATM_MIN_BELOW = 15.0  # и не громче, чем на 15 дБ ниже голоса: фон — только дополнение
+ATM_MIN_BELOW = 12.0  # и не громче, чем на 12 дБ ниже голоса: фон — только дополнение
+ATM_VOL_DEF = 70.0     # громкость фона по умолчанию: на 16 дБ тише голоса (было 50 — 20 дБ: под речью фон терялся)
+ATM_DUCK_DEF = 4.0     # и прижимается под речью на 4 дБ (было 6)
 
 
 SND_MAX_VOL = 133.3  # ползунок звука выше 100 — громче оригинала, до +12 дБ (как в CapCut); пики прижимает ограничитель
@@ -433,9 +435,9 @@ def _trim_of(v):
 
 def _duck_of(v):
     try:
-        return max(3.0, min(10.5, float(v if v is not None else 6.0)))
+        return max(3.0, min(10.5, float(v if v is not None else ATM_DUCK_DEF)))
     except (TypeError, ValueError):
-        return 6.0
+        return ATM_DUCK_DEF
 
 
 def _db_or_none(x, lim):
@@ -497,9 +499,9 @@ def settings(raw):
                      "off": _db_or_none(sg.get("off"), 12), "auto": _db_or_none(sg.get("auto"), 8), "scene": max(-1, min(1, int(sg.get("scene") or 0))) if str(sg.get("scene") or "0").lstrip("-").isdigit() else 0,
                      "why": " ".join(str(sg.get("why") or "").split())[:80]})
     try:
-        av = max(0.0, min(100.0, float(a.get("vol", 50))))
+        av = max(0.0, min(100.0, float(a.get("vol", ATM_VOL_DEF))))
     except (TypeError, ValueError):
-        av = 50.0
+        av = ATM_VOL_DEF
     try:
         dens = max(1, min(5, int(v.get("density") or 3)))
     except (TypeError, ValueError):
@@ -1283,7 +1285,7 @@ def sc_threshold(vl):
         return 0.04
 
 
-ATM_UNDER_MUSIC = {"off": 0.0, "low": 0.08, "keep": 1.0}  # во сколько раз фон слышнее под музыкой: выключен / едва слышен (−22 дБ) / как есть
+ATM_UNDER_MUSIC = {"off": 0.0, "low": 0.08, "soft": 0.5, "keep": 1.0}  # громкость фона под музыкой: выключен / едва слышен (−22 дБ) / чуть тише (−6 дБ, по умолчанию) / как есть
 
 
 def atm_music_expr(ranges, depth, r=2.0):
@@ -1309,6 +1311,24 @@ def atm_gain_db(vol, kind):
         g -= (10.0 - v) * 3.0
     g = max(14.0 - ATM_MAX_BELOW, min(14.0 - ATM_MIN_BELOW, g))  # предохранитель: «тише голоса» от 10 до 40 дБ
     return g + float((amb_index().get(str(kind).split("~")[0]) or {}).get("gain", 0))
+
+
+def migrate_levels(snd):
+    """Один раз: сохранённые настройки со СТАРЫМИ уровнями фона по умолчанию (20 дБ, прижатие 6) переводятся на новые (16 и 4). Свои уровни не трогаем."""
+    a = (snd or {}).get("atm") if isinstance(snd, dict) else None
+    if not isinstance(a, dict):
+        return snd
+    try:
+        if abs(float(a.get("vol", 50)) - 50.0) < 0.6:
+            a["vol"] = ATM_VOL_DEF
+            for sg in a.get("segs") or []:  # громкость участка хранится целиком (общая + поправка): сдвигаем на столько же
+                if isinstance(sg, dict) and sg.get("vol") is not None:
+                    sg["vol"] = max(0.0, min(100.0, float(sg["vol"]) + ATM_VOL_DEF - 50.0))
+        if a.get("duck_db") is None or abs(float(a["duck_db"]) - 6.0) < 0.05:
+            a["duck_db"] = ATM_DUCK_DEF
+    except (TypeError, ValueError):
+        pass
+    return snd
 
 
 def atmos_resolve(st, words, total, locate, gen=None, log=print):

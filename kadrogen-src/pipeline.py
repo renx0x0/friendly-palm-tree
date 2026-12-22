@@ -6521,7 +6521,50 @@ def music_gen_dir():
     return d
 
 
-MOOD_VARIANTS = 3  # общих треков на настроение: соседние блоки одного настроения играют разные
+MOOD_VARIANTS = 9  # сколько общих треков на настроение копится на компьютере: новый ролик берёт те, что звучали давнее всего (или ещё не звучали)
+MOOD_PER_VIDEO = 3  # сколько разных общих треков одного настроения играет в одном ролике: соседние блоки не повторяются
+_MOOD_USED_LOCK = threading.Lock()
+
+
+def mood_variants_for(video_key):
+    """Какие общие треки взять ролику: {настроение: [номера]} — звучавшие давнее всего, сначала новые. Тот же ролик получает те же номера.
+    Память — data/music_gen/used.json: {настроение: {номер: [когда, ролик]}}. Файлы, сделанные до появления памяти, считаются звучавшими в день создания."""
+    path = os.path.join(music_gen_dir(), "used.json")
+    out = {}
+    with _MOOD_USED_LOCK:
+        mem = read_json(path, {}) or {}
+        if not isinstance(mem, dict):
+            mem = {}
+        for mood in MOODS:
+            m = mem.get(mood) if isinstance(mem.get(mood), dict) else {}
+            mine = sorted((int(k) for k, v in m.items() if str(k).isdigit() and int(k) < MOOD_VARIANTS and isinstance(v, list) and len(v) > 1 and v[1] == video_key),
+                          key=lambda k: m[str(k)][2] if len(m[str(k)]) > 2 else k)
+            if len(mine) >= MOOD_PER_VIDEO:
+                out[mood] = mine[:MOOD_PER_VIDEO]
+                continue
+
+            def last(k):
+                v = m.get(str(k))
+                if isinstance(v, list) and v:  # намечен другому ролику (файл мог ещё не сделаться: ролик ждёт сборки)
+                    return float(v[0])
+                f = mood_track_file(mood, k)
+                return os.path.getmtime(f) if os.path.isfile(f) else 0.0
+            out[mood] = (mine + sorted((k for k in range(MOOD_VARIANTS) if k not in mine), key=lambda k: (last(k), k)))[:MOOD_PER_VIDEO]
+        return out
+
+
+def mood_variants_mark(video_key, used):
+    """Запомнить, что ролик взял эти общие треки. used — {настроение: [номера по порядку]}."""
+    path = os.path.join(music_gen_dir(), "used.json")
+    with _MOOD_USED_LOCK:
+        mem = read_json(path, {}) or {}
+        if not isinstance(mem, dict):
+            mem = {}
+        for mood, ks in (used or {}).items():
+            m = mem.setdefault(mood, {})
+            for o, k in enumerate(ks):
+                m[str(k)] = [time.time(), video_key, o]
+        write_json(path, mem)
 
 
 def mood_id_parts(x):
@@ -6566,11 +6609,16 @@ def gen_music_mood(cfg, mood, variant=0):
 
 
 MOOD_STYLES = {  # разные «голоса» одного настроения: чтобы два грустных участка не звучали одинаково
-    "calm": ["solo piano, slow and warm", "soft acoustic guitar and gentle pads", "harp and light strings, airy", "music box and soft piano, tender"],
-    "tense": ["low cello drone and sparse pizzicato", "dark synth pads with slow pulse", "dissonant strings, quiet and creeping", "deep bass notes and distant metallic textures"],
-    "sad": ["solo cello, slow and mournful", "soft piano with a lonely violin", "viola and harp, quiet and tender", "melancholic acoustic guitar with soft strings"],
-    "win": ["warm brass chorale and strings, noble", "full orchestra swelling gently, hopeful", "french horns and strings, dignified", "uplifting piano and strings, gradually rising"],
-    "act": ["fast driving percussion and staccato strings", "taiko drums and urgent low strings", "pulsing synth bass with tense strings", "rhythmic cellos and snare, relentless"],
+    "calm": ["solo piano, slow and warm", "soft acoustic guitar and gentle pads", "harp and light strings, airy", "music box and soft piano, tender",
+             "felt piano with distant warm pads", "nylon guitar, slow arpeggios", "soft woodwinds and strings, pastoral", "vibraphone and airy synth, dreamy"],
+    "tense": ["low cello drone and sparse pizzicato", "dark synth pads with slow pulse", "dissonant strings, quiet and creeping", "deep bass notes and distant metallic textures",
+              "muted piano notes in a dark space, sparse", "slow heartbeat pulse and low strings", "bowed double bass and breathy textures", "tremolo strings, restrained and cold"],
+    "sad": ["solo cello, slow and mournful", "soft piano with a lonely violin", "viola and harp, quiet and tender", "melancholic acoustic guitar with soft strings",
+            "solo violin, fragile and slow", "sparse felt piano, long pauses", "string quartet, mournful", "clarinet and soft piano, wistful"],
+    "win": ["warm brass chorale and strings, noble", "full orchestra swelling gently, hopeful", "french horns and strings, dignified", "uplifting piano and strings, gradually rising",
+            "soft choir-like pads and brass, solemn", "cellos and timpani, majestic and slow", "acoustic guitar and strings, proud and warm", "solo trumpet over strings, noble"],
+    "act": ["fast driving percussion and staccato strings", "taiko drums and urgent low strings", "pulsing synth bass with tense strings", "rhythmic cellos and snare, relentless",
+            "galloping low toms and brass stabs", "fast acoustic guitar strumming and percussion", "driving piano ostinato and strings", "deep drums and urgent brass"],
 }
 
 
@@ -6663,7 +6711,7 @@ def music_resolve(cfg, ui):
         dk = max(3.0, min(10.5, float(ui.get("duck_db", 5))))
     except (TypeError, ValueError):
         dk = 5.0
-    return {"segs": segs, "rel": rel, "duck": ui.get("duck", True) is not False, "duck_db": dk, "atm": ("low" if (ui.get("atm") == "off" and not ui.get("atm_set")) else ui.get("atm")) if ui.get("atm") in ("off", "low", "keep") else "low"}
+    return {"segs": segs, "rel": rel, "duck": ui.get("duck", True) is not False, "duck_db": dk, "atm": ("low" if (ui.get("atm") == "off" and not ui.get("atm_set")) else ui.get("atm")) if ui.get("atm") in ("off", "low", "soft", "keep") else "low"}
 
 
 def _lufs(path, seconds=None):

@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p217"
+VERSION = "1.7.1-p218"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -980,6 +980,13 @@ QRUN_ALL = False  # очередь запущена «Начать» (берёт
 FIND_LOCK = threading.Lock()
 
 
+def music_opts(cfg):
+    o = cfg.get("music_opts") if isinstance(cfg.get("music_opts"), dict) else {}
+    return {"mode": o.get("mode") if o.get("mode") in ("mine_voicer", "mine", "voicer") else "voicer",
+            "blk": o.get("blk") if o.get("blk") in ("none", "main", "all") else "main",
+            "scope": o.get("scope") if o.get("scope") in ("fit", "all") else "fit"}
+
+
 def _find_key(kind, text, seconds):
     return hashlib.sha1(f"{kind}|{round(float(seconds or 0) / 10)}|{' '.join((text or '').split())}".encode("utf-8")).hexdigest()[:20]
 
@@ -1224,6 +1231,11 @@ def check_update():
 class Api:
     def get_state(self):
         cfg = load_cfg()
+        if not cfg.get("atm_def2"):  # один раз: старые уровни фона по умолчанию → новые
+            cfg["atm_def2"] = True
+            if isinstance(cfg.get("sounds"), dict):
+                cfg["sounds"] = pipeline.sfx.migrate_levels(cfg["sounds"])
+            save_cfg(cfg)
         with LOCK:
             st = dict(STATE)
         st["stage_name"] = STAGE_NAMES.get(st["stage"], st["stage"])
@@ -1278,6 +1290,7 @@ class Api:
             "out_sub": bool(cfg.get("out_sub", True)),
             "fx": pipeline.fx_settings(cfg),
             "overlays": pipeline.overlays_settings(cfg.get("overlays")),
+            "music_opts": music_opts(cfg),
             "sounds": pipeline.sfx.settings(cfg.get("sounds")), "sound_lib": cfg.get("sound_lib") or [],
             "draft": self._draft_view(cfg),
             "stock": pipeline.stock.settings(cfg), "stock_vision": pipeline.vision_ready(cfg), "stock_keys": {k: bool(v) for k, v in pipeline.stock.keys_of(cfg).items()},
@@ -1400,6 +1413,8 @@ class Api:
             cfg["stock"] = pipeline.stock.settings({"stock": data["stock"]})
         if isinstance(data.get("fx"), dict):
             cfg["fx"] = pipeline.fx_settings({"fx": data["fx"]})
+        if isinstance(data.get("music_opts"), dict):  # как подбирать музыку: откуда треки, свои треки под блоки, где играет — помнится между запусками
+            cfg["music_opts"] = music_opts({"music_opts": data["music_opts"]})
         if "sounds" in data:  # звуки ролика: по сюжету и графики
             cfg["sounds"] = pipeline.sfx.settings(data["sounds"]) if isinstance(data["sounds"], dict) else {}
         if "draft" in data:  # незаконченный ролик: переживает перезапуск программы
@@ -3043,6 +3058,8 @@ class Api:
             mode = mode if mode in ("mine_voicer", "mine", "voicer") else "mine_voicer"
             used = {}
             vc = {}
+            vkey = hashlib.sha1(" ".join(text.split()).encode("utf-8")).hexdigest()[:12]
+            vset = pipeline.mood_variants_for(vkey)  # общие треки этого ролика: не те, что звучали в прошлых
             out = []
             for i, b in enumerate(blocks):
                 a = float(b["pos"])
@@ -3053,7 +3070,9 @@ class Api:
                     track = min(same, key=lambda t: used.get(t["id"], 0))["id"]; match = "mood"
                 elif mode != "mine" and has_key:
                     kk = vc.get(b["mood"], 0); vc[b["mood"]] = kk + 1  # общие треки настроения идут по кругу: соседние блоки не повторяются
-                    track, match = "voicer:" + b["mood"] + (f"~{kk % pipeline.MOOD_VARIANTS}" if kk % pipeline.MOOD_VARIANTS else ""), "voicer"
+                    vs = vset.get(b["mood"]) or [0]
+                    vn = vs[kk % len(vs)]
+                    track, match = "voicer:" + b["mood"] + (f"~{vn}" if vn else ""), "voicer"
                 elif mode == "mine" and lib:
                     track = min(lib, key=lambda t: used.get(t["id"], 0))["id"]; match = "any"
                 elif mode != "mine" and not has_key:
@@ -3071,7 +3090,9 @@ class Api:
                                     "track": order[j % len(order)]["id"], "match": "mood", "role": b.get("role", "") if j == 0 else ""})
                     continue
                 out.append({"id": b["id"], "mood": b["mood"], "from_text": b["from_text"], "a": round(a, 4), "b": round(e, 4), "track": track, "match": match, "role": b.get("role", "")})
-            return {"ok": True, "blocks": out, "voicer": has_key}
+            if vc:
+                pipeline.mood_variants_mark(vkey, {md: (vset.get(md) or [0])[:cnt] for md, cnt in vc.items()})
+            return {"ok": True, "blocks": out, "voicer": has_key, "vset": vset}
         except SystemExit as e:
             return {"ok": False, "error": str(e) or "Не хватает ключа для текстов."}
         except Exception as e:
@@ -3867,7 +3888,7 @@ class Api:
         mus = None
         if m:
             mus = (m.get("atm"), bool(m["duck"]), round(float(m["duck_db"]), 1), [(x["file"], round(x["a"], 4), round(x["b"], 4), bool(x["loop"])) for x in m["segs"]])
-        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v3"))
+        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v4"))
         return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:20]
 
     def _live_prune(self, keep_mb=600):
