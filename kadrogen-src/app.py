@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p220"
+VERSION = "1.7.1-p221"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -856,6 +856,9 @@ def prune_generated_sounds(extra_sounds=None):
         take(extra_sounds); take(cfg.get("sounds"))
         for it in list(QUEUE):
             take(it.get("sounds"))
+        root = os.path.join(data_dir(), "jobs")  # и звуки готовых роликов: их ещё могут пересобрать («Только звук»)
+        for n in (os.listdir(root) if os.path.isdir(root) else []):
+            take(pipeline.read_json(os.path.join(root, n, "sounds.json"), None))
         keep, drop = [], []
         for u in cfg.get("sound_lib") or []:
             (drop if (u.get("gen") and u.get("id") not in used) else keep).append(u)
@@ -5118,7 +5121,9 @@ class Api:
             why = "Для этого ролика нет данных о монтаже (он собран старой версией): быструю пересборку звука сделать нельзя, только полную."
         elif not (res and os.path.isfile(res)):
             why = "Готовое видео не найдено: возможно, его переместили или удалили."
-        return {"ok": True, "music": music if isinstance(music, dict) else None, "sounds": sounds if isinstance(sounds, dict) else None,
+        base = os.path.basename(d).partition("@")[0]
+        text = str(rec.get("script") or "").strip() or self._job_script(d, base) or str((pipeline.read_json(os.path.join(d, "transcript.json"), {}) or {}).get("text") or "").strip()
+        return {"ok": True, "text": text, "title": rec.get("title") or base, "music": music if isinstance(music, dict) else None, "sounds": sounds if isinstance(sounds, dict) else None,
                 "audio": audio if audio and os.path.isfile(audio) else "", "result": res if res and os.path.isfile(res) else "", "can_fast": not why, "why": why}
 
     def job_save_audio(self, job_id, music, sounds):

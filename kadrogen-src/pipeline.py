@@ -4701,6 +4701,10 @@ def sfx_autogen(cfg, st, user, only_missing=True, variants=1):
     в c["_alts"] (окно покажет их на выбор). → (список «своих» с новыми, число сделанных, ошибки)."""
     if not voicer_key(cfg):
         return user, 0, []
+    for c in st["cues"]:  # звук, сделанный Voicer, мог быть удалён с диска: делаем заново, а не пропускаем молча
+        if c["on"] and str(c["sound"] or "").startswith("g_") and (c.get("prompt") or c.get("ru")) and not sfx.sound_file(c["sound"], user):
+            log(f"звуки: файла «{c.get('ru') or c['sound']}» больше нет, делаю заново")
+            c["sound"], c["trim"] = "", None
     todo = [c for c in st["cues"] if c["on"] and not c["sound"] and (c.get("prompt") or c.get("ru"))]
     made, errs = 0, []
     if not todo:

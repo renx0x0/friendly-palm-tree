@@ -2372,6 +2372,7 @@ function draftPayload() {
   return {sm: sideMax, audio: audioPath || '', source, script: F.script || '', name: F.name || '', rwText: F.rwText || '', rwUrl: F.rwUrl || ''};
 }
 function draftTick() {  // раз в пару секунд: черновик пишется в настройки (переживает перезапуск); ролик запущен — черновик стирается
+  if (typeof JA !== 'undefined' && JA.bak) return;  // открыт готовый ролик: его озвучка — не черновик
   try {
     if (draftLive()) { const p = draftPayload(), j = JSON.stringify(p); if (j !== DRAFTLAST) { DRAFTLAST = j; pywebview.api.save_config({draft: p}); } }
     else if (DRAFTLAST !== '') { DRAFTLAST = ''; pywebview.api.save_config({draft: null}); }
@@ -4463,9 +4464,9 @@ function jaPaint() {
   $('jd_qa').textContent = pt('Что изменить без генерации', 'Change without generating');
   $('jd_am_t').textContent = pt('Музыка', 'Music'); $('jd_am_s').textContent = ok ? jaMusicText() : (i ? pt('нет данных ролика', 'no data') : pt('загружаю…', 'loading…'));
   $('jd_as_t').textContent = pt('Звуки и фон', 'Sounds and background'); $('jd_as_s').textContent = ok ? jaSoundText() : (i ? pt('нет данных ролика', 'no data') : pt('загружаю…', 'loading…'));
-  $('jd_am_a').textContent = ok ? pt('изменить ›', 'change ›') : ''; $('jd_as_a').textContent = ok ? pt('изменить ›', 'change ›') : '';
+  $('jd_am_a').textContent = ok ? pt('изменить ›', 'change ›') : ''; $('jd_as_a').textContent = ok ? (jaNoSound() && JA.info.text ? pt('подобрать ›', 'find ›') : pt('изменить ›', 'change ›')) : '';
   $('jd_ar_m').classList.toggle('chg', JA.dm); $('jd_ar_s').classList.toggle('chg', JA.ds);
-  $('jd_am_a').onclick = ok ? jaMusic : null; $('jd_as_a').onclick = ok ? jaSounds : null;
+  $('jd_am_a').onclick = ok ? jaMusic : null; $('jd_as_a').onclick = ok ? () => jaSounds(jaNoSound() && !!JA.info.text) : null;
   const changed = JA.dm || JA.ds, fast = !!(i && i.can_fast);
   $('jd_how').style.display = changed ? '' : 'none';
   $('jd_qh').textContent = pt('Как пересобрать', 'How to rebuild');
@@ -4493,12 +4494,17 @@ async function jaMusic() {
   await jaEnter();
   await openMusic({v: MXV, onSave: m => { JA.music = m; JA.dm = true; MXV = mxCopy(m); jaPaint(); }});
 }
-async function jaSounds() {
+async function jaSounds(find) {
   if (!JA.info || !JA.info.audio) return;
   await jaEnter();
   SNTGT = {onSave: v => { JA.sounds = v; JA.ds = true; SND = snNorm(snClean(v)); jaPaint(); }};
   await openSounds();
+  if (find !== true) return;  // «подобрать»: в ролике звука нет — сразу ищем по его тексту
+  await snFind(); if (!jaOn() || !$('sn_dlg').classList.contains('show')) return;
+  await snAtmFind(); if (SNW && SNW.atm.segs.length) { SNW.atm.on = true; snRenderAll(); }
+  if (SNW && (SNW.cues.length || SNW.atm.segs.length)) toast(pt(`Найдено: звуков ${SNW.cues.length}, мест с фоном ${SNW.atm.segs.length}. Нажмите «Сохранить», затем «Пересобрать звук»: недостающее сделает Voicer.`, 'Found. Press Save, then rebuild the sound.'), 9000);
 }
+const jaNoSound = () => { const x = JA.sounds || (JA.info && JA.info.sounds); return !JA.ds && (!x || x.on === false || !((x.cues || []).some(q => q.on !== false) || (x.atm && x.atm.on && (x.atm.segs || []).length))); };
 async function jaSaveOnly() {
   if (!(JA.dm || JA.ds)) return true;
   const r = await pywebview.api.job_save_audio(JA.id, JA.music, JA.sounds);
@@ -5139,7 +5145,8 @@ const durKey = o => { o = o || {audio: audioPath, source, script: F.script}; ret
 let MXTOTKEY = '';
 const fcNow = () => LASTFC && LASTFC.duration && LASTFC._key === durKey() ? LASTFC : null;
 const clDur = () => { if (MXTOT && MXTOTKEY !== durKey()) MXTOT = null; return MXTOT || (fcNow() && fcNow().duration) || 0; };
-const clScript = () => { try { syncF(); } catch (e) {} const t = (typeof F !== 'undefined' && F.script) || ($('script') && $('script').value) || ''; return String(t || ''); };
+const jaOn = () => typeof JA !== 'undefined' && !!JA.bak;  // окна открыты на готовом ролике: текст, озвучка и сохранение — его, а не нового
+const clScript = () => { if (jaOn()) return String((JA.info && JA.info.text) || ''); try { syncF(); } catch (e) {} const t = (typeof F !== 'undefined' && F.script) || ($('script') && $('script').value) || ''; return String(t || ''); };
 function clPosOf(text) {  // где фраза стоит в сценарии (доля 0..1) или null
   const flat = s => { let o = '', ix = []; for (let i = 0; i < s.length; i++) { const ch = s[i].toLowerCase(); if (/[\p{L}\p{N}]/u.test(ch)) { o += ch; ix.push(i); } } return [o, ix]; };
   const [a, ix] = flat(clScript()), [q] = flat(text); if (!q || !a) return null;
@@ -5233,7 +5240,7 @@ function clRenderBars() {
 }
 function findFresh(has, what) {
   if (typeof AQ !== 'undefined' && AQ && AQ.run) return has ? true : false;
-  if (typeof JA !== 'undefined' && JA.bak) { toast(pt('Для готового ролика поиск по сценарию отключён: он взял бы текст нового ролика. Меняйте громкость, включайте и выключайте блоки и звуки, меняйте треки.', 'Search by script is off for a finished video.'), 7000); return null; }  // список уже есть: повторный поиск заменит его и может дать другой набор — спросим; нет — берётся прежний результат по этому сценарию
+  if (jaOn() && !(JA.info && JA.info.text)) { toast(pt('У этого ролика не сохранился текст, искать по нему нельзя.', 'No text saved for this video.'), 6000); return null; }  // список уже есть: повторный поиск заменит его
   if (!has) return false;
   return confirm(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`)) ? true : null;
 }
@@ -5492,7 +5499,7 @@ function snLabels() {
   $('sn_sum').textContent = none ? pt('нет — только озвучка', 'none — voice only') : s;
   $('sn_dot').classList.toggle('on', !none);
 }
-async function snSave() { await pywebview.api.save_config({sounds: snClean(SND)}); snLabels(); try { if (typeof syncRv === 'function') syncRv(); } catch (e) {} }
+async function snSave() { if (jaOn()) return; await pywebview.api.save_config({sounds: snClean(SND)}); snLabels(); try { if (typeof syncRv === 'function') syncRv(); } catch (e) {} }
 async function snMaster(ev) {
   if (ev) ev.stopPropagation();
   const none = snSummary(SND) === pt('нет', 'none');
@@ -5772,7 +5779,7 @@ const SN_AMB_COL = ['#2c5aa8', '#2c8a5a', '#a8742c', '#8a2c6e', '#2c8a8a', '#7a5
 const atBase = k => String(k || '').split('~')[0];
 const ATWV = {};  // волны сделанных вариантов фона
 const snAmb = k => { const b = SLIB.amb.find(a => a.id === atBase(k)); return b && atBase(k) !== k ? {...b, have: true, wave: ATWV[k] || b.wave} : b; };
-const snVideo = () => { const p = String(audioPath || ''); return p ? p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').slice(0, 60) : ''; };  // подпись ролика у новых фонов и звуков
+const snVideo = () => { if (jaOn() && JA.info && JA.info.title) return String(JA.info.title).slice(0, 60); const p = String(audioPath || ''); return p ? p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').slice(0, 60) : ''; };  // подпись ролика у новых фонов и звуков
 function snAmbOpts(sel) {  // фоны: новые под этот ролик / из прошлых роликов / встроенные по группам
   const one = (a, sub) => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.ru || a.id)}${sub ? ' · ' + esc(sub) : ''}${a.have ? '' : ' · ' + pt('сделает Voicer', 'Voicer')}</option>`;
   const used = new Set(((SNW && SNW.atm && SNW.atm.segs) || []).map(x => atBase(x.kind || ''))), vid = snVideo() || String(clScript() || '').split(/\s+/).filter(Boolean).slice(0, 5).join(' ').slice(0, 60);
@@ -7405,7 +7412,7 @@ function mxGuide() {
 }
 
 /* p201: «Подготовить всё» — фоны, звуки, музыка и «в сцене» заранее, в фоне */
-var PREPST = null, PREPT = 0, PREPAPPLIED = 0, PREPDISMISS = 0;
+var PREPJOB = '', PREPST = null, PREPT = 0, PREPAPPLIED = 0, PREPDISMISS = 0;
 const prepOpen = id => { const d = $(id); return !!(d && d.classList.contains('show')); };
 function prepWork() {  // с чем работаем: с рабочей копией окна (открытого или с несохранёнными правками: «нашли в Звуках, не сохранили, нажали из Музыки»), иначе с сохранённой
   let W = prepOpen('sn_dlg') ? SNW : (SND || SNW), M = prepOpen('music_dlg') ? MXW : MXV, unsaved = [];
@@ -7442,7 +7449,7 @@ async function prepStart() {
   if (!req.mus) w.push(pt('в «Музыке» ещё не искали', 'music not searched yet'));
   let r = null; try { r = await pywebview.api.prep_start(req); } catch (e) { r = {ok: false, error: String(e)}; }
   if (!r || !r.ok) { toast(esc((r && r.error) || pt('Не удалось начать подготовку.', 'Failed to start.')), 6000); return; }
-  PREPAPPLIED = 0; PREPDISMISS = 0; if (w.length) toast(pt('Готовлю то, что найдено (', 'Preparing what was found (') + w.join(', ') + ').', 6000);
+  PREPJOB = jaOn() ? JA.id : ''; PREPAPPLIED = 0; PREPDISMISS = 0; if (w.length) toast(pt('Готовлю то, что найдено (', 'Preparing what was found (') + w.join(', ') + ').', 6000);
   prepPoll(true);
 }
 function prepPoll(go) {
@@ -7455,6 +7462,7 @@ function prepPoll(go) {
   if (go) tick();
 }
 async function prepApply(st) {
+  if (PREPJOB !== (jaOn() ? JA.id : '')) return;  // готовили для другого ролика (нового или готового): применим, когда откроют его
   PREPAPPLIED = st.id;
   const R = st.res || {snd: {}, mus: {}}, T = [], tg = (a) => { if (a && !T.includes(a)) T.push(a); };
   let dirty = false;
