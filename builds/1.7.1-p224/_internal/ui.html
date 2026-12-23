@@ -1948,6 +1948,7 @@
   <div class="setg"><div class="sl" id="st_l_lang"></div><div class="seg2" id="st_lang"></div></div>
   <div class="setg"><div class="sl" id="st_l_store"></div><div id="st_store"></div><div class="sn" id="st_n_store"></div></div>
   <div class="setg"><div class="sl" id="st_l_hw"></div><label class="hwrow"><input type="checkbox" id="st_hw" onchange="hwToggle()"><span id="st_hw_t"></span></label><div class="sn" id="st_hw_s"></div></div>
+  <div class="setg"><div class="sl" id="st_l_pf"></div><label class="hwrow"><input type="checkbox" id="st_pf" onchange="pfToggle(this.checked)"><span id="st_pf_t"></span></label><div class="sn" id="st_pf_s"></div></div>
   <div class="setg"><div class="sl" id="st_l_keys"></div><div><button class="ghost" id="st_keys" onclick="$('set_dlg').classList.remove('show'); openKeysTable()"></button></div><div class="sn" id="st_n_keys"></div></div>
   <div class="setg"><div class="sl" id="st_l_help"></div><div><button class="ghost" id="st_help" onclick="pywebview.api.open_help()"></button></div><div class="sn" id="st_ver"></div></div>
   <div style="display:flex;margin-top:auto"><span style="flex:1"></span><button class="primary" id="st_close"></button></div></div></div>
@@ -2285,6 +2286,8 @@ function setRender() {
   $('st_l_store').textContent = pt('Рабочие файлы', 'Work files'); $('st_n_store').textContent = pt('Заготовки — это картинки, клипы, промпты и озвучка ваших роликов. Готовые видео лежат отдельно и при очистке не удаляются.', 'Work files are images, clips, prompts and voice-overs. Finished videos are kept.');
   $('st_l_hw').textContent = pt('Скорость монтажа', 'Assembly speed'); $('st_hw_t').textContent = pt('Кодировать на видеокарте (быстрее)', 'Encode on the graphics card (faster)');
   if ($('st_hw')) $('st_hw').checked = HWON; if ($('st_hw_s') && !$('st_hw_s').textContent) $('st_hw_s').textContent = pt('Видеокарта NVIDIA, AMD или Intel кодирует видео в несколько раз быстрее процессора. Файл получается чуть больше при том же виде. Если карта не подойдёт, программа сама вернётся к процессору. Включается со следующего ролика.', 'GPU encoding is several times faster; falls back to the CPU on any problem.');
+  $('st_l_pf').textContent = pt('Профили', 'Profiles'); $('st_pf_t').textContent = pt('Показывать профили в меню и на шаге «Режим и стиль»', 'Show profiles in the menu and on the Mode step'); $('st_pf').checked = PFON;
+  $('st_pf_s').textContent = pt('Нужны, если промпты пишет программа по мастер-промпту. Со своими промптами из файла можно выключить: сами профили не удаляются.', 'Needed when the app writes prompts. Turning this off does not delete any profile.');
   $('st_l_keys').textContent = pt('Ключи и сервисы', 'Keys & services'); $('st_keys').textContent = pt('Открыть таблицу ключей', 'Open the keys table'); $('st_n_keys').textContent = pt('Ключи сервисов картинок, текстов, озвучки и стоков, проверка и выбор движков. То же открывается кнопкой «Ключи» на шаге «Сервисы».', 'Keys for all services.');
   $('st_l_help').textContent = pt('Справка', 'Help'); $('st_help').textContent = pt('Открыть инструкцию', 'Open the manual'); $('st_close').textContent = pt('Готово', 'Done');
   $('st_ver').textContent = [APP_VERSION ? `v${APP_VERSION}` : '', LIMTXT].filter(Boolean).join(' · ');
@@ -2373,7 +2376,7 @@ function draftCard() {
 let DRAFTLAST = '';
 function draftPayload() {
   try { syncF(); } catch (e) {}
-  return {sm: sideMax, audio: audioPath || '', source, script: F.script || '', name: F.name || '', rwText: F.rwText || '', rwUrl: F.rwUrl || ''};
+  return {sm: sideMax, audio: audioPath || '', source, script: F.script || '', name: F.name || '', nameAuto: F.nameAuto || '', rwText: F.rwText || '', rwUrl: F.rwUrl || ''};
 }
 function draftTick() {  // раз в пару секунд: черновик пишется в настройки (переживает перезапуск); ролик запущен — черновик стирается
   if (typeof JA !== 'undefined' && JA.bak) return;  // открыт готовый ролик: его озвучка — не черновик
@@ -2386,7 +2389,7 @@ setInterval(draftTick, 2500);
 function draftRestore(d) {  // при запуске программы: вернуть незаконченный ролик
   try {
     if (!d || draftLive()) return;
-    audioPath = d.audio || ''; source = d.source === 'script' ? 'script' : 'mp3'; F.script = d.script || ''; F.name = d.name || ''; F.rwText = d.rwText || ''; F.rwUrl = d.rwUrl || '';
+    audioPath = d.audio || ''; source = d.source === 'script' ? 'script' : 'mp3'; F.script = d.script || ''; F.name = d.name || ''; F.nameAuto = d.nameAuto || ''; F.rwText = d.rwText || ''; F.rwUrl = d.rwUrl || '';
     sideMax = Math.max(2, Math.min(5, +d.sm || 2)); DRAFTLAST = JSON.stringify(draftPayload());
     if (audioPath) { const e = $('file_name'); if (e) e.value = audioPath; try { autoFindPrompts(audioPath); } catch (e2) {} }
     try { sideNav(); homeRender(); } catch (e) {}
@@ -2415,7 +2418,7 @@ function sideNav() {
   $('sd_home_t').textContent = pt('Главная', 'Home'); $('sd_home').classList.toggle('cur', cur === 0); if ($('svc_keys')) $('svc_keys').textContent = pt('Ключи', 'Keys');
   let live = false; try { live = jobRunning; } catch (e) {}
   $('sd_nav').innerHTML = `<div class="sd_it can${cur === 7 ? ' cur' : ''}" onclick="openQueue()">${pt('Очередь', 'Queue')}${live ? '<span class="live"></span>' : sdN(() => queueItems.filter(q => q.status === 'queued' || q.status === 'running' || q.status === 'assembling').length)}</div>`
-    + `<div class="sd_it can" onclick="openProfiles()">${pt('Профили', 'Profiles')}</div>`
+    + (PFON ? `<div class="sd_it can" onclick="openProfiles()">${pt('Профили', 'Profiles')}</div>` : '')
     + `<div class="sd_it can" onclick="openHeroes()">${pt('Герои', 'Heroes')}${sdN(() => HEROES.length)}</div>`;
   runCard();
   const nameOf = {1: pt('Сервисы', 'Services'), 2: pt('Режим и стиль', 'Mode'), 3: pt('Оформление', 'Look'), 4: pt('Озвучка и файлы', 'Voice & files'), 5: pt('Проверка', 'Review'), 6: pt('Создание', 'Creating')};
@@ -2479,10 +2482,15 @@ function fillFg() {
 }
 $('fgimg_sel').addEventListener('change', () => { fgImg = $('fgimg_sel').value; pywebview.api.save_config({fg_image_model: fgImg}); });
 $('fgvid_sel').addEventListener('change', () => { fgVid = $('fgvid_sel').value; pywebview.api.save_config({fg_video_model: fgVid}); });
-let profileName = '', PROFILES = [];
+let profileName = '', PROFILES = [], PFON = false;  // PFON: профили включены в «Настройках»
+async function pfToggle(on) {
+  await pywebview.api.save_config({profiles_on: on}); PFON = on; profileName = '';
+  if (on) { try { const c = (await pywebview.api.get_state()).config || {}; PROFILES = c.profiles || PROFILES; profileName = PROFILES.includes(c.profile) ? c.profile : ''; } catch (e) {} }
+  fillProfiles(); styleHint(); sideNav(); if (cur === 4) renderAccess();
+}
 let profileManual = false;
 function fillProfiles() {
-  $('pm_row').style.display = profileName ? '' : 'none';
+  $('pm_row').style.display = profileName ? '' : 'none'; $('prof_sel').closest('.srow').style.display = PFON ? '' : 'none';
   $('use_pm').checked = profileManual;
   $('pm_t').textContent = pt('Промпты пишу сам в своём чате и вставляю в программу (fast-gen для промптов не используется)', 'I write prompts in my own chat and paste them in (fast-gen is not used for prompts)');
   const opts = [['', t('prof_none')]].concat(PROFILES.map(p => [p, p]));
@@ -3067,7 +3075,7 @@ function promptsNote(r) {
   const parts = [`${r.prompts} ${pt('промптов', 'prompts')}${r.blocks > 1 ? ` ${pt('в', 'in')} ${r.blocks} ${pt('блоках', 'blocks')}` : ''}`];
   if (r.sec_per_frame) parts.push(`~${String(r.sec_per_frame).replace('.', ',')} ${pt('с на кадр', 's per frame')}`);
   if (r.sec_per_frame && mode() !== 'images') parts.push(r.clip_trim_pct ? pt(`у клипов Veo (8 с) уйдёт в обрезку ~${r.clip_trim_pct}%`, `~${r.clip_trim_pct}% of each 8 s Veo clip is trimmed`) : pt('клипы Veo используются целиком', 'Veo clips are used whole'));
-  parts.push(pt('профиль и fast-gen для промптов не используются', 'profile and fast-gen prompts are not used'));
+  parts.push(PFON ? pt('профиль и fast-gen для промптов не используются', 'profile and fast-gen prompts are not used') : pt('fast-gen для промптов не используется', 'fast-gen is not used for prompts'));
   return parts.join(' · ') + ((r.issues || []).length ? `<br><span class="warn">${pt('Замечания', 'Remarks')}: ${esc(r.issues.join('; '))}</span>` : '');
 }
 function promptsRows() {
@@ -3879,7 +3887,7 @@ async function loadConfig(keepScreen) {
   r = document.querySelector(`input[name=fgq][value=${c.quality || 'speed'}]`); if (r) r.checked = true;
   $('use_tts').checked = false; $('use_subs').checked = !!c.subtitles; $('use_motion').checked = !!c.motion; $('use_hd').checked = !!c.hd_images; $('use_qa').checked = !!c.qa_images; $('use_speed').checked = !!c.speed_copies; qaEngine = c.qa_engine || 'gemini'; qaModel = c.qa_model || ''; mark();
   $('vf').value = c.video_first || 0; drawVf();
-  PROFILES = c.profiles || []; profileName = PROFILES.includes(c.profile) ? c.profile : ''; profileManual = !!c.profile_manual; fillProfiles();
+  PROFILES = c.profiles || []; PFON = !!c.profiles_on; profileName = PFON && PROFILES.includes(c.profile) ? c.profile : ''; try { sideNav(); } catch (e) {} profileManual = !!c.profile_manual; fillProfiles();
   FG_MODELS = c.fg_models || FG_MODELS; fgImg = c.fg_image_model || ''; fgVid = c.fg_video_model || ''; fillFg();
   OUTDIR = {dir: c.output_dir || '', def: c.default_output || '', sub: c.out_sub !== false};
   MXKEY = !!c.has_voicer; if (c.music_opts) { MXMODE = c.music_opts.mode; MXBLK = c.music_opts.blk; MXSCOPE = c.music_opts.scope; MXBYM = c.music_opts.bymood !== false; } FXS = c.fx || {}; OVL = ovNorm(c.overlays); SND = snNorm(c.sounds); SLIB.user = c.sound_lib || []; if ($('fx_lbl')) fxLabels(); try { ovLabels(); snLabels(); } catch (e) {} lookLoad(); heroesLoad();
@@ -4150,9 +4158,13 @@ function setSource(v) { source = v; $('use_tts').checked = v === 'script'; mark(
 async function pickScript() {  // сценарий из .txt: как «выбрать .txt» у готовых промптов; вставить текст в поле можно и по-старому
   const r = await pywebview.api.pick_script();
   if (!r || !r.ok) { if (r && r.error) toast(esc(r.error), 6000); return; }
-  setScript(r.text); toast(pt(`Сценарий загружен: ${esc(r.name)} · ${r.words} слов.`, `Script loaded: ${esc(r.name)} · ${r.words} words.`), 5000);
+  setScript(r.text, r.title); toast(pt(`Сценарий загружен: ${esc(r.name)} · ${r.words} слов.`, `Script loaded: ${esc(r.name)} · ${r.words} words.`), 5000);
 }
-window.setScript = function (text) { F.script = text; if (rwOn() && rwSrc === 'text') { F.rwText = text; const e = $('rw_text'); if (e) e.value = text; } else { const e = $('script'); if (e) e.value = text; } $('s_prep').textContent = ''; };
+function autoName(title) {  // название ролика из файла сценария; вписанное руками не трогаем
+  const e = $('video_name'), now = (e ? e.value : F.name || '').trim(); if (!title || (now && now !== F.nameAuto)) return;
+  F.name = F.nameAuto = title; if (e) e.value = title;
+}
+window.setScript = function (text, title) { autoName(title); F.script = text; if (rwOn() && rwSrc === 'text') { F.rwText = text; const e = $('rw_text'); if (e) e.value = text; } else { const e = $('script'); if (e) e.value = text; } $('s_prep').textContent = ''; };
 window.setAudio = function (p) { audioPath = p; const e = $('file_name'); if (e) e.value = p; $('s_prep').textContent = ''; if (cur === 4) renderAccess(); if (p) autoFindPrompts(p); };
 function applyLang() {
   if (typeof homeLabels === 'function') { homeLabels(); subBtnLabel(); trLabel(); pfLabel(); lbEditLabels(); vqLabels(); fxLabels(); try { ovLabels(); snLabels(); } catch (e) {} heroLabels(); sideRender(); lookRender(); styleHint(); stockLabels(); }

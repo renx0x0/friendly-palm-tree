@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p223"
+VERSION = "1.7.1-p224"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -1270,7 +1270,7 @@ class Api:
             "base_urls": {k: cfg.get(k + "_base_url", "") for k in ("openai", "anthropic", "gemini")}, "base_defaults": dict(endpoints.DEFAULTS),
             "quality": cfg.get("quality", "speed"), "motion": bool(cfg.get("motion", False)), "hd_images": bool(cfg.get("hd_images", False)), "video_first": _vf(cfg.get("video_first", 0)),
             "tts_recent": cfg.get("tts_recent", []), "data_dir": data_dir(), "portable": data_dir() == app_dir(),
-            "profiles": pipeline.list_profiles(), "profile": cfg.get("profile", ""),
+            "profiles": pipeline.list_profiles(), "profile": cfg.get("profile", ""), "profiles_on": profiles_on(cfg),
             "source": cfg.get("source", "mp3"), "tts_service": cfg.get("tts_service", "voicegen"), "tts_voice": cfg.get("tts_voice", ""),
             "rewrite": bool(cfg.get("rewrite", False)), "rewrite_engine": cfg.get("rewrite_engine", "fastgen"), "rewrite_source": cfg.get("rewrite_source", "youtube"),
             "rewrite_url": cfg.get("rewrite_url", ""), "rewrite_words": cfg.get("rewrite_words", 1500), "rewrite_lang": cfg.get("rewrite_lang", "польском"),
@@ -1362,6 +1362,13 @@ class Api:
         if "profile" in data:
             p = str(data.get("profile") or "").strip()
             cfg["profile"] = p if (not p or p in pipeline.list_profiles()) else cfg.get("profile", "")
+        if "profiles_on" in data:
+            on = bool(data["profiles_on"])
+            if not on and cfg.get("profile"):  # выключили: скрытый профиль не должен ничего менять, но помним, какой был
+                cfg["profile_last"], cfg["profile"] = cfg["profile"], ""
+            elif on and not cfg.get("profile") and cfg.get("profile_last") in pipeline.list_profiles():
+                cfg["profile"] = cfg["profile_last"]
+            cfg["profiles_on"] = on
         if data.get("lang") in ("ru", "en"):
             cfg["lang"] = data["lang"]
         for k in ("openai", "anthropic", "gemini"):
@@ -2105,7 +2112,7 @@ class Api:
                 continue
         if text is None or not text.strip():
             return {"ok": False, "error": "В файле нет текста или неизвестная кодировка."}
-        return {"ok": True, "text": text.strip(), "name": os.path.basename(path), "words": len(text.split())}
+        return {"ok": True, "text": text.strip(), "name": os.path.basename(path), "title": script_title(path), "words": len(text.split())}
 
     def pick_prompts(self):
         res = WINDOW.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False, file_types=("Промпты (*.txt)", "Все файлы (*.*)"))
@@ -5094,7 +5101,8 @@ class Api:
             freed = self._reset_job(d, images=bool(o.get("reset_images")), videos=True)
             pipeline.log(f"перезапуск «{name}»: удалено {'картинки и ' if o.get('reset_images') else ''}оживление ({freed / 1e6:.0f} МБ)")
         if not args.get("prompts_file"):  # у готовых промптов профиля нет — выбранный в окне не трогаем
-            cfg["profile"] = args.get("profile") or ""
+            if profiles_on(load_cfg()):
+                cfg["profile"] = args.get("profile") or ""
         save_cfg(cfg)
         with LOCK:
             STATE.update({"running": True, "stage": "start", "done": 0, "total": 0, "message": "продолжаю", "log": [], "result": None,
@@ -5428,6 +5436,20 @@ class Api:
         return False
 
 
+def script_title(path):
+    """Название ролика по файлу сценария. Общее имя («сценарий.txt») ничего не говорит — тогда берём имя папки ролика."""
+    stem = os.path.splitext(os.path.basename(path))[0].strip()
+    if stem.lower().replace("ё", "е") in ("сценарий", "текст", "script", "guion", "texto", "text", "skript", "drehbuch", "scenariusz", "tekst", "новый текстовый документ"):
+        stem = os.path.basename(os.path.dirname(os.path.abspath(path))).strip() or stem
+    return stem[:120].strip()
+
+
+def profiles_on(cfg):
+    """Профили — включаемая опция в настройках. Пока её не трогали: включена только у тех, у кого профиль выбран."""
+    v = cfg.get("profiles_on")
+    return bool(cfg.get("profile")) if v is None else bool(v)
+
+
 def on_drop(event):
     files = event.get("dataTransfer", {}).get("files", [])
     for f in files:
@@ -5441,7 +5463,7 @@ def on_drop(event):
                     text = raw.decode("utf-8-sig")
                 except UnicodeDecodeError:
                     text = raw.decode("cp1251", errors="replace")
-                WINDOW.evaluate_js(f"window.setScript({json.dumps(text)})")
+                WINDOW.evaluate_js(f"window.setScript({json.dumps(text)}, {json.dumps(script_title(path))})")
             except Exception:
                 pass
         else:
