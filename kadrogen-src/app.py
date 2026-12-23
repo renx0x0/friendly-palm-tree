@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p222"
+VERSION = "1.7.1-p223"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -4701,7 +4701,12 @@ class Api:
                 url = None
         sk = pipeline.stock.record(d).get(str(i)) or {}
         stock_info = {"src": pipeline.stock.SOURCE_NAMES.get(sk["src"], sk["src"]), "kind": sk.get("kind"), "q": sk.get("q"), "page": sk.get("page")} if sk.get("src") else None
+        run = self._running_dir()
+        live = bool(run) and os.path.normcase(run) == os.path.normcase(d)
+        with pipeline.REDO_LOCK:
+            waiting = live and i in pipeline.REDO
         return {"ok": True, "i": i, "img": url, "video": os.path.exists(vid), "total": len(scenes), "stock": stock_info,
+                "job": os.path.basename(d), "live": live, "redo": waiting,
                 "video_mb": round(os.path.getsize(vid) / 1048576, 1) if os.path.exists(vid) else 0,
                 "text": str(sc.get("text") or ""), "prompt": str(sc.get("raw_prompt") or sc.get("prompt") or ""),
                 "start": round(float(sc.get("start", 0) or 0), 1), "end": round(float(sc.get("end", 0) or 0), 1)}
@@ -4724,7 +4729,12 @@ class Api:
             return {"ok": False, "error": "Нет такого кадра."}
         cur = scenes[i].get("prompt") or ""
         prompt = " ".join(str(prompt or "").split())
-        changed = bool(prompt) and prompt != " ".join(cur.split())
+        # в окне показан raw_prompt: если его не трогали, это не правка
+        same = {" ".join(str(x or "").split()) for x in (cur, scenes[i].get("raw_prompt"))}
+        changed = bool(prompt) and prompt not in same
+        with ASM_LOCK:
+            if (ASM_JOBS.get(os.path.normcase(d)) or {}).get("state") == "running":  # монтируется в фоне: файлы кадров сейчас читает сборка
+                return {"ok": False, "running": True, "late": True}
         run = self._running_dir()
         if run and os.path.normcase(run) == os.path.normcase(d):
             if changed:
