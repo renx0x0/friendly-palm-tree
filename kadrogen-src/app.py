@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p224"
+VERSION = "1.7.1-p225"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -118,6 +118,7 @@ def queue_public():
     for x in QUEUE:
         d = {k: x.get(k) for k in ("id", "title", "name", "source", "voice", "style", "status", "result", "error", "profile", "out_dir", "prompts_file", "out_sub", "audio", "origin_title")}
         d["words"] = len(str(x.get("script") or "").split())
+        d["job"] = os.path.basename(x["job_dir"]) if x.get("job_dir") else ""
         out.append(d)
     return out
 
@@ -1866,6 +1867,32 @@ class Api:
     def queue_list(self):
         with LOCK:
             return {"items": queue_public(), "active": bool(STATE.get("queue_active"))}
+
+    _qest = {}  # прогноз ждущих роликов: ключ → {"minutes", "credits"}
+
+    def queue_estimate(self):
+        """Сколько займёт каждый ждущий ролик: тот же прогноз, что на «Проверке». Очередь по нему показывает время начала."""
+        cfg = load_cfg()
+        with LOCK:
+            items = [dict(x) for x in QUEUE if x.get("status") == "queued"]
+        out = {}
+        for x in items:
+            o = dict(x.get("opts") or {})
+            o.update({"source": "script" if x.get("source") == "script" else "mp3", "script": x.get("script") or "",
+                      "audio": x.get("voice_file") or o.get("voice_file") or x.get("audio") or ""})
+            o.setdefault("mode", cfg.get("mode", "images"))
+            o.setdefault("providers", cfg.get("image_providers"))
+            key = (x.get("id"), o["mode"], str(o["providers"]), cfg.get("quality"), cfg.get("hd_images"), cfg.get("video_first"), o["audio"], len(o["script"]))
+            if key not in self._qest:
+                try:
+                    e = estimate_plan(o)
+                except Exception:
+                    e = {}
+                if not e.get("ok"):
+                    continue
+                self._qest[key] = {"minutes": e["minutes"], "credits": e["credits"]}
+            out[x["id"]] = self._qest[key]
+        return {"ok": True, "items": out}
 
     def queue_add(self, item):
         src = (item or {}).get("source") or "mp3"

@@ -1654,6 +1654,37 @@
 
   /* p205: места внутри блока в плеере */
   .lvdock .lvpts { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--ink2); } .lvdock .lvpts button { height:26px; padding:0 10px; border-radius:13px; border:1px solid color-mix(in srgb, var(--ink) 14%, transparent); background:transparent; color:var(--ink2); font:inherit; font-size:12px; cursor:pointer; } .lvdock .lvpts button.on { background:var(--sec, var(--acc)); border-color:transparent; color:#0f1218; font-weight:700; }
+  /* ===== p225: новый вид — левое меню, «Главная», «Очередь» ===== */
+  #side { gap:0; padding:22px 14px 14px; } #side .sd_home { height:40px; box-sizing:border-box; padding:0 10px; font-size:14.5px; } #side .sd_home svg { width:18px; height:18px; } #side .sd_new { margin:14px 0 18px; font-size:14.5px !important; }
+  #side .sd_it { height:38px; box-sizing:border-box; padding:0 10px; font-size:14px; } #sd_steps .sd_it { height:40px; } #side .sd_it .cnt { font-size:13px; }
+  #sd_nav { padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--line2); } #side .sd_cap { display:none; }
+  #side .sd_it.done .n { color:#0d2418; } #side .sd_draft { margin:8px 0 0; padding:8px 10px; border:1px dashed color-mix(in srgb, var(--warn) 55%, var(--line)); background:transparent; color:var(--warn); font-size:12.5px; } #side .sd_draft:hover { background:color-mix(in srgb, var(--warn) 9%, transparent); color:var(--warn); }
+  #side .sd_bot { gap:8px; } #side #credit { order:-1; } #credit .ver { display:none; } #credit { font-size:12.5px !important; } #credit .lim { padding:0 6px; margin:0; background:transparent; gap:6px; } #credit .lim .lh { font-size:12px; }
+  #side .sd_bot .asmbar { order:3; } #side #sd_run { order:4; border-color:var(--line); padding:12px 13px; gap:8px; } #sd_run .rt { font-size:13.5px; } #sd_run .rh { display:none; } #sd_run .rs, #sd_run .rq { font-size:12.5px; } #sd_run .rs b { font-weight:400; color:var(--ink2); }
+  @media (max-height:760px) { #side .sd_it, #sd_steps .sd_it { height:34px; } #side .sd_new { margin:8px 0 10px; } #sd_nav { padding-bottom:8px; margin-bottom:8px; } }
+  .ib { width:34px; height:34px; padding:0 !important; display:inline-grid; place-items:center; border:1px solid var(--line); border-radius:9px; background:var(--bg3); color:var(--ink); flex:none; } .ib:hover { border-color:var(--ink2); } .ib svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; } .ib:disabled { opacity:.35; cursor:default; }
+  .sw2 { appearance:none; -webkit-appearance:none; width:38px; height:22px; border-radius:11px !important; background:var(--line); position:relative; cursor:pointer; flex:none; margin:0; border:0; transition:background .2s; } .sw2::after { content:""; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; } .sw2:checked { background:var(--acc); } .sw2:checked::after { left:19px; } .sw2:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
+  /* главная */
+  #hm_grid { display:block; padding:2px 6px 14px 2px; } .hsec { display:flex; align-items:center; gap:12px; margin:0 0 12px; font-size:16px; font-weight:600; } .hsec span { margin-left:auto; color:var(--ink2); font-size:13.5px; font-weight:400; } .hsec .lk { color:var(--acc2); cursor:pointer; }
+  .hwk { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:16px; margin-bottom:22px; } .hdn { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap:16px; grid-auto-rows:max-content; }
+  .hcard.wk { flex-direction:row; position:relative; padding:14px 14px 18px; gap:16px; min-height:112px; border-style:solid; border-color:var(--line); } .hcard.wk .cv, .hcard.wk.draft .cv { width:124px; height:104px; border-radius:9px; background-color:var(--bg3); display:grid; place-items:center; color:var(--ink2); font-size:14px; } .hcard.wk.draft .cv { background:var(--bg3); }
+  .hcard.wk .bd { padding:0; min-width:0; gap:4px; } .hcard .stl { font-size:13.5px; font-weight:600; color:var(--acc2); } .hcard .stl.warn { color:var(--warn); } .hcard .stl.bad { color:var(--err); } .hcard .stl.mute { color:var(--ink2); }
+  .hcard .tt { display:block; min-height:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14.5px; } .hcard .mt { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hcard.wk .ac { padding-top:7px; gap:8px; }
+  .hcard .ac button { height:32px; padding:0 14px; font-size:13.5px !important; } .hcard .ac button.ib { width:32px; padding:0 !important; } .hcard .ac button.go { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; } .hcard .ac button.go:hover { filter:brightness(1.1); }
+  .hcard.wk .pb { position:absolute; left:0; right:0; bottom:0; border-radius:0; height:3px; background:var(--line); } .hcard.wk .pb i { height:3px; border-radius:0; } .hcard.wk .pb.warn i { background:var(--warn); }
+  .hcard.dn .cv { height:142px; } .hcard.dn .bd { gap:5px; padding:11px 14px 13px; } .hcard.dn .ac { padding-top:7px; gap:7px; } .hcard.dn:hover, .hcard.wk:hover { border-color:color-mix(in srgb, var(--ink2) 45%, var(--line)); }
+  .hnew { min-height:0; padding:18px; } .hwk .hnew, .hdn .hnew { min-height:112px; } .hnew.one { width:100%; min-height:190px; }
+  #screen0 .topbar, #screen7 .topbar { padding-right:0; } .hm_tools #hm_folder, #screen7 .hm_tools button { height:38px; padding:0 17px; font-size:14px !important; font-weight:600; } #hm_q { height:38px; box-sizing:border-box; font-size:14px; }
+  /* очередь */
+  #screen7 .q7wrap { gap:24px; } #screen7 .q7main { gap:10px; } #screen7 .q7side { width:372px; } #screen7 .q7sec { font-size:16px; font-weight:600; color:var(--ink); margin:12px 0 2px; } #screen7 .q7sec:first-child { margin-top:0; } #screen7 .q7sec .lk { font-size:13.5px; font-weight:400; } #screen7 .q7sub:empty { display:none; }
+  #screen7 .q7h { padding:12px 18px; gap:12px; } #screen7 .q7t b { font-size:14.5px; } #screen7 .q7n { background:transparent; color:var(--ink2); font-size:19px; width:22px; } #screen7 .q7h button { font-size:13.5px !important; } #screen7 .q7h button.ib { width:34px; } #screen7 .q7h button.go { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; }
+  .q7tm { text-align:right; white-space:nowrap; flex:none; } .q7tm b { display:block; font-weight:600; font-size:14px; } .q7tm small { color:var(--ink2); font-size:12.5px; }
+  .q7now { display:flex; align-items:center; gap:20px; padding:16px 20px; } .q7now .th, .q7th { background:var(--bg3) center/cover no-repeat; border-radius:9px; flex:none; } .q7now .th { width:178px; height:100px; } .q7th { width:84px; height:47px; } .q7now .in { flex:1; min-width:0; } .q7now .st { color:var(--acc2); font-weight:600; font-size:13.5px; } .q7now .in > b { display:block; font-size:17px; font-weight:600; margin:5px 0 14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .q7now .q7row { margin-top:9px; }
+  #screen7 .q7c.run { background:color-mix(in srgb, var(--acc) 12%, var(--bg)); } #screen7 .q7c.asm .st { color:var(--warn); } #screen7 .q7c.bad .q7h { align-items:flex-start; } #screen7 .q7c.bad .q7err { color:var(--err); display:grid; margin-top:2px; } .q7err svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; } #screen7 .q7why { padding:0 18px 14px 50px; }
+  .q7big small { color:var(--ink2); font-size:14px; display:block; } .q7big b { display:block; font-size:30px; line-height:1.25; font-weight:700; margin:2px 0; } #screen7 .q7tiles { grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; } #screen7 .q7tiles div { padding:9px 10px; background:var(--bg); } #screen7 .q7tiles b { margin:0 0 2px; font-size:18px; font-weight:600; } #screen7 .q7tiles .ok b { color:var(--ok); } #screen7 .q7tiles .bad b { color:var(--err); }
+  .q7set { padding:4px 18px !important; gap:0 !important; } .q7opt { display:flex; align-items:center; gap:14px; padding:13px 0; cursor:pointer; } .q7opt + .q7opt { border-top:1px solid var(--line2); } .q7opt span { flex:1; line-height:1.4; color:var(--ink); } .q7opt span b { display:block; font-size:14px; } .q7opt small { display:block; margin-top:2px; color:var(--ink2); font-size:13px; } #screen7 .q7form input, #screen7 .q7form select { flex:none; width:100%; min-width:0; height:38px; padding:0 12px; font-size:14px; box-sizing:border-box; }
+  #screen7 .q7drop { margin-top:4px; padding:12px 18px; justify-content:center; } #screen7 .q7tip { color:var(--ink2); font-size:13px; line-height:1.45; padding:0 4px; }
+  @media (max-width:1250px) { #screen7 .q7side { width:300px; } #screen7 .q7tiles { grid-template-columns:repeat(2, minmax(0,1fr)); } .q7now .th { width:120px; height:68px; } }
 </style>
 </head>
 <body>
@@ -2304,7 +2335,7 @@ function runCard() {
   const el = $('sd_run'); if (!el) return; let on = false; try { on = jobRunning && !!RUN; } catch (e) {}
   el.classList.toggle('on', on && cur !== 6); if (!on) return;
   el.innerHTML = `<div class="rh"><i></i>${pt('Сейчас делается', 'In progress')}</div><div class="rt" title="${esc(RUN.title)}">${esc(RUN.title)}</div>`
-    + `<div class="rs"><span>${esc(RUN.stage)}</span><b>${RUN.pct}%</b></div><div class="rb"><i style="width:${RUN.pct}%"></i></div>`
+    + `<div class="rs"><span>${esc(RUN.stage)}</span><b>${RUN.pct}%${RUN.left ? pt(', ещё ', ', ') + fmtMin(RUN.left) : ''}</b></div><div class="rb"><i style="width:${RUN.pct}%"></i></div>`
     + (RUN.queued ? `<div class="rq">${pt('в очереди ещё: ', 'queued: ')}${RUN.queued}</div>` : '');
   el.title = pt('Открыть экран создания', 'Open the creation screen');
 }
@@ -2364,14 +2395,18 @@ function draftSrc() {
   } catch (e) {}
   return pt('источник пока не выбран', 'no source yet');
 }
+const HI = {folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', frames: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', warn: '<path d="M12 4L2.500 20h19z"/><path d="M12 10v4.500M12 17.300v.2"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>'};
+const hsvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HI[k]}</svg>`;
+const ib = (k, tip, fn, off) => `<button type="button" class="ib" title="${esc(tip)}" aria-label="${esc(tip)}"${off ? ' disabled' : ''} onclick="${fn}">${hsvg(k)}</button>`;  // кнопка-значок с подсказкой
 function draftCard() {
   if (!draftLive()) return '';
   const names = {1: pt('Сервисы', 'Services'), 2: pt('Режим и стиль', 'Mode'), 3: pt('Оформление', 'Look'), 4: pt('Озвучка и файлы', 'Voice & files'), 5: pt('Проверка', 'Review')};
   const sc = STEP_ORDER[sideMax - 1], pct = Math.round((sideMax - 1) / 5 * 100);
-  return `<div class="hcard draft"><div class="cv" onclick="draftContinue()" title="${pt('Продолжить', 'Continue')}"><span class="chip">${pt('Черновик', 'Draft')}</span><span class="dstep">${names[sc]}</span></div>`
-    + `<div class="bd"><div class="tt">${pt('Незаконченный ролик', 'Unfinished video')}</div><div class="pb"><i style="width:${pct}%"></i></div>`
-    + `<div class="mt">${esc(draftSrc())} · ${pt(`остановились на шаге «${names[sc]}» (${sideMax} из 6)`, `stopped at “${names[sc]}” (${sideMax} of 6)`)}</div>`
-    + `<div class="ac"><button class="main" onclick="draftContinue()">${pt('Продолжить', 'Continue')}</button><span class="sp"></span><button class="ghost" onclick="draftReset()">${pt('Сбросить', 'Discard')}</button></div></div></div>`;
+  return `<div class="hcard wk draft"><div class="cv" onclick="draftContinue()" title="${pt('Продолжить', 'Continue')}"><span class="dstep" style="font-size:14px;font-weight:400;color:var(--ink2)">${sideMax} ${pt('из', 'of')} 6</span></div>`
+    + `<div class="bd"><div class="stl warn">${pt('Черновик', 'Draft')}</div><div class="tt" title="${esc(draftSrc())}">${esc(draftSrc())}</div>`
+    + `<div class="mt">${pt(`остановились на шаге «${names[sc]}»`, `stopped at “${names[sc]}”`)}</div>`
+    + `<div class="ac"><button class="go" onclick="draftContinue()">${pt('Продолжить', 'Continue')}</button><button class="ghost" onclick="draftReset()">${pt('Сбросить', 'Discard')}</button></div></div><div class="pb warn"><i style="width:${pct}%"></i></div></div>`;
 }
 let DRAFTLAST = '';
 function draftPayload() {
@@ -2414,10 +2449,10 @@ function sideRender() {
   sideNav();
 }
 function sideNav() {
-  $('sd_set').innerHTML = `<div class="sd_it can" onclick="openSettings()">${pt('Настройки', 'Settings')}</div>`;
+  $('sd_set').innerHTML = `<div class="sd_it can" onclick="openSettings()">${pt('Настройки', 'Settings')}${APP_VERSION ? `<span class="cnt" title="${esc('v' + APP_VERSION)}">${esc(String(APP_VERSION).split('-').pop())}</span>` : ''}</div>`;
   $('sd_home_t').textContent = pt('Главная', 'Home'); $('sd_home').classList.toggle('cur', cur === 0); if ($('svc_keys')) $('svc_keys').textContent = pt('Ключи', 'Keys');
   let live = false; try { live = jobRunning; } catch (e) {}
-  $('sd_nav').innerHTML = `<div class="sd_it can${cur === 7 ? ' cur' : ''}" onclick="openQueue()">${pt('Очередь', 'Queue')}${live ? '<span class="live"></span>' : sdN(() => queueItems.filter(q => q.status === 'queued' || q.status === 'running' || q.status === 'assembling').length)}</div>`
+  $('sd_nav').innerHTML = `<div class="sd_it can${cur === 7 ? ' cur' : ''}" onclick="openQueue()">${pt('Очередь', 'Queue')}${sdN(() => queueItems.filter(q => q.status === 'queued' || q.status === 'running' || q.status === 'assembling').length)}</div>`
     + (PFON ? `<div class="sd_it can" onclick="openProfiles()">${pt('Профили', 'Profiles')}</div>` : '')
     + `<div class="sd_it can" onclick="openHeroes()">${pt('Герои', 'Heroes')}${sdN(() => HEROES.length)}</div>`;
   runCard();
@@ -2446,7 +2481,7 @@ function renderCredit() {
   const ver = [t('credit'), APP_VERSION ? `v${APP_VERSION}` : ''].filter(Boolean).join(' · ');
   let card = '';
   if (LIMS && (LIMS.items || []).length) {
-    card = `<div class="lim"><div class="lh">${pt('fast-gen · осталось в этом часе', 'fast-gen · left this hour')}</div>` + LIMS.items.map(i => {
+    card = `<div class="lim"><div class="lh">${pt('fast-gen, осталось в этом часе', 'fast-gen, left this hour')}</div>` + LIMS.items.map(i => {
       const known = i.left !== null && i.left !== undefined, pct = known && i.limit ? Math.max(0, Math.min(100, Math.round(i.left / i.limit * 100))) : 100;
       return `<div class="lr"><span>${esc(i.label)}</span><b>${known ? fmtN(i.left) + ' / ' + fmtN(i.limit) : fmtN(i.limit)}</b></div><div class="lb${pct < 15 ? ' low' : ''}" title="${known ? pct + '%' : ''}"><i style="width:${pct}%"></i></div>`; }).join('')
       + (LIMS.days !== null && LIMS.days !== undefined ? `<div class="ld">${pt('подписка: ещё ', 'plan: ')}${LIMS.days} ${pt('дн.', 'd')}</div>` : '') + `</div>`;
@@ -3332,25 +3367,34 @@ function runSumLocal() {
   const h = (HEROES || []).filter(x => x.on && x.img).length; if (h) a.push(pt('герои: ', 'heroes: ') + h);
   $('p_sum').textContent = a.filter(Boolean).join(' · ');
 }
+const lenTxt = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function homeCard(r) {
   const id = esc(r.id).replace(/'/g, '&#39;'), pct = r.scenes ? Math.min(100, Math.round(r.images / r.scenes * 100)) : 0, kids = (r.children || []).length;
-  const done = r.status === 'done' && r.has_video;
-  const chip = r.status === 'running' ? ['', pt(`Делается · ${pct}%`, `In progress · ${pct}%`)] : r.status === 'assembling' ? ['warn', pt('Монтируется', 'Assembling')]
-    : done ? ['ok', pt('Готов', 'Done')] : r.status === 'error' ? ['warn', pt('Остановлен с ошибкой', 'Stopped with an error')] : ['', pct >= 100 ? pt('Кадры готовы · не собран', 'Frames ready · not assembled') : pt(`Не закончен · ${pct}%`, `Unfinished · ${pct}%`)];
-  const main = r.status === 'running' ? `<button class="main" onclick="go(6)">${pt('Открыть', 'Open')}</button>`
-    : r.status === 'assembling' ? '' : done ? `<button class="main" onclick="recentPlay('${id}')">${pt('Смотреть', 'Play')}</button><button class="ghost" title="${pt('Открыть папку с готовым роликом', 'Show in folder')}" onclick="recentReveal('${id}')">${pt('Папка', 'Folder')}</button>`
-    : `<button class="main" onclick="continueJob('${id}')">${pt('Продолжить', 'Continue')}</button>`;
-  const cv = r.thumb ? ` style="background-image:url('${r.thumb}')"` : '';
-  return `<div class="hcard${r.status === 'running' ? ' live' : ''}"><div class="cv"${cv} onclick="${(r.images || r.videos) ? `showFrames('${id}')` : ''}" title="${pt('Посмотреть кадры', 'View frames')}"><span class="chip ${chip[0]}">${chip[1]}</span></div>`
-    + `<div class="bd"><div class="tt" title="${esc(r.title)}">${esc(r.title)}</div>`
-    + (done ? '' : `<div class="pb${r.status === 'error' ? ' warn' : ''}"><i style="width:${pct}%"></i></div>`)
-    + `<div class="mt">${done && r.length ? `${Math.floor(r.length / 3600) ? Math.floor(r.length / 3600) + ':' + String(Math.floor(r.length % 3600 / 60)).padStart(2, '0') : Math.floor(r.length / 60)}:${String(r.length % 60).padStart(2, '0')} · ` : ''}${r.profile ? esc(r.profile) + ' · ' : ''}${done ? `1080p · ${r.scenes || r.images} ${pt('кадров', 'frames')}` : `${pt('картинки', 'images')} ${r.images}/${r.scenes || '?'}`}${r.videos ? ` · ${pt('видео', 'videos')} ${r.videos}` : ''} · ${ago(r.updated)}`
-    + (kids ? ` · <span class="lk" onclick="showAllRecent()">${pt('озвучек', 're-voiced')}: ${kids}</span>` : '') + `</div>`
-    + `<div class="ac">${main}<span class="sp"></span>${framesBtn(r)}<button class="ghost" title="${pt('Перезапуск с другой моделью, новая озвучка, удаление', 'Restart, re-voice, delete')}" onclick="jobMenu('${id}')">⋯</button></div></div></div>`;
+  const done = r.status === 'done' && r.has_video, fr = !!(r.images || r.videos), full = pct >= 100;
+  const cv = `<div class="cv"${r.thumb ? ` style="background-image:url('${r.thumb}')"` : ''} onclick="${fr ? `showFrames('${id}')` : ''}" title="${pt('Посмотреть кадры', 'View frames')}"></div>`;
+  const frb = fr ? ib('frames', pt('Кадры: посмотреть картинки и видео', 'Frames: view images and videos'), `showFrames('${id}')`) : '';
+  const more = ib('more', pt('Ещё: перезапуск с другой моделью, новая озвучка, удаление', 'More: restart, re-voice, delete'), `jobMenu('${id}')`);
+  const kid = kids ? `, <span class="lk" onclick="showAllRecent()">${pt('озвучек', 're-voiced')}: ${kids}</span>` : '', vids = r.videos ? `, ${pt('видео', 'videos')} ${r.videos}` : '';
+  if (done) return `<div class="hcard dn">${cv}<div class="bd"><div class="tt" title="${esc(r.title)}">${esc(r.title)}</div>`
+    + `<div class="mt" title="${esc([r.profile, '1080p'].filter(Boolean).join(', '))}">${r.length ? lenTxt(r.length) + ', ' : ''}${r.scenes || r.images} ${pt('кадров', 'frames')}${kid}${vids}, ${ago(r.updated)}</div>`
+    + `<div class="ac"><button class="main" onclick="recentPlay('${id}')">${pt('Смотреть', 'Play')}</button><span class="sp"></span>${ib('folder', pt('Папка: открыть папку с готовым роликом', 'Folder: show in folder'), `recentReveal('${id}')`)}${frb}${more}</div></div></div>`;
+  const live = r.status === 'running', asm = r.status === 'assembling', bad = r.status === 'error';
+  const st = live ? ['', pt('Делается', 'In progress')] : asm ? ['warn', pt('Монтируется', 'Assembling')] : bad ? ['bad', pt('Остановлен с ошибкой', 'Stopped with an error')] : full ? ['warn', pt('Кадры готовы', 'Frames ready')] : ['', pt(`Не закончен, ${pct}%`, `Unfinished, ${pct}%`)];
+  const main = live ? `<button class="main" onclick="go(6)">${pt('Открыть', 'Open')}</button>` : asm ? '' : `<button class="go" title="${full ? pt('Собрать видео из готовых кадров', 'Assemble the video') : pt('Продолжить с того же места', 'Continue')}" onclick="continueJob('${id}')">${full ? pt('Собрать', 'Assemble') : pt('Продолжить', 'Continue')}</button>`;
+  return `<div class="hcard wk${live ? ' live' : ''}">${cv}<div class="bd"><div class="stl ${st[0]}">${st[1]}</div><div class="tt" title="${esc(r.title)}">${esc(r.title)}</div>`
+    + `<div class="mt" title="${esc(r.profile || '')}">${live && RUN ? liveTxt() : `${full && !asm && !bad ? pt('осталось собрать видео', 'only assembly is left') : `${pt('картинки', 'images')} ${r.images} ${pt('из', 'of')} ${r.scenes || '?'}`}${vids}, ${ago(r.updated)}${kid}`}</div>`
+    + `<div class="ac">${main}${frb}${more}</div></div><div class="pb${bad || asm || full ? ' warn' : ''}"><i style="width:${live && RUN ? RUN.pct : pct}%"></i></div></div>`;
 }
+const liveTxt = () => `${esc(RUN.stage)}, ${RUN.pct}%${RUN.left ? pt(', ещё ', ', ') + fmtMin(RUN.left) : ''}`;
 function homeLive() {  // карточка ролика, который делается: этап и процент обновляются без перерисовки списка
   const c = document.querySelector('.hcard.live'); if (!c || !RUN) return;
-  const chip = c.querySelector('.chip'), bar = c.querySelector('.pb i'); if (chip) chip.textContent = `${RUN.stage} · ${RUN.pct}%`; if (bar) bar.style.width = RUN.pct + '%';
+  const mt = c.querySelector('.mt'), bar = c.querySelector('.pb i'); if (mt) mt.innerHTML = liveTxt(); if (bar) bar.style.width = RUN.pct + '%';
+}
+let HMALL = false;  // показать все незаконченные, а не первые шесть
+function homeQ(x, k) {
+  const sub = [x.origin_title ? pt('новая озвучка для «', 'new voice-over for «') + x.origin_title + '»' : x.prompts_file ? pt('готовые промпты', 'ready prompts') : x.profile || '', x.voice || ''].filter(Boolean).join(', ') || pt('готово к запуску', 'ready');
+  return `<div class="hcard wk" style="cursor:pointer" onclick="queueDetail('${x.id}')"><div class="cv">№ ${k + 1}</div><div class="bd"><div class="stl mute">${pt('В очереди', 'Queued')}</div><div class="tt" title="${esc(x.title)}">${esc(x.title)}</div><div class="mt" title="${esc(sub)}">${esc(sub)}</div>`
+    + `<div class="ac"><button class="main" onclick="event.stopPropagation(); queueDetail('${x.id}')">${pt('Подробнее', 'Details')}</button><button class="ghost" onclick="event.stopPropagation(); openQueue()">${pt('Очередь', 'Queue')}</button></div></div></div>`;
 }
 function homeRender() {
   const g = $('hm_grid'); if (!g) return;
@@ -3358,13 +3402,17 @@ function homeRender() {
   const all = RECENT || [], q = (($('hm_q') && $('hm_q').value) || '').trim().toLowerCase();
   if ($('hm_q')) { $('hm_q').placeholder = pt(`Найти ролик (всего ${all.length})`, `Find a video (${all.length})`); $('hm_q').style.display = all.length ? '' : 'none'; }
   const list = q ? all.filter(r => (r.title + ' ' + (r.profile || '') + ' ' + (r.children || []).map(k => k.title).join(' ')).toLowerCase().includes(q)) : all;
-  if (q && !list.length) { g.innerHTML = `<div class="hnew" style="cursor:default"><b>${pt('Ничего не найдено', 'Nothing found')}</b><span>${pt('Попробуйте другое слово из названия ролика или профиля.', 'Try another word.')}</span></div>`; return; }
-  list.sort((a, b) => (b.status === 'running') - (a.status === 'running'));
-  let qcards = ''; try { qcards = q ? '' : queueItems.filter(x => x.status === 'queued').map((x, k) => `<div class="hcard" style="cursor:pointer" onclick="queueDetail('${x.id}')"><div class="cv"><span class="chip">${pt(`В очереди · ${k + 1}-й`, `Queued · #${k + 1}`)}</span></div><div class="bd"><div class="tt" title="${esc(x.title)}">${esc(x.title)}</div><div class="mt">${x.origin_title ? esc(pt('новая озвучка для «', 'new voice-over for «') + x.origin_title + '»') : esc(x.prompts_file ? pt('готовые промпты', 'ready prompts') : x.profile || '')}${x.voice ? ' · ' + esc(x.voice) : ''}</div><div class="ac"><button class="main" onclick="event.stopPropagation(); queueDetail('${x.id}')">${pt('Подробнее', 'Details')}</button><button onclick="event.stopPropagation(); openQueue()">${pt('Очередь', 'Queue')}</button></div></div></div>`).join(''); } catch (e) {}
-  const run = list.filter(r => r.status === 'running'), other = list.filter(r => r.status !== 'running');
-  let dcard = ''; try { dcard = q ? '' : draftCard(); } catch (e) {}
-  g.innerHTML = run.map(homeCard).join('') + dcard + qcards + other.map(homeCard).join('') + `<button type="button" class="hnew" onclick="newVideo()">${plus}<b>${pt('Новый ролик', 'New video')}</b><span>${all.length ? pt('из озвучки, сценария или готовых промптов', 'from a voice-over, script or ready prompts')
+  if (q && !list.length) { g.innerHTML = `<div class="hnew one" style="cursor:default"><b>${pt('Ничего не найдено', 'Nothing found')}</b><span>${pt('Попробуйте другое слово из названия ролика.', 'Try another word.')}</span></div>`; return; }
+  const isDone = r => r.status === 'done' && r.has_video, live = r => r.status === 'running' || r.status === 'assembling';
+  let dcard = '', qs = []; try { dcard = q ? '' : draftCard(); qs = q ? [] : queueItems.filter(x => x.status === 'queued'); } catch (e) {}
+  const run = list.filter(live).sort((a, b) => (b.status === 'running') - (a.status === 'running')), rest = list.filter(r => !live(r) && !isDone(r)), done = list.filter(isDone);
+  const must = run.map(homeCard).concat(dcard || [], qs.map(homeQ)), room = q || HMALL ? rest.length : Math.max(3, 6 - must.length), work = must.concat(rest.slice(0, room).map(homeCard)), left = rest.length - Math.min(room, rest.length);
+  const nw = one => `<button type="button" class="hnew${one ? ' one' : ''}" onclick="newVideo()">${plus}<b>${pt('Новый ролик', 'New video')}</b><span>${all.length ? pt('из озвучки, сценария или готовых промптов', 'from a voice-over, script or ready prompts')
     : pt('Роликов пока нет. Начните с озвучки, сценария или готовых промптов — программа проведёт по шагам.', 'No videos yet. Start from a voice-over, a script or ready prompts.')}</span></button>`;
+  const y = g.scrollTop;
+  g.innerHTML = (work.length || left ? `<div class="hsec">${pt('В работе', 'In progress')}${left ? `<span class="lk" onclick="HMALL = true; homeRender()">${pt('ещё незаконченных', 'more unfinished')}: ${left}</span>` : HMALL && !q && rest.length > Math.max(3, 6 - must.length) ? `<span class="lk" onclick="HMALL = false; homeRender()">${pt('свернуть', 'collapse')}</span>` : ''}</div>${work.length ? `<div class="hwk">${work.join('')}</div>` : ''}` : '')
+    + (done.length ? `<div class="hsec">${pt('Готовые', 'Done')}<span>${done.length}</span></div><div class="hdn">${done.map(homeCard).join('')}${q ? '' : nw()}</div>` : q ? '' : nw(true));
+  g.scrollTop = y;
 }
 async function recentReveal(id) { const r = await pywebview.api.reveal_job(id); if (!r.ok) toast(esc(r.error || ''), 6000); }
 async function recentPlay(id) { const r = await pywebview.api.play_job(id); if (!r.ok) toast(esc(r.error || ''), 6000); }
@@ -4967,25 +5015,34 @@ function q7Meta(q) {
     q.name ? pt('файл: ', 'file: ') + q.name : '', q.out_dir ? pt('папка: ', 'folder: ') + (q.out_dir.split(/[\\/]/).filter(Boolean).pop() || q.out_dir) : ''].filter(Boolean).join(' · ');
 }
 function qReveal(id) { const q = queueItems.find(x => x.id === id); if (q && q.result) pywebview.api.reveal_file(q.result); }
-function q7Card(q, n) {
-  const edit = q.status === 'queued' || q.status === 'error' || q.status === 'stopped', open = QOPEN.has(q.id) && edit, run = q.status === 'running', asm = q.status === 'assembling';
-  const bt = (cls, txt, fn, tip) => `<button class="ghost ${cls || ''}" title="${esc(tip || txt)}" onclick="${fn}">${txt}</button>`;
+let QEST = {}, QESTK = '';  // прогноз ждущих роликов: {id: {minutes, credits}}
+async function q7Est() {
+  const k = (queueItems || []).filter(q => q.status === 'queued').map(q => q.id).join() + mode(); if (k === QESTK) return; QESTK = k;
+  try { const r = await pywebview.api.queue_estimate(); if (r && r.ok && r.items) { QEST = r.items; if (cur === 7 && !(document.activeElement && document.activeElement.closest('#q7_main input, #q7_main select'))) q7Render(); } } catch (e) { QESTK = ''; }
+}
+const clock = min => new Date(Date.now() + min * 60000).toLocaleTimeString(L === 'ru' ? 'ru-RU' : 'en-GB', {hour: '2-digit', minute: '2-digit'});
+function q7Thumb(q) { const r = (RECENT || []).find(x => q.job && x.id === q.job) || (q.status === 'running' && (RECENT || []).find(x => x.status === 'running')); return r && r.thumb ? ` style="background-image:url('${r.thumb}')"` : ''; }
+function q7Now(q, asm) {  // большая карточка: ролик, который делается или монтируется
+  const pr = !asm && RUN;
+  return `<div class="q7c ${asm ? 'asm' : 'run'}"><div class="q7now"><div class="th"${q7Thumb(q)}></div><div class="in"><span class="st">${asm ? pt('Монтируется', 'Assembling') : pt('Делается', 'In progress')}${q.direct ? `<span style="color:var(--ink2);font-weight:400">, ${pt('запущен не из очереди', 'started directly')}</span>` : ''}</span><b title="${esc(q.title)}">${esc(q.title)}</b>`
+    + (pr ? `<div class="q7bar"><i style="width:${RUN.pct}%"></i></div><div class="q7row"><span>${esc(RUN.stage)}, ${RUN.pct}%</span><span>${RUN.left ? pt('осталось ≈ ', '≈ ') + fmtMin(RUN.left) : ''}</span></div>` : asm ? `<div class="q7row" style="margin:0"><span>${pt('Картинки готовы, ролик монтируется в фоне, очередь уже работает над следующим.', 'Assembling in the background.')}</span></div>` : '')
+    + `</div>${asm ? '' : `<button class="ghost" style="height:38px" onclick="go(6)">${pt('Открыть', 'Open')}</button>`}</div></div>`;
+}
+function q7Card(q, n, tm, last) {
+  if (q.status === 'running' || q.status === 'assembling') return q7Now(q, q.status === 'assembling');
+  const edit = q.status === 'queued' || q.status === 'error' || q.status === 'stopped', open = QOPEN.has(q.id) && edit;
+  const bt = (cls, txt, fn, tip) => `<button class="ghost ${cls || ''}" title="${esc(tip || txt)}" onclick="${fn}">${txt}</button>`, rm = ib('x', pt('Убрать из очереди', 'Remove'), `queueOp('remove','${q.id}')`);
   let head = '', body = '', cls = '';
-  if (run || asm) {
-    cls = run ? 'run' : '';
-    head = `<div class="q7h"><div class="q7t"><b title="${esc(q.title)}">${esc(q.title)}</b></div><span class="q7chip run">${run ? pt('идёт', 'running') : pt('монтируется', 'assembling')}</span>${run ? '<a onclick="go(6)">' + pt('Открыть', 'Open') + '</a>' : ''}</div>`;
-    body = run && RUN ? `<div class="q7prog"><div class="q7bar"><i style="width:${RUN.pct}%"></i></div><div class="q7row"><span>${esc(RUN.stage)}</span><span>${RUN.pct}%${RUN.left ? ' · ' + pt('осталось ≈ ', '≈ ') + fmtMin(RUN.left) : ''}</span></div></div>`
-      : `<div class="q7prog"><div class="q7row"><span>${pt('Картинки готовы, ролик монтируется в фоне, очередь уже работает над следующим.', 'Assembling in the background.')}</span></div></div>`;
-  } else if (q.status === 'queued') {
-    head = `<div class="q7h"><span class="q7n">${n}</span><div class="q7t" style="cursor:pointer" onclick="queueDetail('${q.id}')"><b title="${esc(q.title)}">${esc(q.title)}</b><small>${esc(q7Meta(q) || pt('готово к запуску', 'ready'))}</small></div>`
-      + bt('sq', '↑', `queueOp('move','${q.id}',-1)`, pt('Выше', 'Up')) + bt('sq', '↓', `queueOp('move','${q.id}',1)`, pt('Ниже', 'Down'))
-      + bt('', pt('Изменить', 'Edit'), `qToggle('${q.id}')`) + bt('', pt('Убрать', 'Remove'), `queueOp('remove','${q.id}')`) + `</div>`;
+  if (q.status === 'queued') {
+    head = `<div class="q7h"><span class="q7n">${n}</span><div class="q7t" style="cursor:pointer" title="${pt('Подробнее о ролике', 'Details')}" onclick="queueDetail('${q.id}')"><b>${esc(q.title)}</b><small>${esc(q7Meta(q) || pt('готово к запуску', 'ready'))}</small></div>`
+      + (tm ? `<div class="q7tm"><b>${tm[0]}</b><small>${tm[1]}</small></div>` : '') + ib('up', pt('Выше', 'Up'), `queueOp('move','${q.id}',-1)`, n === 1) + ib('down', pt('Ниже', 'Down'), `queueOp('move','${q.id}',1)`, last)
+      + bt('', pt('Изменить', 'Edit'), `qToggle('${q.id}')`, pt('Изменить: название, голос, стиль', 'Name, voice, style')) + rm + `</div>`;
   } else if (q.status === 'done') {
-    head = `<div class="q7h"><span class="q7ico ok">✓</span><div class="q7t"><b title="${esc(q.title)}">${esc(q.title)}</b><small>${pt('готов', 'done')}</small></div>${q.result ? `<a onclick="qReveal('${q.id}')">${pt('Открыть папку', 'Show in folder')}</a>` : ''}${bt('', pt('Убрать', 'Remove'), `queueOp('remove','${q.id}')`)}</div>`;
+    head = `<div class="q7h"><div class="q7th"${q7Thumb(q)}></div><div class="q7t"><b title="${esc(q.title)}">${esc(q.title)}</b><small style="color:var(--ok)">${pt('готов', 'done')}</small></div>${q.result ? bt('', pt('Открыть папку', 'Show in folder'), `qReveal('${q.id}')`) : ''}${rm}</div>`;
   } else {  // error / stopped
     const bad = q.status === 'error'; cls = bad ? 'bad' : '';
-    head = `<div class="q7h"><span class="q7ico ${bad ? 'bad' : 'mute'}">${bad ? '!' : '■'}</span><div class="q7t"><b title="${esc(q.title)}">${esc(q.title)}</b></div><span class="q7chip ${bad ? 'bad' : ''}">${bad ? pt('ошибка', 'error') : pt('остановлен', 'stopped')}</span>`
-      + bt('', pt('Повторить', 'Retry'), `queueOp('retry','${q.id}')`) + bt('', pt('Убрать', 'Remove'), `queueOp('remove','${q.id}')`) + `</div>`;
+    head = `<div class="q7h">${bad ? `<span class="q7err">${hsvg('warn')}</span>` : ''}<div class="q7t"><b title="${esc(q.title)}">${esc(q.title)}</b><small>${bad ? pt('ошибка', 'error') : pt('остановлен', 'stopped')}</small></div>`
+      + bt('', pt('Изменить', 'Edit'), `qToggle('${q.id}')`, pt('Изменить: название, голос, стиль', 'Name, voice, style')) + bt('go', pt('Повторить', 'Retry'), `queueOp('retry','${q.id}')`) + rm + `</div>`;
     body = bad ? `<div class="q7why">${qErrText(q.error)}<small>${pt('Готовые кадры сохранены: «Повторить» продолжит с того же места.', 'Finished frames are kept; Retry continues from there.')}</small></div>` : '';
   }
   const form = open ? `<div class="q7form"><label>${pt('Название файла', 'File name')}<input type="text" class="qnm" data-id="${q.id}" value="${esc(q.name || '')}" placeholder="${esc(pt('необязательно', 'optional'))}" spellcheck="false" autocomplete="off"></label>`
@@ -4999,28 +5056,29 @@ function q7Render() {
   const items = queueItems || [], live = !!jobRunning;
   const now = items.filter(q => q.status === 'running' || q.status === 'assembling'), next = items.filter(q => q.status === 'queued'), rest = items.filter(q => q.status === 'done' || q.status === 'error' || q.status === 'stopped');
   $('pg7_t').textContent = pt('Очередь', 'Queue');
-  $('q7_sub').textContent = live ? pt(`Ролики делаются по очереди, один за другим. Сейчас идёт ${RUN && RUN.title ? '«' + RUN.title + '»' : 'ролик'}${next.length ? ', дальше ещё ' + next.length : ''}.`, 'Videos are made one after another.')
-    : next.length ? pt(`Ждут запуска: ${next.length}. Нажмите «Запустить очередь».`, `${next.length} waiting. Press “Run the queue”.`) : pt('Ролики делаются по очереди, один за другим.', 'Videos are made one after another.');
+  $('q7_sub').textContent = !live && next.length ? pt(`Ждут запуска: ${next.length}. Нажмите «Запустить очередь».`, `${next.length} waiting. Press “Run the queue”.`) : '';
   $('q7_add').textContent = pt('Добавить ролик', 'Add a video');
   $('q7_run').textContent = pt('Запустить очередь', 'Run the queue'); $('q7_run').style.display = !live && next.length ? '' : 'none';
   $('q7_stop').textContent = pt('Остановить очередь', 'Stop the queue'); $('q7_stop').style.display = live ? '' : 'none';
-  let h = '';
-  if (now.length || (live && RUN)) h += `<div class="q7sec">${pt('Сейчас', 'Now')}</div>` + (now.length ? now.map(q => q7Card(q)).join('')
-    : `<div class="q7c run"><div class="q7h"><div class="q7t"><b>${esc(RUN.title)}</b><small>${pt('запущен не из очереди', 'started directly')}</small></div><span class="q7chip run">${pt('идёт', 'running')}</span><a onclick="go(6)">${pt('Открыть', 'Open')}</a></div>`
-      + `<div class="q7prog"><div class="q7bar"><i style="width:${RUN.pct}%"></i></div><div class="q7row"><span>${esc(RUN.stage)}</span><span>${RUN.pct}%${RUN.left ? ' · ' + pt('осталось ≈ ', '≈ ') + fmtMin(RUN.left) : ''}</span></div></div></div>`);
-  if (next.length) h += `<div class="q7sec">${pt('Дальше, по порядку', 'Next, in order')} · ${next.length}</div>` + next.map((q, k) => q7Card(q, k + 1)).join('');
-  if (rest.length) h += `<div class="q7sec"><span>${pt('Готово и ошибки', 'Done and failed')} · ${rest.length}</span><span class="lk" onclick="queueOp('clear')">${pt('убрать готовые', 'clear')}</span></div>` + rest.map(q => q7Card(q)).join('');
-  if (!h) h = `<div class="q7card" style="align-items:center;text-align:center;color:var(--ink2)">${pt('В очереди пусто. Нажмите «Добавить ролик»: пройдите шаги и выберите «Только добавить в очередь» или «Начать».', 'The queue is empty.')}</div>`;
-  h += `<div class="q7drop" onclick="qpAddNew()"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V5M8 9l4-4 4 4"/><path d="M5 15v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg><span>${pt('Нажмите сюда или «Добавить ролик», чтобы поставить ещё один ролик в очередь', 'Click here to add another video')}</span></div>`;
+  let h = '', at = live && RUN ? RUN.left || 0 : 0, sure = !live || !!(RUN && RUN.left), cred = 0, est = 0;  // at — через сколько минут начнётся следующий; sure — прогноз есть у всех до него
+  const tms = next.map(q => { const e = QEST[q.id], tm = live ? (sure ? [`≈ ${clock(at)}`, pt('начнётся', 'starts')] : null) : e ? [`≈ ${fmtMin(e.minutes)}`, pt('займёт', 'takes')] : null; if (e) { at += e.minutes; cred += e.credits || 0; est++; } else sure = false; return tm; });
+  if (now.length || (live && RUN)) h += now.length ? now.map(q => q7Card(q)).join('') : q7Now({title: RUN.title, status: 'running', direct: true});
+  if (next.length) h += `<div class="q7sec">${pt('Дальше, по порядку', 'Next, in order')}</div>` + next.map((q, k) => q7Card(q, k + 1, tms[k], k === next.length - 1)).join('');
+  if (rest.length) h += `<div class="q7sec"><span>${pt('Готово и ошибки', 'Done and failed')}</span><span class="lk" onclick="queueOp('clear')">${pt('убрать готовые', 'clear')}</span></div>` + rest.map(q => q7Card(q)).join('');
+  if (!h) h = `<div class="hnew one" style="cursor:default"><b>${pt('В очереди пусто', 'The queue is empty')}</b><span>${pt('Нажмите «Добавить ролик», пройдите шаги и выберите «Только добавить в очередь» или «Начать».', 'Press Add a video.')}</span></div>`;
+  h += `<div class="q7drop" onclick="qpAddNew()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>${items.length ? pt('Добавить ещё один ролик в очередь', 'Add another video') : pt('Добавить ролик в очередь', 'Add a video')}</span></div>`;
   main.innerHTML = h; bindQueue();
   const cnt = st => items.filter(q => q.status === st).length;
-  $('q7_side').innerHTML = `<div class="q7card"><b>${pt('Итого по очереди', 'Totals')}</b><div class="q7tiles"><div><small>${pt('Роликов', 'Videos')}</small><b>${items.length}</b></div><div><small>${pt('Ждут', 'Waiting')}</small><b>${next.length}</b></div><div><small>${pt('Готово', 'Done')}</small><b>${cnt('done')}</b></div><div><small>${pt('С ошибкой', 'Failed')}</small><b>${cnt('error') + cnt('stopped')}</b></div></div>`
-    + (live && RUN && RUN.left ? `<div class="rvsm">${pt('Идущий ролик закончится через ≈ ', 'Current video ends in ≈ ')}${fmtMin(RUN.left)}.</div>` : '') + `</div>`
-    + `<div class="q7card"><b>${pt('Настройки очереди', 'Queue settings')}</b>`
-    + `<label class="q7chk"><input type="checkbox"${queueStyles ? ' checked' : ''} onchange="toggleQueueStyles()"><span>${pt('свой стиль у каждого ролика', 'own style per video')}</span></label>`
-    + `<label class="q7chk"><input type="checkbox"${QCONT ? ' checked' : ''} onchange="QCONT = this.checked; pywebview.api.save_config({queue_continue: this.checked})"><span>${pt('если ролик упал, продолжить со следующим (причина видна в карточке)', 'if a video fails, continue with the next one')}</span></label>`
-    + `<label class="q7chk" title="${esc(pt('Как только у ролика готовы все картинки и видео, его монтаж идёт в фоне, а программа берётся за следующий.', 'Assemble in the background.'))}"><input type="checkbox"${ASM.parallel ? ' checked' : ''} onchange="ASM.parallel = this.checked; pywebview.api.save_config({parallel_assembly: this.checked})"><span>${pt('монтаж в фоне: следующий ролик начинается, пока монтируется предыдущий', 'background assembly')}</span></label></div>`
-    + `<div class="q7card rvsm">${pt('Ждущие ролики можно переставлять стрелками. Идущий остановится только кнопкой «Остановить очередь».', 'Reorder waiting videos with the arrows.')}</div>`;
+  const opt = (on, fn, a, b, tip) => `<label class="q7opt"${tip ? ` title="${esc(tip)}"` : ''}><span><b>${a}</b><small>${b}</small></span><input type="checkbox" class="sw2"${on ? ' checked' : ''} onchange="${fn}"></label>`;
+  const big = next.length && est === next.length && sure ? (live ? [pt('Всё будет готово', 'All done'), pt('к ', 'by ') + clock(at)] : [pt('Вся очередь займёт', 'The queue takes'), '≈ ' + fmtMin(at)]) : live && RUN && RUN.left && !next.length ? [pt('Идущий ролик закончится', 'Current video ends'), '≈ ' + clock(RUN.left)] : null;
+  const bad = cnt('error') + cnt('stopped');
+  $('q7_side').innerHTML = `<div class="q7card">` + (big ? `<div class="q7big" title="${esc(pt('Прогноз примерный: по длине озвучек и лимиту сервиса.', 'A rough estimate.'))}"><small>${big[0]}</small><b>${big[1]}</b>${cred ? `<small>${pt('ещё около', 'about')} ${cred} ${pt('кредитов', 'credits')}</small>` : ''}</div>` : `<b>${pt('Итого по очереди', 'Totals')}</b>`)
+    + `<div class="q7tiles"><div><b>${items.length}</b><small>${pt('всего', 'total')}</small></div><div><b>${next.length}</b><small>${pt('ждут', 'waiting')}</small></div><div class="${cnt('done') ? 'ok' : ''}"><b>${cnt('done')}</b><small>${pt('готово', 'done')}</small></div><div class="${bad ? 'bad' : ''}" title="${esc(pt('С ошибкой или остановлены', 'Failed or stopped'))}"><b>${bad}</b><small>${pt('ошибки', 'failed')}</small></div></div></div>`
+    + `<div class="q7card q7set">` + opt(QCONT, 'QCONT = this.checked; pywebview.api.save_config({queue_continue: this.checked})', pt('Не останавливаться на ошибке', 'Continue on error'), pt('перейти к следующему ролику, причина видна в карточке', 'go to the next video'))
+    + opt(ASM.parallel, 'ASM.parallel = this.checked; pywebview.api.save_config({parallel_assembly: this.checked})', pt('Монтаж в фоне', 'Background assembly'), pt('следующий начнётся, пока монтируется предыдущий', 'the next one starts sooner'), pt('Как только у ролика готовы все картинки и видео, его монтаж идёт в фоне, а программа берётся за следующий.', 'Assemble in the background.'))
+    + opt(queueStyles, 'toggleQueueStyles()', pt('Свой стиль у каждого ролика', 'Own style per video'), pt('иначе один стиль на всех', 'otherwise one for all')) + `</div>`
+    + `<div class="q7tip">${pt('Ждущие ролики можно переставлять стрелками. Идущий остановится только кнопкой «Остановить очередь».', 'Reorder waiting videos with the arrows.')}</div>`;
+  q7Est();
   try { sideNav(); } catch (e) {}
 }
 function qpAddNew() { if (draftLive()) { newVideo(); return; } mxReset(); source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {} if (promptsFile) setPrompts(null); go(cur === 0 || cur === 7 ? (provs().length ? 4 : 1) : 4); }
