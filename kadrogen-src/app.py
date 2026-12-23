@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p225"
+VERSION = "1.7.1-p226"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -1768,7 +1768,7 @@ class Api:
         custom_style = " ".join(str(opts.get("custom_style") or "").split())
         prompts_file = (opts.get("prompts_file") or "").strip().strip('"') or None
         if style == pipeline.CUSTOM_STYLE and not custom_style and not profile and not prompts_file:  # с профилем/готовыми промптами стиль не нужен
-            return "Опишите свой стиль на экране «Режим» или выберите стиль из списка.", None, None
+            return "Опишите свой стиль на шаге «Картинки» или выберите стиль из списка.", None, None
         motion = bool(opts.get("motion"))
         hd = bool(opts.get("hd"))
         video_first = _vf(opts.get("video_first"))
@@ -2058,7 +2058,7 @@ class Api:
             style = style_key(opts.get("style"), pipeline.DEFAULT_STYLE)
             custom_style = " ".join(str(opts.get("custom_style") or "").split())
             if not custom_style and (style == pipeline.CUSTOM_STYLE or any(x.get("style") == pipeline.CUSTOM_STYLE for x in todo)):
-                return {"ok": False, "error": "Для «Своего стиля» опишите его на экране «Режим» или выберите стиль из списка."}
+                return {"ok": False, "error": "Для «Своего стиля» опишите его на шаге «Картинки» или выберите стиль из списка."}
             STATE.update({"queue_active": True, "running": True, "stage": "start", "message": "очередь: запуск", "log": [], "result": None, "error": None, "cancelled": False})
             QUEUE_STOP = False
         common = {"provider": provider, "mode": opts.get("mode", "images"), "style": style, "use_refs": cfg.get("quality") == "quality",
@@ -3661,6 +3661,42 @@ class Api:
             return w
         except Exception:
             return []
+
+    def voice_wave(self, path, n=150):
+        """Настоящая волна озвучки для шага «Озвучка» и «Проверки». Час звука читается потоком (8 кГц), результат — в кэше волн."""
+        path = str(path or "").strip().strip('"')
+        if not path or not os.path.isfile(path):
+            return {"ok": False}
+        try:
+            import array
+            n = max(20, min(400, int(n)))
+            st = os.stat(path)
+            key = f"voice|{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{n}"
+            cache = self._wave_cache()
+            if key not in cache:
+                proc = subprocess.Popen([pipeline.ffmpeg_bin(), "-loglevel", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=pipeline.NO_WINDOW)
+                peaks, step = [], 8000  # пик за каждые полсекунды
+                while True:
+                    b = proc.stdout.read(step)
+                    if len(b) < 2:
+                        break
+                    s = array.array("h", b[:len(b) // 2 * 2])
+                    peaks.append(max(max(s), -min(s)))
+                proc.wait()
+                if not peaks:
+                    return {"ok": False}
+                k = len(peaks) / float(n)
+                bars = []
+                for i in range(n):
+                    w = peaks[int(i * k):max(int(i * k) + 1, int((i + 1) * k))]
+                    bars.append(sum(w) / len(w))
+                top = max(bars) or 1.0
+                cache[key] = [max(6, int(round(100 * (x / top) ** 1.3))) for x in bars]
+                self._wave_flush()
+            return {"ok": True, "wave": cache[key]}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:200]}
 
     def sound_info(self, sid, cue=None):
         """Окно «Звук для момента»: полная волна файла, длина и границы обрезки (автоматические или заданные вручную)."""

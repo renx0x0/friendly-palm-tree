@@ -814,7 +814,7 @@ def replace(cfg, job_dir, data_dir, scene, query=None, ffmpeg="ffmpeg", creation
     Старые файлы сцены (clear) убираются только когда новый кадр найден, скачан и подошёл — иначе остаётся как было."""
     run = _Run(cfg, data_dir, log, ffmpeg, creationflags, verify, make_chooser(llm, topic, log), os.path.basename(job_dir))
     if not run.srcs:
-        return {"ok": False, "error": "Нет ключа ни Pexels, ни Pixabay и не включены Openverse / архив — откройте «Стоки» на шаге 02."}
+        return {"ok": False, "error": "Нет ключа ни Pexels, ни Pixabay и не включены Openverse / архив — откройте «Стоки» на шаге «Картинки»."}
     i = scene["index"]
     old = record(job_dir).get(str(i)) or {}
     q = " ".join(str(query or old.get("q") or fallback_query(scene)).split())[:80]
