@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p227"
+VERSION = "1.7.1-p228"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -1304,6 +1304,7 @@ class Api:
             "openrouter": mask(cfg.get("openrouter_api_key", "")), "has_openrouter": bool(cfg.get("openrouter_api_key")),
             "qa_model": cfg.get("qa_model", ""),
             "queue_styles": bool(cfg.get("queue_styles", False)),
+            "ui_mem": cfg.get("ui_mem") if isinstance(cfg.get("ui_mem"), dict) else {},
             "queue_continue": bool(cfg.get("queue_continue", True)),
             "use_refs": bool(cfg.get("use_refs", False)),
             "subtitles": bool(cfg.get("subtitles", False)),
@@ -1390,6 +1391,8 @@ class Api:
         _video_fit(cfg, data)
         if "custom_style" in data:
             cfg["custom_style"] = " ".join(str(data.get("custom_style") or "").split())
+        if isinstance(data.get("ui_mem"), dict):  # что свёрнуто и развёрнуто в окнах: память страницы стирается при каждом запуске
+            cfg["ui_mem"] = {str(k)[:40]: v for k, v in list(data["ui_mem"].items())[:60] if isinstance(v, (bool, int, str)) and len(str(v)) <= 60}
         if "queue_styles" in data:
             cfg["queue_styles"] = bool(data.get("queue_styles"))
         if "queue_continue" in data:
