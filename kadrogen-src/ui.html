@@ -1738,6 +1738,35 @@
   #rv_acts { display:flex; flex-direction:column; gap:10px; margin-top:16px; } #rv_acts button { width:100%; height:44px; } #rv_acts .primary { height:48px; font-size:15px !important; } #rv_mn { margin-top:14px; color:var(--ink2); font-size:13.5px; line-height:1.5; } #screen5 .nav .primary { padding:0 26px; } #rv_warn { border-color:var(--line) !important; } #rv_warn .wi { font-size:14px; padding:3px 0; }
   #rv_script_panel { border:1px solid var(--line); background:var(--bg2); min-height:220px; } #rv_script_panel.fold { display:none !important; }
   .rvqlist .q7n { background:transparent; color:var(--ink2); font-size:16px; } .rvqwrap { gap:20px; } .rvqlist { width:330px; } .rvqlist .q7sec { display:none; } .rvq { border-color:transparent; background:transparent; } .rvq.sel { background:color-mix(in srgb, var(--acc) 12%, var(--bg)); } .rvqbox { border:1px solid var(--line); border-radius:12px; background:var(--bg2); padding:12px; display:flex; flex-direction:column; gap:4px; } .rvtbl .rvc7h { background:none; border:0; padding:15px 18px 6px; } .rvtbl .rvc7h b { font-weight:600; font-size:15px; color:var(--ink); } .rvr > span:first-child { width:168px; } .rvqlist .rvsm { padding:0 4px; }
+  /* ===== p227: новый вид — «Создание» ===== */
+  #screen6 .topbar { align-items:center !important; min-height:38px; } #screen6 .crumb { display:none; } #screen6 .stepname { min-width:0; } #screen6 #c6_title { font-size:24px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #screen6 .hm_tools { flex:none; } #screen6 .topbar .pbtns { display:contents; } #screen6 .topbar .hm_tools button { height:38px; padding:0 17px; font-size:14px !important; font-weight:600; } #c6_bg { order:1; } #btn_again { order:2; } #btn_report { order:3; } #btn_retry { order:4; } #btn_cancel { order:5; } #btn_retry { background:var(--acc) !important; border-color:var(--acc) !important; color:var(--onacc) !important; }
+  #screen6 .panel { clip-path:none; box-shadow:none; border:1px solid var(--line); border-radius:12px; background:var(--bg2); } .c6 { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; }
+  #c6_top { padding:14px 22px 12px; flex:none; display:block; } .c6h { display:flex; align-items:baseline; gap:18px; } .c6h .pct0 { font-size:40px; font-weight:700; line-height:1.15; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } #c6_act { font-size:17px; font-weight:600; } #screen6 #p_eta { margin:0 !important; color:var(--ink2); font-size:14.5px !important; font-weight:400; } .c6h .r { margin-left:auto; display:flex; gap:18px; color:var(--ink2); font-size:14.5px; white-space:nowrap; } #screen6 #p_queue, #screen6 #p_time { display:block; order:0; margin:0 !important; padding:0; color:var(--ink2); font:400 14.5px/1.3 Inter, system-ui, sans-serif !important; letter-spacing:0 !important; text-transform:none !important; } #p_queue:empty, #p_time:empty { display:none !important; }
+  #screen6 .stages { display:flex; gap:12px; margin:12px 0 0; padding:0; } #screen6 .stages li { flex:1; min-width:0; padding:0; font-size:15px !important; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink2); } #screen6 .stages li.cur { flex:1.35; } #screen6 .stages li::before, #screen6 .stages li::after { display:none !important; } #screen6 .stages li.done, #screen6 .stages li.cur { color:var(--ink); }
+  .stages .sb { display:block; height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin-bottom:12px; } .stages .sb b { display:block; height:5px; border-radius:3px; width:0; background:var(--acc); transition:width .6s; } .stages li.done .sb b { width:100% !important; background:var(--ok); } .stages li.fin .sb b { width:100% !important; } .stages .sn { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .stages .sn svg { width:15px; height:15px; flex:none; fill:none; stroke:var(--ok); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; display:none; } .stages li.done .sn svg { display:block; } .stages li small { display:block; margin-top:4px; min-height:18px; color:var(--ink2); font-size:13.5px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stages li.wait0 .sb b { width:30% !important; animation:c6run 1.6s ease-in-out infinite alternate; } @keyframes c6run { to { margin-left:70%; } }
+  .c6b { display:flex; gap:20px; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px solid var(--line2); font-size:14px; min-height:20px; } #p_msg { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #screen6 .psum { all:unset; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; } #p_bad { color:var(--warn); white-space:nowrap; } #p_bad:empty { display:none; }
+  .c6c, #screen6 #result.result, #screen6 #p_err:not(:empty), #screen6 #p_wait.on { box-sizing:border-box; margin:0; padding:16px 20px 16px 76px; border:1px solid var(--line); border-radius:12px; background:var(--bg2); position:relative; flex:none; clip-path:none; width:auto; color:var(--ink); font-size:14.5px; line-height:1.5; white-space:normal; } #screen6 #p_err:empty { display:none; }
+  #screen6 #result::before, #screen6 #p_err:not(:empty)::before, #screen6 #p_wait::before { content:""; position:absolute; left:20px; top:16px; width:40px; height:40px; border-radius:50%; background:color-mix(in srgb, var(--cc) 18%, transparent) var(--ci) center/20px no-repeat; }
+  #screen6 #result { --cc:var(--ok); --ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234cc38a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } #screen6 #p_err { --cc:var(--err); --ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f08080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4L2.500 20h19zM12 10v4.500M12 17.300v.2'/%3E%3C/svg%3E"); } #screen6 #p_wait { --cc:var(--warn); --ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0b35a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.500'/%3E%3Cpath d='M12 7.500V12l3 2'/%3E%3C/svg%3E"); }
+  #screen6 #result > b, #screen6 #p_err .eh { font-size:17px !important; font-weight:600 !important; color:var(--ink) !important; letter-spacing:0; margin:0 0 3px; line-height:1.4; } #screen6 #p_err .ea { margin:3px 0 0; color:var(--ink2); } #screen6 #p_err button { margin:11px 8px 0 0; height:38px; padding:0 17px; font-size:14px !important; font-weight:600; } #screen6 #result .rinfo { margin:0; font-size:14.5px; color:var(--ink2); } #screen6 #result .path { margin:2px 0 12px; font-size:14px; } #screen6 #result .rp_n { font-size:14px; } #screen6 #result .path .qlist > div { padding:8px 0; } #screen6 #result .path > b { font-size:15px !important; color:var(--ink); margin:8px 0 2px; } #screen6 #result { max-height:46%; overflow-y:auto; } #screen6 #result button { height:38px; padding:0 18px; font-size:14px !important; font-weight:600; margin:0 8px 0 0; }
+  #screen6 #p_wait .wr { border:0; padding:0; margin:0; gap:10px; display:flex; align-items:baseline; } #screen6 #p_wait .wr::after, #screen6 #p_wait .wr::before, #screen6 #p_wait::after { display:none; } #screen6 #p_wait .wr { border:0 !important; } #screen6 #p_wait small { border:0; padding:0; } #screen6 #p_wait .wr svg { display:none; } #screen6 #p_wait .wt { font-size:17px !important; font-weight:600; color:var(--ink); letter-spacing:0; text-transform:none; } #screen6 #p_wait .cd { margin:0; font-size:17px !important; font-weight:600; color:var(--warn); } #screen6 #p_wait small { display:block; margin:3px 0 0; font-size:14.5px; color:var(--ink2); }
+  #screen6 #c6_pr { display:none; flex-direction:row; align-items:center; gap:10px 16px; padding:10px 18px; flex:none; } #screen6 .c6.prt #c6_pr { display:flex; } #c6_pr > b { font-weight:600; font-size:15.5px; } #c6_chips { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:8px; } #c6_prn { color:var(--ink2); font-size:14px; max-width:420px; text-align:right; }
+  .pch { display:inline-flex; align-items:center; gap:9px; height:36px; padding:0 13px !important; border:1px solid var(--line); border-radius:9px; background:var(--bg3); color:var(--ink); font-size:14px !important; font-weight:600; } .pch small { color:var(--ink2); font-size:13.5px; font-weight:400; } .pch svg { width:15px; height:15px; fill:none; stroke:var(--pc, var(--ink2)); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } .pch.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--bg)); } .pch.s-done { --pc:var(--ok); } .pch.s-writing { --pc:var(--acc2); } .pch.s-writing svg { animation:pspin 2s linear infinite; } .pch.s-manual, .pch.s-warn { --pc:var(--warn); } .pch.s-manual small, .pch.s-warn small { color:var(--warn); } .pch.s-error { --pc:var(--err); } .pch.s-error small { color:var(--err); }
+  .c6r { flex:1; min-height:0; display:flex; gap:16px; } #c6_fr { flex:1; min-width:0; padding:14px 18px; display:flex; flex-direction:column; } #c6_side { width:340px; flex:none; display:flex; flex-direction:column; gap:12px; min-height:0; } .c6.po #c6_side { width:420px; }
+  #screen6 .frh { display:flex; align-items:center; gap:14px; margin-bottom:12px; flex-wrap:wrap; } #screen6 #g_title { float:none; margin:0; font-size:15.5px !important; font-weight:600; color:var(--ink); letter-spacing:0; text-transform:none; } #screen6 #fr_tabs { margin:0; flex:1; display:flex; align-items:center; gap:0; min-width:0; } #screen6 #fr_tabs button.ic { height:32px; padding:0 12px; gap:6px; font-size:14px !important; font-weight:600; border-radius:0; background:var(--bg); border:0; color:var(--ink2); white-space:nowrap; } #screen6 #fr_tabs button.ic:first-child { border-radius:8px 0 0 8px; } #screen6 #fr_tabs button.ic.last { border-radius:0 8px 8px 0; } #screen6 #fr_tabs button.ic.on { background:var(--acc); color:var(--onacc); border-radius:8px !important; } #screen6 #fr_tabs svg { display:none; } #fr_srbtn { height:34px !important; padding:0 15px !important; font-size:14px !important; font-weight:600; background:var(--bg3) !important; }
+  #screen6 .frames { grid-template-columns:repeat(auto-fill, minmax(142px, 1fr)); gap:10px; padding-right:6px; } .c6.big .frames { grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); }
+  #screen6 .frame .n { left:6px; bottom:6px; padding:3px 7px; border-radius:6px; background:rgba(0,0,0,.68); font-size:12px !important; font-weight:600; letter-spacing:0; text-shadow:none; } #screen6 .frame .live, #screen6 .frame .sk { left:auto !important; right:6px !important; top:auto !important; bottom:6px !important; padding:3px 7px !important; border-radius:6px !important; font-size:12px !important; font-weight:600; letter-spacing:0; line-height:1 !important; animation:none; } #screen6 .frame .live { background:#6b50c4 !important; } #screen6 .frame .sk { background:#22794f !important; } #screen6 .frame .sk + .live, #screen6 .frame.isvid .sk { bottom:28px !important; } #screen6 .frame.isvid .live { bottom:6px !important; }
+  #screen6 .frame .ck { left:6px; right:auto; top:6px; width:24px; height:24px; border-radius:7px; border:0; background:rgba(0,0,0,.68); color:#fff; } #screen6 .frame.sel .ck { background:var(--acc); } #screen6 .frame .redo { right:6px; top:6px; bottom:auto; width:28px; height:28px; border:0; border-radius:8px; background:rgba(0,0,0,.72); font-size:16px !important; line-height:28px; } #screen6 .frame .redo:hover { background:var(--acc); } #screen6 .frame.sel { outline:2px solid var(--acc); outline-offset:-2px; } #screen6 .frame.pending::after { letter-spacing:0; font-size:13px; }
+  #screen6 #fsel { flex-wrap:wrap; gap:8px 12px; margin:0 0 10px; padding:9px 12px 9px 14px; border:1px solid color-mix(in srgb, var(--acc) 50%, var(--line)); border-radius:9px; background:color-mix(in srgb, var(--acc) 13%, var(--bg)); } #screen6 #fsel b { font-size:14.5px; font-weight:600; } #screen6 #fsel .lk { color:var(--acc2); font-size:14px; } #screen6 #fsel button { height:34px; padding:0 13px; gap:8px; border:1px solid var(--line); border-radius:9px; background:var(--bg3); font-size:14px !important; font-weight:600; } #screen6 #fsel .hint { width:100%; margin:0; order:9; text-align:left; font-size:13.5px; } #screen6 #fsel .hint::before { display:none; }
+  #screen6 #c6_log { padding:14px 18px; min-height:0; flex:0 1 auto; overflow:hidden; } #screen6 .plog { margin:0; min-height:0; flex:0 1 auto; } #screen6 .plh { text-transform:none; letter-spacing:0; font-size:15.5px; margin:0; } #screen6 .plh > b { font-weight:600; color:var(--ink); font-size:15.5px; } #screen6 .plh > b::first-letter { text-transform:uppercase; } #screen6 #log_badge { background:none; padding:0; font-size:14px; font-weight:400; } #screen6 .lgt { display:flex; align-items:center; justify-content:space-between; margin:10px 0 0; padding-bottom:12px; font-size:14.5px; cursor:pointer; color:var(--ink); } #screen6 .lgt span { color:var(--ink); } body.s6 #side .asmbar { display:none !important; }
+  #screen6 .plog #log { max-height:none; min-height:0; flex:0 1 auto; overflow-y:auto; margin:0; padding:0 4px 0 0; border:0; background:none; font:14px/1.45 Inter, system-ui, sans-serif !important; color:var(--ink); white-space:normal; user-select:text; } #log .lg { display:flex; gap:14px; padding:9px 0; border-top:1px solid var(--line2); overflow-wrap:anywhere; } #log .lg time { color:var(--ink2); font-size:13.5px; flex:none; width:40px; } #log .lg.b { color:var(--warn); } #log .lge { color:var(--ink2); padding:10px 0; border-top:1px solid var(--line2); } #screen6 #log_all { margin:0; padding-top:11px; border-top:1px solid var(--line2); color:var(--acc2); font-size:14px; }
+  #c6_asm { display:none; padding:14px 18px; flex:none; font-size:14px; } #c6_asm.on { display:block; } #c6_asm b { display:block; font-size:15px; font-weight:600; } #c6_asm span { display:block; color:var(--ink2); margin:4px 0 11px; } #c6_asm button { height:34px; padding:0 15px; font-size:14px !important; font-weight:600; background:var(--bg3); }
+  #screen6 #parts_panel { display:none; padding:14px 18px !important; flex:1; min-height:0; } .c6.po #parts_panel { display:flex !important; } .c6.po #c6_log, .c6.po #c6_asm.on { display:none; } .c6ph { display:flex; align-items:center; gap:12px; margin-bottom:10px; } #screen6 #parts_title { flex:1; margin:0; font-size:15.5px !important; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink); } #screen6 .phint { color:var(--ink2); font-size:13.5px; line-height:1.45; margin:0 0 10px; }
+  #screen6 #parts { flex:1; min-height:0; display:flex; flex-direction:column; } #screen6 #parts .pp { display:none; border:0; background:none; margin:0; } #screen6 #parts .pp.open { display:flex; flex-direction:column; min-height:0; flex:1; } #screen6 #parts .pp .ph { cursor:default; padding:0 0 10px; background:none; } #screen6 .pp .ph .ic, #screen6 .pp .ph .pt, #screen6 .pp .ph .ar { display:none; } #screen6 .pp .ps { text-align:left; margin:0; font-size:13.5px; } #screen6 .pp .pm { order:2; font-size:13.5px; } #screen6 #parts .pp .pb { max-height:none; border:0; padding:0 4px 0 0; flex:1; min-height:0; overflow-y:auto; } #screen6 .pbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; } #screen6 .pbar button { height:34px; padding:0 14px; font-size:14px !important; font-weight:600; background:var(--bg3); }
+  #screen6 .pp .pb ol { list-style:none; padding:0; counter-reset:none; } #screen6 .pp .pb li { display:flex; gap:12px; margin:0; padding:9px 0; border-top:1px solid var(--line2); font-size:14px; line-height:1.45; } #screen6 .pp .pb li b { color:var(--ink2); font-weight:600; font-size:13.5px; flex:none; width:32px; } #screen6 .pp .pb .note, #screen6 .pp .pb .prob { font-size:13.5px; line-height:1.45; } #screen6 .pp .pb pre.live { font:14px/1.5 Inter, system-ui, sans-serif !important; padding:12px 14px; border-radius:9px; background:var(--bg); color:var(--ink); }
+  @media (max-width:1250px) { #c6_side { width:290px; } .c6.po #c6_side { width:340px; } .c6h .r { flex-direction:column; gap:2px; text-align:right; } }
+  @media (max-height:760px) { .c6h .pct0 { font-size:32px; } .stages .sb { margin-bottom:8px; } .c6 { gap:9px; } }
 </style>
 </head>
 <body>
@@ -2305,6 +2334,22 @@ function go(n) {
 }
 (() => { const b = document.querySelector('#side .sd_bot'); if (b) { b.appendChild(document.querySelector('.topctl')); b.appendChild($('credit')); b.insertBefore($('asmbar'), $('sd_run')); } })();
 (() => { const pb = document.querySelector('#screen6 .pbtns'), r = $('result'); if (pb && r) pb.parentNode.insertBefore(r, pb); if (pb && $('c6_tools')) $('c6_tools').appendChild(pb); })();
+(() => {  // «Создание»: сверху ход и этапы, под ним блоки промптов, ниже кадры и журнал
+  const proc = document.querySelector('#screen6 .proc'); if (!proc) return;
+  const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
+  const wrap = el('<div class="c6 proc0" id="c6"></div>'), top = el('<div class="panel" id="c6_top"><div class="c6h"><span class="pct0"></span><span id="c6_act"></span><span class="r"></span></div></div>');
+  top.querySelector('.pct0').append($('p_pct')); top.querySelector('.r').before($('p_eta')); top.querySelector('.r').append($('p_queue'), $('p_time'));
+  const foot = el('<div class="c6b"><span id="p_msg"></span><span id="p_bad"></span></div>'); foot.children[0].after($('p_sum')); top.append($('stages'), foot);
+  const strip = el('<div class="panel" id="c6_pr"><b></b><div id="c6_chips"></div><span id="c6_prn"></span></div>');
+  const fr = el('<div class="panel" id="c6_fr"><div class="frh"></div></div>'); fr.firstChild.append($('g_title')); fr.append($('frames'));
+  const side = el('<aside id="c6_side"></aside>'), lg = el('<div class="panel" id="c6_log"></div>'), as = el('<div class="panel" id="c6_asm"><b></b><span></span><button type="button" class="ghost"></button></div>'), pp = $('parts_panel');
+  const plog = document.querySelector('#screen6 .plog'), tg = plog.querySelector('.jdc'); tg.className = 'lgt'; tg.append($('log_err')); $('log_err').classList.add('sw2'); plog.querySelector('.plh').after(tg); const old = $('log'), nl = el('<div id="log"></div>'); old.replaceWith(nl); lg.append(plog);
+  as.querySelector('button').onclick = () => $('asm_stop').click();
+  const ph = el('<div class="c6ph"></div>'); ph.append($('parts_title')); ph.insertAdjacentHTML('beforeend', '<button type="button" class="ib" title="Закрыть" aria-label="Закрыть" onclick="partClose()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'); pp.prepend(ph);
+  side.append(pp, lg, as); const row = el('<div class="c6r"></div>'); row.append(fr, side);
+  const hid = el('<div hidden></div>'); hid.append(...proc.querySelectorAll('.ring, .bar'), $('p_stats'), $('error'));
+  wrap.append(top, $('p_err'), $('p_wait'), $('result'), strip, row, hid); proc.replaceWith(wrap);
+})();
 const sdN = f => { let n = 0; try { n = f() || 0; } catch (e) {} return n ? `<span class="cnt">${n}</span>` : ''; };
 let KT = [], KST = {};
 const KT_IMG = ['fastgen', 'nonstop', 'yougen', 'royal', 'slider', 'google'];
@@ -3423,9 +3468,10 @@ async function resultInfo(path) {
     const d = Math.round(r.duration || 0), tm = d ? `${Math.floor(d / 3600) ? Math.floor(d / 3600) + ':' + String(Math.floor(d % 3600 / 60)).padStart(2, '0') : Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}` : '';
     const sz = r.size_mb >= 1024 ? (r.size_mb / 1024).toFixed(1) + pt(' ГБ', ' GB') : Math.round(r.size_mb) + pt(' МБ', ' MB');
     $('r_info').textContent = [tm && pt('длина ', 'length ') + tm, sz, document.querySelectorAll('#frames .frame').length + pt(' кадров', ' frames'),
-      r.credits ? pt(`≈ ${r.credits} кредитов fast-gen (без повторов)`, `≈ ${r.credits} fast-gen credits`) : '', r.other ? pt(`${r.other} кадров другими сервисами`, `${r.other} frames by other services`) : ''].filter(Boolean).join(' · ');
+      r.credits ? pt(`≈ ${r.credits} кредитов fast-gen (без повторов)`, `≈ ${r.credits} fast-gen credits`) : '', r.other ? pt(`${plural(r.other, ['кадр', 'кадра', 'кадров'])} другими сервисами`, `${r.other} frames by other services`) : ''].filter(Boolean).join(' · ');
   } catch (e) {}
 }
+const ERRBTN = () => `<div><button class="primary" onclick="retryJob()">${pt('Повторить', 'Retry')}</button></div>`;
 function errCard(msg) {
   const m = String(msg || ''), low = m.toLowerCase();
   const kinds = [[/кредит|credit|баланс|balance|insufficient/, pt('Закончились кредиты сервиса', 'Out of credits'), pt('Всё готовое сохранено. Пополните баланс и нажмите «Повторить» — программа продолжит с того же места.', 'Top up and press Retry.')],
@@ -3435,6 +3481,7 @@ function errCard(msg) {
     [/no space|места на диске|disk full|errno 28/, pt('Кончилось место на диске', 'Disk is full'), pt('Освободите место (например, «очистить заготовки» в «Настройках») и нажмите «Повторить».', 'Free up space and retry.')]];
   const k = kinds.find(x => x[0].test(low));
   $('p_err').innerHTML = k ? `<span class="eh">${k[1]}</span>${esc(m)}<span class="ea">${k[2]}</span>` : `<span class="eh">${pt('Ролик остановился', 'The video stopped')}</span>${esc(m)}<span class="ea">${pt('Готовое сохранено. Можно нажать «Повторить» или «Продолжить» на главной.', 'Progress is saved; you can retry.')}</span>`;
+  $('p_err').innerHTML += ERRBTN();
 }
 function resPath(res) {  // путь к готовому видео: имя файла — крупно, папка — одной строкой с обрезкой, полный путь — подсказкой
   const parts = String(res).split(/[\\/]/), name = parts.pop(), dir = parts.join('\\'), long = String(res).length > 250;
@@ -3702,7 +3749,7 @@ async function startFromReview() {
 function fmt(s) { const m = Math.floor(s / 60), ss = s % 60; return (m ? m + ' ' + t('m_') + ' ' : '') + ss + ' ' + t('s_'); }
 function plural(n, f) { const m = n % 10, h = n % 100; return n + ' ' + (h >= 11 && h <= 14 ? f[2] : m === 1 ? f[0] : m >= 2 && m <= 4 ? f[1] : f[2]); }
 function buildStages(m) {
-  $('stages').innerHTML = STAGE_KEYS.filter(k => !(k === 'videos' && m === 'images' && !vf()) && !(k === 'refs' && fgq() !== 'quality') && !(k === 'subtitles' && !$('use_subs').checked) && !(k === 'tts' && ((source !== 'script' && !rwOn()) || readyVoice)) && k !== 'rewrite').map(k => `<li id="sg_${k}">${t('stages')[k]}</li>`).join('');
+  $('stages').innerHTML = STAGE_KEYS.filter(k => !(k === 'videos' && m === 'images' && !vf()) && !(k === 'refs' && fgq() !== 'quality') && !(k === 'subtitles' && !$('use_subs').checked) && !(k === 'tts' && ((source !== 'script' && !rwOn()) || readyVoice)) && k !== 'rewrite').map(k => `<li id="sg_${k}"><span class="sb"><b></b></span><span class="sn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>${t('stages')[k]}</span><small></small></li>`).join('');
 }
 // ===== «Перерисовать» кадр: во время создания — до сборки, после — удаляется и дорисуется при повторном запуске =====
 function markRedo(i) { const d = $('fr' + i); if (!d) return; known.delete(i * 2); known.delete(i * 2 + 1); if (d.querySelector('img')) d.innerHTML = '<span class="ph"></span>'; d.classList.remove('active'); d.classList.add('pending', 'redo'); }
@@ -3744,6 +3791,7 @@ function animatePct(target) {  // цель хранится отдельно: п
   const step = () => { if (shownPct < PCT_TARGET) { shownPct = Math.min(PCT_TARGET, shownPct + 1); $('p_pct').textContent = shownPct + '%'; requestAnimationFrame(step); } else animating = false; };
   step();
 }
+const clk = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 let lastQueueId = null;
 function queueSummary(st) {
   const items = st.queue_items || [], done = items.filter(x => x.status === 'done').length;
@@ -3771,7 +3819,7 @@ async function pollOnce(gen) {
   if (!document.querySelector('#stages li') && (st.running || st.queue_active || st.result)) buildStages((st.config && st.config.mode) || mode());
   jobRunning = !!(st.running || st.queue_active);
   if (st.queue) {
-    $('p_queue').textContent = `${t('q_job')} ${st.queue.pos} ${t('q_of')} ${st.queue.total} · ${st.queue.title}`; $('p_queue').title = st.queue.title;
+    $('p_queue').textContent = pt(`Ролик ${st.queue.pos} из ${st.queue.total} в очереди`, `Video ${st.queue.pos} of ${st.queue.total} in the queue`); $('p_queue').title = st.queue.title;
     if (st.queue.id !== lastQueueId) { lastQueueId = st.queue.id; buildFrames(0); $('result').classList.remove('show'); $('error').textContent = ''; shownPct = 0; PCT_MAX = 0; }
   } else $('p_queue').textContent = '';
   const idx = ORDER[st.stage] ?? 0;
@@ -3783,7 +3831,7 @@ async function pollOnce(gen) {
   animatePct(pct); $('ring').style.strokeDashoffset = 502 - 502 * pct / 100; $('ring_glow').style.display = st.running ? '' : 'none';
   $('stage_bar').style.width = (st.total ? Math.round(100 * st.done / st.total) : (st.running ? 15 : 100)) + '%';
   $('p_stage').textContent = (t('stages')[st.stage] || st.stage_name || '').toUpperCase();
-  $('p_time').textContent = st.running ? t('elapsed') + fmt(st.elapsed).toUpperCase() : (st.result && st.elapsed ? t('spent') + fmt(st.elapsed).toUpperCase() : '');
+  $('p_time').textContent = st.running ? pt('идёт ', 'running ') + clk(st.elapsed) : (st.result && st.elapsed ? pt('заняло ', 'took ') + fmt(st.elapsed) : '');
   showWait(st.running ? st.wait : null);
   LOGL = st.log || []; renderLog(); renderStats(st);
   if (st.scenes && st.scenes !== total) buildFrames(st.scenes);
@@ -3805,18 +3853,20 @@ async function pollOnce(gen) {
   if (st.stage === 'images' && st.running) { let n = 0; document.querySelectorAll('.frame.pending').forEach(d => { d.classList.toggle('active', n < 6); n++; }); }
   if (st.queue && !st.queue_active) { $('result').classList.add('show'); $('r_path').innerHTML = queueSummary(st); $('g_title').textContent = t('frames_done'); queueItems = st.queue_items || queueItems; }
   else if (st.result && !st.queue_active) { $('result').classList.add('show'); resPath(st.result); $('g_title').textContent = t('frames_done'); resultInfo(st.result); }
+  else $('result').classList.remove('show');
   if (st.error) { $('error').textContent = t('error') + st.error; errCard(st.error); $('btn_again').textContent = t('to_settings'); } else { $('p_err').textContent = ''; if (!(st.running || st.queue_active)) $('btn_again').textContent = t('again'); }
-  if (st.cancelled) $('error').textContent = t('stopped');
+  if (st.cancelled) { $('error').textContent = t('stopped'); if (!st.error && !st.running) $('p_err').innerHTML = `<span class="eh">${pt('Ролик остановлен', 'The video is stopped')}</span><span class="ea">${pt('Всё готовое сохранено. «Повторить» продолжит с того же места.', 'Progress is kept. Retry continues from there.')}</span>` + ERRBTN(); }
   await updateParts();
   const queued = (st.queue_items || []).filter(q => q.status === 'queued').length;
   try { const act = {tts: pt('Озвучиваю сценарий', 'Voicing the script'), speech: pt('Слушаю озвучку', 'Listening to the voice-over'), scenes: pt('Делю на сцены', 'Splitting into scenes'), style: pt('Подбираю стиль', 'Choosing the style'), prompts: pt('Пишу промпты', 'Writing prompts'),
       refs: pt('Рисую героев', 'Drawing heroes'), images: pt('Рисую картинки', 'Drawing images'), videos: pt('Оживляю кадры', 'Animating frames'), render: pt('Собираю ролик', 'Assembling'), subtitles: pt('Накладываю субтитры', 'Adding subtitles'), done: pt('Готово', 'Done')};
-    $('c6_title').textContent = st.error ? pt('Ролик остановился', 'The video stopped') : st.result ? pt('Ролик готов', 'The video is ready') : (act[st.stage] || t('s6'));
-    $('c6_crumb').textContent = pt('Главная / ', 'Home / ') + (st.title || (st.queue && st.queue.title) || pt('ролик', 'video')); $('c6_bg').textContent = pt('Свернуть в фон', 'Run in background'); $('c6_bg').style.display = st.running ? '' : 'none'; $('btn_cancel').style.display = (st.running || st.queue_active) ? '' : 'none';
+    $('c6_act').textContent = st.cancelled && !st.running ? pt('Ролик остановлен', 'Stopped') : st.error ? pt('Ролик остановился', 'The video stopped') : st.result ? pt('Ролик готов', 'The video is ready') : (act[st.stage] || t('s6'));
+    $('c6_title').textContent = st.title || (st.queue && st.queue.title) || t('s6'); $('c6_title').title = $('c6_title').textContent; $('c6_bg').textContent = pt('Свернуть в фон', 'Run in background'); $('c6_bg').style.display = st.running ? '' : 'none'; $('btn_cancel').style.display = (st.running || st.queue_active) ? '' : 'none';
     $('btn_cancel').textContent = pt('Остановить', 'Stop');
-    document.querySelectorAll('.stages li').forEach(li => { let c = li.querySelector('.cnt'); const curLi = li.classList.contains('cur'); if (curLi && st.total) { if (!c) { c = document.createElement('span'); c.className = 'cnt'; li.appendChild(c); } c.textContent = `${st.done || 0} ${pt('из', 'of')} ${st.total}`; } else if (c) c.remove(); });
+    C6ST = st; c6Stages();
   } catch (e) {}
   RUN = {title: st.title || (st.queue && st.queue.title) || pt('ролик', 'video'), stage: (t('stages')[st.stage] || st.stage_name || '').toLowerCase(), pct: pct, queued: queued, left: (st.elapsed && pct >= 4 && pct < 100) ? Math.max(1, Math.round(st.elapsed * (100 - pct) / pct / 60)) : null};
+  $('p_eta').textContent = st.running && RUN.left ? pt('осталось около ', 'about ') + fmtMin(RUN.left) : '';
   try { sideNav(); if (cur === 7 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#q7_main input, #q7_main select'))) qpRender(); qStrip(); if (cur === 0) homeLive(); if (cur === 3) s3Paint(); } catch (e) {}
   $('runpill_tx').textContent = `${pt('Идёт', 'Running')}: ${st.title || (st.queue && st.queue.title) || pt('ролик', 'video')} · ${(t('stages')[st.stage] || st.stage_name || '').toLowerCase()} ${pct}%`
     + (queued ? ` · ${pt('в очереди', 'queued')}: ${queued}` : '');
@@ -3825,7 +3875,7 @@ async function pollOnce(gen) {
   $('btn_retry').textContent = pt('Повторить', 'Retry');
   $('btn_retry').style.display = !jobRunning && (st.error || st.cancelled) ? '' : 'none';
   if (jobRunning) { $('btn_again').disabled = false; $('btn_again').textContent = pt('Следующий ролик', 'Next video'); }
-  $('btn_cancel').textContent = jobRunning && /останавлива/i.test(st.message || '') ? pt('Останавливаю…', 'Stopping…') : t('stop');
+  $('btn_cancel').textContent = jobRunning && /останавлива/i.test(st.message || '') ? pt('Останавливаю…', 'Stopping…') : pt('Остановить', 'Stop');
   if (gen !== pollGen) return;
   if (jobRunning) setTimeout(poll, 1400); else { $('btn_again').disabled = false; $('btn_cancel').disabled = true; }
 }
@@ -3835,13 +3885,13 @@ const LOG_BAD = /ошибк|не удал|не вышл|брак|копи[яю] 
 function renderLog() {
   const e = $('log'); if (!e) return;
   const onlyErr = $('log_err') && $('log_err').checked;
-  const atEnd = e.scrollTop + e.clientHeight >= e.scrollHeight - 30;
-  e.textContent = (onlyErr ? LOGL.filter(l => LOG_BAD.test(l)) : LOGL).join('\n');
-  if (atEnd) e.scrollTop = e.scrollHeight;
-  if ($('log_err_l')) $('log_err_l').textContent = pt('только проблемы', 'problems only');
+  const lines = (onlyErr ? LOGL.filter(l => LOG_BAD.test(l)) : LOGL).slice().reverse();  // свежее сверху
+  const h = lines.map(l => { const m = String(l).match(/^(?:\d{4}-\d\d-\d\d )?(\d\d:\d\d)(?::\d\d)?\s*([\s\S]*)$/), bad = !onlyErr && LOG_BAD.test(l); return `<div class="lg${bad ? ' b' : ''}"><time>${m ? m[1] : ''}</time><span>${esc(m ? m[2] : l)}</span></div>`; }).join('') || `<div class="lge">${onlyErr ? pt('Замечаний нет', 'No issues') : pt('Пока пусто', 'Empty')}</div>`;
+  if (e._h !== h) { e._h = h; const y = e.scrollTop; e.innerHTML = h; e.scrollTop = y; }
+  if ($('log_err_l')) $('log_err_l').textContent = pt('Только проблемы', 'Problems only');
   const bad = LOGL.filter(l => LOG_BAD.test(l)).length;
   if ($('log_badge')) { $('log_badge').textContent = bad ? pt(`замечаний: ${bad}`, `issues: ${bad}`) : pt('без замечаний', 'no issues'); $('log_badge').classList.toggle('bad', bad > 0); }
-  if ($('log_all')) $('log_all').textContent = onlyErr ? pt(`Показать весь журнал · ${LOGL.length} строк`, `Show the whole log · ${LOGL.length} lines`) : pt('Показать только замечания', 'Show issues only');
+  if ($('log_all')) $('log_all').textContent = onlyErr ? pt(`Показать весь журнал, ${plural(LOGL.length, ['строка', 'строки', 'строк'])}`, `Show the whole log · ${LOGL.length} lines`) : pt('Показать только замечания', 'Show issues only');
 }
 function etaText(key, done, total) {  // сколько осталось — по скорости за последние минуты
   const now = Date.now() / 1000, h = (STH[key] = STH[key] || []);
@@ -3854,28 +3904,35 @@ function etaText(key, done, total) {  // сколько осталось — п�
   return '~' + (left < 60 ? Math.ceil(left) + ' ' + pt('с', 's') : Math.ceil(left / 60) + ' ' + pt('мин', 'min'));
 }
 let STATS = null, statsBusy = false;
+let C6ST = null, C6ETA = {};
 async function renderStats(st) {
-  const box = $('p_stats'); if (!box) return;
+  if (!$('p_msg')) return;
   if (!statsBusy) { statsBusy = true; try { STATS = await pywebview.api.job_stats(); } catch (e) {} statsBusy = false; }
-  const S = STATS && STATS.ok ? STATS : null, rows = [];
-  const row = (key, label, done, total, extra) => {
-    if (!total) return;
-    const pc = Math.min(100, Math.round(100 * done / total)), eta = st.running ? etaText(key, done, total) : '';
-    if (key === 'img' && $('p_eta')) $('p_eta').textContent = eta && done < total ? pt('ещё ', '') + String(eta).replace(/^[\s·~≈]+/, '≈ ') : '';
-    rows.push(`<div class="psr${done >= total ? ' ok' : ''}"><span class="l">${label}</span><span class="v">${done} / ${total}</span><i><b style="width:${pc}%"></b></i><span class="e">${done >= total ? '✓' : eta}${extra || ''}</span></div>`);
-  };
-  if (S) {
-    row('img', pt('Картинки', 'Images'), st.result ? S.scenes : S.images, S.scenes);
-    { const ct = Math.max(0, S.scenes - (S.anim || 0)); row('clip', pt('Клипы сцен', 'Scene clips'), st.result ? ct : Math.min(S.clips, ct), ct); }  // готовый ролик: временные клипы уже удалены, считаем сделанными
-    if (S.anim) row('vid', pt('Оживление', 'Animation'), S.videos, S.anim);
-  }
-  if (st.stage === 'render' && st.total) row('render', (st.message || '').startsWith('финальная') ? pt('Склейка', 'Final glue') : pt('Сборка', 'Assembly'), st.done, st.total);
-  const notes = [];
-  if (S && S.bad) notes.push(pt(`заменено соседними кадрами: ${S.bad}`, `replaced by neighbours: ${S.bad}`));
-  if (st.message && st.running) notes.push(esc(st.message).slice(0, 140));
-  let asm = '';
-  try { const a = await pywebview.api.assembly_info(); if (a && a.current) asm = `<div class="pnote">${pt('В фоне монтируется', 'Assembling in background')}: ${esc(a.current.title || '')}${a.current.message ? ' · ' + esc(a.current.message) : ''}</div>`; } catch (e) {}
-  box.innerHTML = rows.join('') + (notes.length ? `<div class="pnote">${notes.join('<br>')}</div>` : '') + asm;
+  const S = STATS && STATS.ok ? STATS : null; C6ST = st; C6ETA = {};
+  const eta = (k, d, n) => { C6ETA[k] = st.running && n ? etaText(k, d, n) : ''; };
+  if (S) { eta('img', S.images, S.scenes); eta('clip', Math.min(S.clips, S.scenes - (S.anim || 0)), Math.max(0, S.scenes - (S.anim || 0))); if (S.anim) eta('vid', S.videos, S.anim); }
+  if (st.stage === 'render' && st.total) eta('render', st.done, st.total);
+  $('p_msg').textContent = st.running ? String(st.message || '').slice(0, 160) : ''; $('p_msg').title = $('p_msg').textContent;
+  $('p_bad').textContent = S && S.bad ? pt(`заменено соседними кадрами: ${S.bad}`, `replaced by neighbours: ${S.bad}`) : '';
+  try { const a = await pywebview.api.assembly_info(), c = a && a.current, box = $('c6_asm'); box.classList.toggle('on', !!c);
+    if (c) { box.querySelector('b').textContent = pt('В фоне монтируется', 'Assembling in background'); box.querySelector('span').textContent = [c.title, c.message, $('asm_tm').textContent].filter(Boolean).join(', '); box.querySelector('button').textContent = pt('Остановить монтаж', 'Stop assembly'); } } catch (e) {}
+  c6Stages();
+}
+function c6Stages() {  // под каждым этапом: сколько сделано и сколько осталось
+  const st = C6ST, S = STATS && STATS.ok ? STATS : null; if (!st) return;
+  if (S && S.anim && !$('sg_videos') && $('sg_images')) { const li = $('sg_images').cloneNode(true); li.id = 'sg_videos'; li.className = $('sg_images').classList.contains('done') && (ORDER[st.stage] > ORDER.videos || st.result) ? 'done' : ''; li.querySelector('.sn').lastChild.textContent = t('stages').videos; $('sg_images').after(li); }  // ролик с оживлением, а в форме оно сейчас выключено
+  const of = (d, n, k) => `${d} ${pt('из', 'of')} ${n}` + (C6ETA[k] ? `, ${C6ETA[k].replace('~', '≈ ')}` : ''), ct = S ? Math.max(0, S.scenes - (S.anim || 0)) : 0, clips = S ? (st.result ? ct : Math.min(S.clips, ct)) : 0;
+  document.querySelectorAll('#stages li').forEach(li => {
+    const k = li.id.slice(3), curLi = li.classList.contains('cur'), done = li.classList.contains('done'), b = li.querySelector('.sb b'), sm = li.querySelector('small'); if (!b || !sm) return;
+    let d = 0, n = 0, tx = '';
+    if (k === 'prompts' && S && S.scenes && done) tx = String(S.scenes);
+    if (k === 'images' && S && S.scenes) { d = st.result ? S.scenes : S.images; n = S.scenes; if (d || curLi || done) tx = of(d, n, 'img'); }
+    if (k === 'videos' && S) { if (S.anim) { d = S.videos; n = S.anim; if (d || curLi || done) tx = of(d, n, 'vid'); } else if (done || st.result) tx = pt('не нужно', 'not needed'); }
+    if (k === 'render') { if (curLi && st.total) { d = st.done || 0; n = st.total; tx = (/^финальн/.test(st.message || '') ? pt('склейка ', 'glue ') : pt('клипы ', 'clips ')) + of(d, n, 'render'); } else if (ct && clips && !done) { d = clips; n = ct; tx = pt('клипы ', 'clips ') + of(clips, ct, 'clip'); } else if (done && ct) tx = pt('клипов ', 'clips ') + ct; }
+    if (!tx && curLi && st.total) { d = st.done || 0; n = st.total; tx = of(d, n, ''); }
+    if (!tx && !done && !curLi && st.running && k !== 'done') tx = pt('ждёт', 'waiting');
+    li.classList.toggle('wait0', curLi && !n); li.classList.toggle('fin', !!n && d >= n && !done); b.style.width = n ? Math.min(100, Math.round(100 * d / n)) + '%' : '0'; sm.textContent = tx; sm.title = tx;
+  });
 }
 function frFollow(d) {  // лента сама едет к новому кадру, пока вы её не листаете
   const f = $('frames'); if (!f || Date.now() - FRUSER < 8000) return;
@@ -3889,8 +3946,8 @@ function frFilter() {
     const show = FRTAB === 'all' || (FRTAB === 'vid' && vid) || (FRTAB === 'img' && has && !vid) || (FRTAB === 'stk' && stk) || (FRTAB === 'wait' && !has);
     d.style.display = show ? '' : 'none';
   });
-  document.querySelectorAll('#fr_tabs button').forEach(b => { const c = b.querySelector('.c'); if (c) c.textContent = cnt[b.dataset.t] || (b.dataset.t === 'all' ? '0' : ''); b.style.display = b.dataset.t === 'stk' && !cnt.stk ? 'none' : ''; });
-  document.querySelectorAll('#fr_tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === FRTAB));
+  document.querySelectorAll('#fr_tabs button').forEach(b => { const c = b.querySelector('.c'); if (c) c.textContent = cnt[b.dataset.t] || '0'; b.style.display = b.dataset.t === 'stk' && !cnt.stk ? 'none' : ''; });
+  document.querySelectorAll('#fr_tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === FRTAB)); document.querySelectorAll('#fr_tabs button.ic').forEach(b => b.classList.toggle('last', b.dataset.t === 'wait'));
   const sb = $('fr_srbtn'); if (sb) sb.style.display = cnt.stk ? '' : 'none';
 }
 function frTabs() {
@@ -3902,7 +3959,7 @@ function frTabs() {
     stk: '<path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/>',
     wait: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/>'};
   tb.innerHTML = [['all', 'Все кадры', 'All'], ['img', 'Картинки', 'Images'], ['vid', 'Видео (оживлённые)', 'Video'], ['stk', 'Стоки', 'Stock'], ['wait', 'Ещё делаются', 'In progress']]
-    .map(([k, r, e]) => `<button type="button" class="ghost ic" data-t="${k}" title="${pt(r, e)}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span class="c"></span></button>`).join('');
+    .map(([k, r, e]) => `<button type="button" class="ghost ic" data-t="${k}" title="${pt(r, e)}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${pt({all: 'Все', img: 'Картинки', vid: 'Видео', stk: 'Стоки', wait: 'Ещё делаются'}[k], e)}</span><span class="c"></span></button>`).join('');
   tb.querySelectorAll('button').forEach(b => b.onclick = () => { FRTAB = b.dataset.t; frFilter(); });
   const srb = document.createElement('button'); srb.type = 'button'; srb.className = 'ghost'; srb.id = 'fr_srbtn'; srb.style.cssText = 'display:none;margin-left:auto;padding:5px 12px;font-size:12px;letter-spacing:0'; srb.textContent = pt('Проверить стоки', 'Check stock'); srb.onclick = () => srOpen(FRJOB || null, ''); tb.appendChild(srb);
   h.after(tb);
@@ -3910,7 +3967,7 @@ function frTabs() {
   bar.innerHTML = '<b id="fs_cnt"></b><span class="lk" id="fs_all" onclick="fsAll()"></span><span class="lk" id="fs_none" onclick="fsClear()"></span><span class="sp"></span>'
     + '<button class="ghost" id="fs_to" onclick="fsAct(\'to_stock\')"></button><button class="ghost" id="fs_next" onclick="fsAct(\'stock_next\')"></button>'
     + '<button class="ghost" id="fs_redo" onclick="fsAct(\'redo\')"></button><div class="hint" id="fs_hint"></div>';
-  tb.after(bar);
+  (tb.closest('.frh') || tb).after(bar);
   $('frames').addEventListener('scroll', () => { if (!$('frames')._auto) FRUSER = Date.now(); }, {passive: true});
   frFilter();
 }
@@ -3938,11 +3995,7 @@ async function updateParts() {
   let ps;
   try { ps = await pywebview.api.profile_state(); } catch (e) { return; }
   const on = !!(ps && ps.profile && ps.parts && ps.parts.length);
-  const mini = !!(ps && ps.profile && (ps.parts || []).length <= 1);  // один блок своих промптов — колонка не нужна, хватит строки над кадрами
-  document.querySelector('#screen6 .proc').classList.toggle('with-parts', !!(ps && ps.profile) && !mini);
-  document.querySelector('#screen6 .proc').classList.toggle('parts-mini', mini);
-  if (!ps || !ps.profile) return;
-  $('parts_title').textContent = pt('Промпты по частям', 'Prompts by part');
+  const W = $('c6'), has = !!(ps && ps.profile); W.classList.toggle('prt', has); if (!has) { W.classList.remove('po'); partsOpen.clear(); return; }
   $('parts_hint').textContent = !on ? pt('Сценарий ещё делится на части…', 'Splitting the script into parts…')
     : ps.manual ? `${pt('Профиль', 'Profile')} «${ps.profile}» · ${pt('промпты пишете вы: откройте часть → «Скопировать запрос для чата» → вставьте ответ', 'you write the prompts: open a part → copy request → paste answer')}`
     : `${pt('Профиль', 'Profile')} «${ps.profile}» · ${pt('нажмите на часть, чтобы посмотреть промпты или вставить свои', 'click a part to see prompts or paste your own')}`;
@@ -3953,7 +4006,6 @@ async function updateParts() {
     ps.parts.forEach(p => {
       const d = document.createElement('div'); d.className = 'pp'; d.id = 'pp' + p.n;
       d.innerHTML = `<div class="ph"><span class="ic"></span><span class="pt"></span><span class="pm"></span><span class="ps"></span><span class="ar">&#9654;</span></div><div class="pb"></div>`;
-      d.querySelector('.ph').addEventListener('click', () => { if (partsOpen.has(p.n)) partsOpen.delete(p.n); else partsOpen.add(p.n); d.classList.toggle('open', partsOpen.has(p.n)); fillPart(p.n, true); });
       box.appendChild(d);
     });
   }
@@ -3967,6 +4019,23 @@ async function updateParts() {
     d._p = p;
     if (partsOpen.has(p.n)) fillPart(p.n, changed);
   }
+  partStrip(ps);
+}
+const PIC = {done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', writing: '<path d="M12 3a9 9 0 1 0 9 9"/>', manual: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', error: '<path d="M12 4L2.500 20h19z"/><path d="M12 10v4.500M12 17.300v.2"/>', warn: '<path d="M12 4L2.500 20h19z"/><path d="M12 10v4.500M12 17.300v.2"/>', wait: '<circle cx="12" cy="12" r="8"/>'};
+function partStrip(ps) {  // строка блоков над кадрами: нажатие открывает промпты блока справа, вместо журнала
+  const ready = ps.profile === 'готовые промпты', P = ps.parts || [], sum = P.reduce((a, p) => a + (p.count || 0), 0), box = $('c6_chips');
+  $('c6_pr').firstElementChild.textContent = pt('Промпты', 'Prompts');
+  $('c6_prn').textContent = !P.length ? $('parts_hint').textContent : P.some(p => p.status === 'manual') ? pt('Откройте блок, скопируйте запрос в чат и вставьте ответ', 'Open a block, copy the request, paste the answer') : ready ? pt('готовые, ', 'ready, ') + sum : pt(`профиль «${ps.profile}», `, `${ps.profile}, `) + sum;
+  const sub = p => p.status === 'done' ? String(p.count || '') : p.status === 'warn' ? pt(`${p.count}, есть замечания`, `${p.count}, remarks`) : p.status === 'manual' ? pt('ждёт ваш ответ', 'waiting for you') : p.status === 'error' ? pt('ошибка', 'error') : p.status === 'writing' ? (p.count ? `${p.count} ${pt('из', 'of')} ${p.per}` : pt('пишет', 'writing')) : pt('ждёт', 'waiting');
+  const h = P.map(p => `<button type="button" class="pch s-${p.status}${partsOpen.has(p.n) ? ' on' : ''}" title="${esc(partStatus(p))}" onclick="partOpen(${p.n})"><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[p.status] || PIC.wait}</svg>${ready ? pt('Блок', 'Block') : pt('Часть', 'Part')} ${p.n}<small>${esc(sub(p))}</small></button>`).join('');
+  if (box._h !== h) { box._h = h; box.innerHTML = h; }
+  $('c6').classList.toggle('po', partsOpen.size > 0);
+  const n = [...partsOpen][0]; if (n) { const c = partsCache[n], p = P.find(x => x.n === n) || {}, f = c && (c.prompts || []).length ? c.first || 1 : 0; $('parts_title').textContent = `${ready ? pt('Блок', 'Block') : pt('Часть', 'Part')} ${n}` + (f ? pt(', промпты ', ', prompts ') + `${f}–${f + c.prompts.length - 1}` : ''); $('parts_hint').style.display = ready || P.length < 1 ? 'none' : ''; }
+}
+function partClose() { partsOpen.clear(); document.querySelectorAll('#parts .pp.open').forEach(d => d.classList.remove('open')); updateParts(); }
+async function partOpen(n) {
+  if (partsOpen.has(n)) { partClose(); return; }
+  partsOpen.clear(); partsOpen.add(n); document.querySelectorAll('#parts .pp').forEach(d => d.classList.toggle('open', d.id === 'pp' + n)); await fillPart(n, true); updateParts();
 }
 async function fillPart(n, force) {
   const d = $('pp' + n); if (!d || !partsOpen.has(n)) return;
@@ -3974,7 +4043,7 @@ async function fillPart(n, force) {
   if (!b.querySelector('.pbar')) {
     const ready = $('parts').dataset.p === 'готовые промпты';  // у готовых промптов мастер-промпта нет — копировать нечего
     b.innerHTML = `<div class="pbar">${ready ? '' : `<button class="ghost small" onclick="copyReq(${n})">${pt('Скопировать запрос для чата', 'Copy request for chat')}</button>`}`
-      + `<button class="ghost small" onclick="pasteDlg(${n})">${pt('Вставить ответ', 'Paste answer')}</button></div><div class="pc"></div>`;
+      + (ready ? '' : `<button class="ghost small" onclick="pasteDlg(${n})">${pt('Вставить ответ', 'Paste answer')}</button>`) + `</div><div class="pc"></div>`;  // готовые промпты из файла панель не меняет: правка — на самом кадре
   }
   const c = b.querySelector('.pc');
   if (p.status === 'writing') {
@@ -3992,7 +4061,7 @@ async function fillPart(n, force) {
   partsCache[n] = r;
   const probs = (r.problems || []).length ? `<div class="prob">${pt('Замечания', 'Remarks')}: ${esc(r.problems.join('; '))}</div>` : '';
   const note = (p.status === 'error' ? `<div class="prob">${esc(p.note || '')}</div>` : '') + (r.model ? `<div class="note">${pt('Модель', 'Model')}: ${esc(r.model)}</div>` : '');
-  c.innerHTML = note + probs + ((r.prompts || []).length ? `<ol start="${r.first || 1}">${r.prompts.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '');
+  c.innerHTML = note + probs + ((r.prompts || []).length ? `<ol>${r.prompts.map((x, i) => `<li><b>${String((r.first || 1) + i).padStart(3, '0')}</b><span>${esc(x)}</span></li>`).join('')}</ol>` : '');
 }
 async function copyReq(n) {
   const r = await pywebview.api.profile_request(n);
@@ -4020,7 +4089,7 @@ function pasteDlg(n, readonlyText) {
     if (!r.ok) { toast(esc(r.error), 7000); return; }
     $('paste_dlg').classList.remove('show'); delete partsCache[n];
     toast(pt(`Часть ${n}: принято ${r.count} промптов.`, `Part ${n}: ${r.count} prompts accepted.`)
-      + (r.need_restart ? pt(' Ролик уже рисует картинки — чтобы перерисовать кадры этой части, нажмите «Стоп», затем «Продолжить» в «Недавних роликах».', ' To redraw this part, press Stop, then Continue.') : ''), 9000);
+      + (r.need_restart ? pt(' Ролик уже рисует картинки — чтобы перерисовать кадры этой части, нажмите «Остановить», затем «Повторить».', ' To redraw this part, press Stop, then Continue.') : ''), 9000);
     updateParts();
   };
   $('paste_dlg').classList.add('show'); setTimeout(() => $('pd_text').focus(), 50);
@@ -4849,17 +4918,17 @@ function fsRender() {
   const n = FSEL.size; bar.style.display = n ? '' : 'none'; if (!n) return;
   const isStock = i => { const d = $('fr' + i); return d && d.dataset.stock === '1'; };
   const ns = [...FSEL].filter(isStock).length, np = n - ns, run = jobRunning;
-  $('fs_cnt').textContent = pt(`Выбрано: ${n}`, `Selected: ${n}`) + (ns ? pt(` (со стоков: ${ns})`, ` (stock: ${ns})`) : '');
-  $('fs_all').textContent = pt('все показанные', 'all shown'); $('fs_none').textContent = pt('снять', 'clear');
+  $('fs_cnt').textContent = pt(`Выбрано ${n}`, `Selected ${n}`) + (ns ? '' : '');
+  $('fs_all').textContent = pt('все', 'all'); $('fs_none').textContent = pt('снять', 'clear');
   const ic = (d, c) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>${c ? `<span>${c}</span>` : ''}`;
   const redoName = ns === n ? pt('Сгенерировать вместо стока', 'Generate instead of stock') : pt('Сгенерировать заново', 'Generate again');
-  $('fs_redo').innerHTML = ic('<path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/>', n); $('fs_redo').setAttribute('aria-label', `${redoName} (${n})`);
+  $('fs_redo').innerHTML = ic('<path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/>', (ns === n ? pt('Нарисовать вместо стока', 'Generate instead') : pt('Нарисовать заново', 'Redraw')) + ' ' + n); $('fs_redo').setAttribute('aria-label', `${redoName} (${n})`);
   $('fs_redo').title = `${redoName} (${n}). ` + pt('Кадры рисуются заново по своим промптам: стоковые — вместо стока, обычные — перерисовываются. Тратит кредиты.', 'Selected frames are generated again.');
-  $('fs_to').innerHTML = ic('<path d="M8 2 2 5l6 3 6-3z"/><path d="m2 8.5 6 3 6-3M2 12l6 3 6-3"/>', np); $('fs_to').title = pt(`Заменить на сток (${np}): найти стоковые кадры для обычных сцен`, `Replace with stock (${np})`); $('fs_to').setAttribute('aria-label', $('fs_to').title);
+  $('fs_to').innerHTML = ic('<path d="M8 2 2 5l6 3 6-3z"/><path d="m2 8.5 6 3 6-3M2 12l6 3 6-3"/>', pt('Заменить на сток ', 'To stock ') + np); $('fs_to').title = pt(`Заменить на сток (${np}): найти стоковые кадры для обычных сцен`, `Replace with stock (${np})`); $('fs_to').setAttribute('aria-label', $('fs_to').title);
   $('fs_to').disabled = run || !np; $('fs_to').style.display = np ? '' : 'none';
-  $('fs_next').innerHTML = ic('<path d="M3 6h9l-2.5-2.5M13 10H4l2.5 2.5"/>', ns); $('fs_next').title = pt(`Другие стоки (${ns}): взять другие кадры со стока`, `Other stock (${ns})`); $('fs_next').setAttribute('aria-label', $('fs_next').title);
+  $('fs_next').innerHTML = ic('<path d="M3 6h9l-2.5-2.5M13 10H4l2.5 2.5"/>', pt('Другой сток ', 'Other stock ') + ns); $('fs_next').title = pt(`Другие стоки (${ns}): взять другие кадры со стока`, `Other stock (${ns})`); $('fs_next').setAttribute('aria-label', $('fs_next').title);
   $('fs_next').disabled = run || !ns; $('fs_next').style.display = ns ? '' : 'none';
-  $('fs_hint').textContent = run ? pt('Пока ролик делается, доступно только «Сгенерировать заново». Остальное — когда он закончится.', 'Only “Generate again” while the video is running.') : '';
+  $('fs_hint').textContent = run ? pt('Пока ролик делается, доступно только «Нарисовать заново», остальное после.', 'Only “Generate again” while the video is running.') : '';
 }
 async function fsAct(action) {
   const idxs = [...FSEL], n = idxs.length, ns = idxs.filter(i => { const d = $('fr' + i); return d && d.dataset.stock === '1'; }).length;
