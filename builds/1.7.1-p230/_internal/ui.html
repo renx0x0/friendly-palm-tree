@@ -1899,6 +1899,9 @@
   .src9 { flex:1; min-height:0; display:flex; flex-direction:column; gap:16px; overflow-y:auto; } .src9 > div { display:flex; flex-direction:column; gap:10px; min-width:0; } @media (min-width:1080px) { .src9 { display:grid; grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); overflow:hidden; } .src9 > div { overflow-y:auto; min-height:0; padding:1px 4px 1px 1px; } } .src9 > div > * { flex:none; }
   #sr_dlg .sr_c, #sr_dlg .sr_row { background:var(--cd); border:0; border-radius:12px; box-shadow:inset 0 0 0 1px var(--cl) !important; } #sr_dlg .sr_row { align-items:flex-start; padding:12px; } #sr_dlg .sr_row.cur, #sr_dlg .sr_c.cur { background:color-mix(in srgb, var(--blu) 12%, var(--cd)); box-shadow:inset 0 0 0 1.5px var(--blu) !important; } #sr_dlg .sr_row .sr_th { width:150px; } #sr_dlg .sr_row .act { flex-direction:row; flex-wrap:wrap; width:auto; flex:1 1 100%; } #sr_dlg .sr_row { flex-wrap:wrap; gap:9px 14px; } #sr_dlg .sr_row .act button, #sr_dlg .sr_ac button { height:33px; padding:0 13px !important; font-size:13.5px !important; } #sr_dlg .sr_ch { border:0; border-radius:7px; font-size:13px; } #sr_dlg .sr_row .ctx, #sr_dlg .sr_tx .ru { font-size:13.5px; } #sr_dlg .sr_tx .es { font-size:14px; } #sr_dlg .sr_big { flex-direction:column; gap:12px; } #sr_dlg .sr_big .pic { flex:none; width:100%; border-radius:12px; } #sr_dlg .sr_big .side { width:100%; box-sizing:border-box; padding:14px 18px; border-radius:14px; background:var(--cd); box-shadow:inset 0 0 0 1px var(--cl); } #sr_dlg .sr_big .side .sr_ac { flex-direction:row !important; justify-content:flex-start; } #sr_dlg .sr_grid { grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; }
   #lb .lbtop b { letter-spacing:0; } #lb_strip { grid-column:1; display:flex; gap:8px; padding:6px 20px 4px 28px; min-height:0; } #lb_strip:empty { display:none; } #lb_strip button { position:relative; flex:1; min-width:0; max-width:130px; aspect-ratio:16 / 9; padding:0; border:0; border-radius:8px; overflow:hidden; background:var(--bg3); cursor:pointer; opacity:.75; } #lb_strip button:hover { opacity:1; } #lb_strip button.on { opacity:1; box-shadow:0 0 0 2.5px var(--acc); } #lb_strip img { width:100%; height:100%; object-fit:cover; display:block; } #lb_strip span { position:absolute; left:5px; bottom:5px; padding:3px 6px; border-radius:5px; background:rgba(0,0,0,.68); color:#fff; font:600 11.5px/1 Inter, system-ui, sans-serif; letter-spacing:0; } #lb.show { grid-template-rows:auto minmax(0, 1fr) auto auto auto; } #lb_side { grid-row:1 / span 5 !important; } #lb .lbfoot { display:flex; gap:8px; margin-bottom:8px; } #lb .lbfoot button { flex:1; }
+  /* p230: вопросы в окне программы */
+  #ask9 { position:fixed; inset:0; z-index:200; display:none; place-items:center; padding:20px; background:rgba(0,0,0,.6); } #ask9.show { display:grid; } .ab9 { width:min(520px, 100%); box-sizing:border-box; padding:20px 22px 18px; border-radius:16px; background:var(--bg); border:1px solid var(--cl); box-shadow:0 24px 70px rgba(0,0,0,.6); display:flex; flex-direction:column; gap:16px; } .ah9 { display:flex; gap:14px; align-items:flex-start; } #ask9_ic { width:38px; height:38px; border-radius:10px; flex:none; display:grid; place-items:center; color:var(--acc2); background:color-mix(in srgb, var(--acc2) 16%, transparent); } #ask9_ic.d { color:var(--warn); background:color-mix(in srgb, var(--warn) 16%, transparent); } #ask9_ic svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .at9 { flex:1; min-width:0; padding-top:3px; } #ask9_t { display:block; font-weight:600; font-size:16.5px; line-height:1.4; color:var(--ink); overflow-wrap:anywhere; } #ask9_n { margin:5px 0 0; color:var(--kn); font-size:14px; line-height:1.5; max-height:40vh; overflow-y:auto; overflow-wrap:anywhere; } #ask9_n:empty { display:none; } #ask9_i { height:40px; padding:0 13px; box-sizing:border-box; border:1px solid var(--cl); border-radius:9px; background:var(--cd); color:var(--ink); font-size:14.5px; } #ask9_i:focus { border-color:var(--blu); outline:none; } .af9 { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; } .k8 .af9 .b8 { height:38px; padding:0 17px; } .af9 .b8:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
 </style>
 </head>
 <body>
@@ -2178,6 +2181,7 @@
   <div class="mxhead k8h"><div class="mxh1" id="kt_t"></div><span class="hs9" id="kt_n"></span><span style="flex:1"></span><button class="jdx" onclick="$('kt_close').click()" aria-label="Закрыть"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>
   <div class="k9c"><div class="k9l"><div class="kt9" id="kt_list"></div></div><div class="k9r"><div class="hd9"><b id="kt_advt"></b></div><div id="kt_adv"></div></div></div>
   <div class="mxfoot"><button type="button" class="b8" id="kt_all"></button><button type="button" class="b8" id="kt_edit"></button><span class="end8"><button class="primary" id="kt_close"></button></span></div></div></div>
+<div id="ask9" class="k8" role="dialog" aria-modal="true" aria-labelledby="ask9_t"><div class="ab9"><div class="ah9"><span id="ask9_ic"></span><div class="at9"><b id="ask9_t"></b><p id="ask9_n"></p></div><button type="button" class="ic8" id="ask9_x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><input type="text" id="ask9_i" spellcheck="false" autocomplete="off"><div class="af9"><button type="button" class="b8" id="ask9_no"></button><button type="button" class="b8 go" id="ask9_y"></button></div></div></div>
 <div class="toast" id="toast"></div>
 <aside id="side"><div class="sd_home" id="sd_home" onclick="goHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg><span id="sd_home_t"></span></div>
   <button type="button" class="sd_new" id="sd_new" onclick="newVideo()"></button>
@@ -2483,7 +2487,7 @@ async function ktLoad() { try { const r = await pywebview.api.keys_table(); KT =
 async function ktSave(id, remove) {
   const inp = $('kt_list').querySelector(`[data-kin="${id}"]`), v = remove ? '' : ((inp && inp.value) || '').trim();
   if (!remove && !v) { toast(pt('Вставьте ключ в поле.', 'Paste the key first.'), 3000); return; }
-  if (remove && !confirm(pt('Удалить ключ этого сервиса?', 'Remove this key?'))) return;
+  if (remove && !(await ask9(pt('Удалить ключ этого сервиса?', 'Remove this key?'), pt('Удалить ключ', 'Remove key'), 1))) return;
   await pywebview.api.save_config({[id]: v});
   delete KST[id]; KTED = ''; { const i = $('kt_list').querySelector(`[data-kin="${id}"]`); if (i) i.value = ''; } await ktLoad(); ktRender(); if (typeof svcKeys === 'function') svcKeys();
   try { await loadConfig(true); if (cur === 4) renderAccess(); } catch (e) {}
@@ -2610,7 +2614,7 @@ function draftSrc() {
 }
 const HI = {folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', frames: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', warn: '<path d="M12 4L2.500 20h19z"/><path d="M12 10v4.500M12 17.300v.2"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>'};
-Object.assign(HI, {k_play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>', k_pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', k_star: '<path d="M12 4l2.400 5.200 5.600.700-4.150 3.900 1.100 5.600L12 16.600 7.050 19.400l1.100-5.600L4 9.900l5.600-.700z"/>', k_cut: '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.600 8L20 17.500M8.600 16L20 6.500"/>', k_note: '<path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/>', k_set: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', k_cmp: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', k_back: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>', k_re: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>', k_mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', k_home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', k_bolt: '<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>', k_fwd: '<path d="M9 5l7 7-7 7"/>', k_prev: '<path d="M15 5l-7 7 7 7"/>', k_pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', k_exp: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', k_none: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
+Object.assign(HI, {k_play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>', k_pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', k_star: '<path d="M12 4l2.400 5.200 5.600.700-4.150 3.900 1.100 5.600L12 16.600 7.050 19.400l1.100-5.600L4 9.900l5.600-.700z"/>', k_cut: '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.600 8L20 17.500M8.600 16L20 6.500"/>', k_note: '<path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/>', k_set: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', k_cmp: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', k_back: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>', k_re: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>', k_mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', k_home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', k_bolt: '<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>', k_fwd: '<path d="M9 5l7 7-7 7"/>', k_prev: '<path d="M15 5l-7 7 7 7"/>', k_ask: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.600v.1"/>', k_pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', k_exp: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', k_none: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
   m_act: '<path d="M12 3c.6 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2 .9-3.400 2-4.500.2 1.500.8 2.300 1.700 2.700C9.800 9 10.300 5.500 12 3z"/>', m_tense: '<path d="M2.500 12h4.500l2.500-7 5 14 2.500-7h4.500"/>', m_sad: '<path d="M7 15a4 4 0 1 1 .6-7.950A5.500 5.500 0 0 1 18 8.500 3.300 3.300 0 0 1 17.500 15"/><path d="M9 18l-1 3M13 17l-1 3M17 18l-1 3"/>', m_calm: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>', m_win: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.500c0 3 1.500 4.500 3.700 4.700M16 6h3.500c0 3-1.500 4.500-3.700 4.700M12 13v4M8.500 20h7"/>'});
 const hsvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HI[k]}</svg>`;
 const ib = (k, tip, fn, off) => `<button type="button" class="ib" title="${esc(tip)}" aria-label="${esc(tip)}"${off ? ' disabled' : ''} onclick="${fn}">${hsvg(k)}</button>`;  // кнопка-значок с подсказкой
@@ -2629,6 +2633,34 @@ function rg8(root) { root.querySelectorAll('input[type=range]').forEach(x => { c
     let q = 0; const paint = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (d.classList.contains('show')) rg8(d); }); };
     new MutationObserver(paint).observe(d, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); d.addEventListener('input', paint); });
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go(); })();
+// p230: вопрос в окне программы вместо системного. true — согласились, false — отказались, null — закрыли (Esc, крестик)
+let ASK9 = null;
+function ask9End(v) { const a = ASK9; if (!a) return; ASK9 = null; $('ask9').classList.remove('show'); try { if (a.back && a.back.isConnected) a.back.focus({preventScroll: true}); } catch (e) {} a.done(v); }
+function ask9Show(title, note, ok, danger, no, inp) {
+  if (ASK9) ask9End(null);
+  return new Promise(done => {
+    const back = document.activeElement; ASK9 = {done, back, inp: !!inp};
+    $('ask9_t').textContent = title; $('ask9_n').textContent = note || ''; $('ask9_ic').innerHTML = hsvg(inp ? 'k_pen' : danger ? 'warn' : 'k_ask'); $('ask9_ic').className = danger ? 'd' : '';
+    const i = $('ask9_i'); i.style.display = inp ? '' : 'none'; i.value = inp ? inp.val : ''; i.placeholder = inp ? inp.ph : '';
+    const y = $('ask9_y'), n = $('ask9_no'); y.textContent = ok; y.className = 'b8 ' + (danger ? 'dg' : 'go'); n.textContent = no || pt('Отмена', 'Cancel'); $('ask9_x').setAttribute('aria-label', pt('Закрыть', 'Close'));
+    y.onclick = () => ask9End(inp ? i.value : true); n.onclick = () => ask9End(inp ? null : false); $('ask9_x').onclick = () => ask9End(null);
+    $('ask9').classList.add('show'); if (inp) { i.focus(); i.select(); } else (danger ? n : y).focus();
+  });
+}
+function ask9(text, ok, danger, no) {  // длинный текст делим: крупно сам вопрос, ниже пояснение
+  text = String(text).replace(/\s+/g, ' ').trim(); let t = text, n = '';
+  if (text.length > 80) { const S = text.match(/[^.?!]+(?:[.?!]+(?=\s|$)|[.?!]+\S[^.?!]*)*[.?!]*(?:\s|$)/g) || [text], k = S.findIndex(x => /\?\s*$/.test(x)); if (k >= 0) { const f = k && S[k].trim().length < 36 ? k - 1 : k; t = S.slice(f, k + 1).join('').trim(); n = S.filter((_, i) => i < f || i > k).join('').trim(); } }
+  return ask9Show(t, n, ok || pt('Да', 'Yes'), danger, no);
+}
+const askIn9 = (title, note, val, ph, ok) => ask9Show(title, note, ok, 0, '', {val: val || '', ph: ph || ''});
+window.addEventListener('keydown', e => {  // пока вопрос открыт, клавиши остальным окнам не достаются
+  if (!ASK9) return; const inside = e.target.closest && e.target.closest('#ask9'); e.stopImmediatePropagation();
+  if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) ask9End(null); }
+  else if (e.key === 'Enter' && ASK9.inp && !e.isComposing) { e.preventDefault(); if (!e.repeat) $('ask9_y').click(); }
+  else if (e.key === 'Enter' && e.repeat) e.preventDefault();
+  else if (e.key === 'Tab') { const f = [...document.querySelectorAll('#ask9 input, #ask9 button')].filter(x => x.offsetWidth), k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+  else if (!inside) e.preventDefault();
+}, true);
 // p229: список или короткий ползунок показываем кнопками; сам элемент остаётся и хранит значение
 function seg9(el, map) {
   if (!el) return; let h = el.nextElementSibling;
@@ -2690,8 +2722,8 @@ function draftRestore(d) {  // при запуске программы: вер�
   } catch (e) {}
 }
 function draftContinue() { if (draftLive()) go(STEP_ORDER[sideMax - 1]); }
-function draftReset() {
-  if (!confirm(pt('Сбросить незаконченный ролик? Выбранная озвучка, сценарий, название и промпты очистятся (настройки оформления останутся).', 'Discard the unfinished video?'))) return;
+async function draftReset() {
+  if (!(await ask9(pt('Сбросить незаконченный ролик? Выбранная озвучка, сценарий, название и промпты очистятся (настройки оформления останутся).', 'Discard the unfinished video?'), pt('Сбросить', 'Discard'), 1))) return;
   audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = '';
   try { if (promptsFile) setPrompts(null); mxReset(); clNewVideo(); ovNewVideo(); snNewVideo(); } catch (e) {}
   draftDone(); draftTick(); try { if (cur === 4) renderAccess(); } catch (e) {} sideNav(); homeRender();
@@ -2871,7 +2903,7 @@ function heroRender() {
     heroRender(); heroLabels();
   });
   q('[data-hup]').forEach(b => b.onclick = async () => { const r = await pywebview.api.hero_upload(b.dataset.hup); if (r.ok) { HEROES = r.heroes; heroRender(); heroLabels(); } else if (!r.cancel) toast(esc(r.error || ''), 6000); });
-  q('[data-hdel]').forEach(b => b.onclick = async () => { const n = b.dataset.hdel; if (!confirm(pt(`Удалить героя ${n} вместе с портретом?`, `Delete ${n}?`))) return; const r = await pywebview.api.hero_delete(n); if (r.ok) { HEROES = r.heroes; heroLabels(); if (HDET === n) heroBack(); else heroRender(); } });
+  q('[data-hdel]').forEach(b => b.onclick = async () => { const n = b.dataset.hdel; if (!(await ask9(pt(`Удалить героя ${n} вместе с портретом?`, `Delete ${n}?`), pt('Удалить', 'Delete'), 1))) return; const r = await pywebview.api.hero_delete(n); if (r.ok) { HEROES = r.heroes; heroLabels(); if (HDET === n) heroBack(); else heroRender(); } });
 }
 let HDET = '';
 async function heroOpen(name) {
@@ -2888,7 +2920,7 @@ async function heroOpen(name) {
   $('hd_dmake').onclick = async () => { const b = $('hd_dmake'); b.disabled = true; b.textContent = pt('рисую…', 'drawing…'); await save(); const r = await pywebview.api.hero_make(name); b.disabled = false;
     if (r.ok) { HEROES = r.heroes; heroLabels(); heroRender(); heroOpen(name); heroDoneToast(r); } else { b.textContent = pt('Нарисовать заново', 'Redraw'); $('hd_dmsg').textContent = r.error || pt('Не вышло', 'Failed'); } };
   $('hd_dup').onclick = async () => { const r = await pywebview.api.hero_upload(name); if (r.ok) { HEROES = r.heroes; heroLabels(); heroRender(); heroOpen(name); } else if (!r.cancel) $('hd_dmsg').textContent = r.error || ''; };
-  $('hd_ddel').onclick = async () => { if (!confirm(pt(`Удалить героя ${name}?`, `Delete ${name}?`))) return; const r = await pywebview.api.hero_delete(name); if (r.ok) { HEROES = r.heroes; heroLabels(); heroBack(); } };
+  $('hd_ddel').onclick = async () => { if (!(await ask9(pt(`Удалить героя ${name}?`, `Delete ${name}?`), pt('Удалить', 'Delete'), 1))) return; const r = await pywebview.api.hero_delete(name); if (r.ok) { HEROES = r.heroes; heroLabels(); heroBack(); } };
 }
 function heroBack() { HDET = ''; $('hero_view').classList.remove('show'); heroRender(); heroLabels(); if (HEROES.length && $('hero_dlg').classList.contains('show')) heroOpen(HEROES[0].name); }
 function heroSelUi() {
@@ -3121,7 +3153,7 @@ async function openHeroes() {
   $('hd_sel').onclick = () => { HSEL = HSEL.size === HEROES.length ? new Set() : new Set(HEROES.map(h => h.name)); heroRender(); };
   $('hd_del').onclick = async () => {
     const names = [...HSEL]; if (!names.length) return;
-    if (!confirm(pt(`Удалить героев (${names.length}) вместе с портретами? Это нельзя отменить.`, `Delete ${names.length} hero(es) with portraits?`))) return;
+    if (!(await ask9(pt(`Удалить героев (${names.length}) вместе с портретами? Это нельзя отменить.`, `Delete ${names.length} hero(es) with portraits?`), pt('Удалить', 'Delete'), 1))) return;
     const r = await pywebview.api.heroes_delete_many(names);
     if (r.ok) { HEROES = r.heroes; HSEL = new Set(); heroLabels(); if (HDET && !HEROES.some(h => h.name === HDET)) heroBack(); else heroRender(); }
   };
@@ -3333,15 +3365,15 @@ async function lookApply(name, quiet) {
 }
 function lookPick(v) { if (v) lookApply(v); else { LOOKS.current = ''; lookRender(); } }
 async function lookSave() {
-  const name = prompt(pt('Название шаблона (эффекты + субтитры + переходы + движение, как настроено сейчас):', 'Template name:'), LOOKS.current || '');
+  const name = await askIn9(pt('Сохранить шаблон', 'Save the template'), pt('Запомнятся эффекты, субтитры, переходы и движение, как настроено сейчас', 'Effects, subtitles, transitions and motion as set now'), LOOKS.current || '', pt('Название шаблона', 'Template name'), pt('Сохранить', 'Save'));
   if (!name || !name.trim()) return;
-  if (LOOKS.names.includes(name.trim()) && name.trim() !== LOOKS.current && !confirm(pt(`Шаблон «${name.trim()}» уже есть. Заменить?`, 'Replace?'))) return;
+  if (LOOKS.names.includes(name.trim()) && name.trim() !== LOOKS.current && !(await ask9(pt(`Шаблон «${name.trim()}» уже есть. Заменить?`, 'Replace?'), pt('Заменить', 'Replace')))) return;
   const r = await pywebview.api.look_save(name);
   if (!r.ok) { toast(esc(r.error || ''), 5000); return; }
   LOOKS = r; lookRender(); toast(pt(`Шаблон «${esc(name.trim())}» сохранён`, 'Template saved'), 3500);
 }
 async function lookDel() {
-  if (!LOOKS.current || !confirm(pt(`Удалить шаблон «${LOOKS.current}»? Настройки окна останутся как есть.`, 'Delete this template?'))) return;
+  if (!LOOKS.current || !(await ask9(pt(`Удалить шаблон «${LOOKS.current}»? Настройки окна останутся как есть.`, 'Delete this template?'), pt('Удалить', 'Delete'), 1))) return;
   LOOKS = await pywebview.api.look_delete(LOOKS.current); lookRender();
 }
 
@@ -3807,14 +3839,14 @@ function jobMenu(id) {
     if ((JA.dm || JA.ds) && !(await jaSaveOnly())) return;
     jaLeave();
     const o = {fg_image_model: $('jd_img').value, fg_video_model: $('jd_vid').value, mode: $('jd_mode').value, reset_images: $('jd_rimg').checked, reset_videos: $('jd_rvid').checked};
-    if (o.reset_images && !confirm(pt(`Удалить ${r.images} картинок этого ролика и нарисовать заново? Это снова потратит кредиты.`, `Delete ${r.images} images and redraw? This spends credits again.`))) return;
+    if (o.reset_images && !(await ask9(pt(`Удалить ${r.images} картинок этого ролика и нарисовать заново? Это снова потратит кредиты.`, `Delete ${r.images} images and redraw? This spends credits again.`), pt('Удалить и нарисовать', 'Delete and redraw'), 1))) return;
     $('job_dlg').classList.remove('show'); continueJob(id, o);
   };
   const del = async withVideo => {
     const q = withVideo
       ? pt(`Удалить проект «${r.title}» и готовое видео? Картинки, промпты, озвучка и файл видео удалятся насовсем.`, `Delete “${r.title}” and its finished video for good?`)
       : pt(`Удалить проект «${r.title}»: картинки, промпты, озвучку, клипы? Готовое видео останется.`, `Delete project “${r.title}”? The finished video stays.`);
-    if (!confirm(q)) return;
+    if (!(await ask9(q, withVideo ? pt('Удалить всё', 'Delete all') : pt('Удалить проект', 'Delete project'), 1))) return;
     const x = await pywebview.api.delete_job(id, !!withVideo);
     $('job_dlg').classList.remove('show');
     toast(x.ok ? pt(`Удалено, освобождено ${x.freed_mb} МБ`, `Deleted, freed ${x.freed_mb} MB`) + (x.video_error ? '<br>' + esc(x.video_error) : '') : esc(x.error || ''), 7000);
@@ -3836,7 +3868,7 @@ async function continueJob(id, o) {
   buildStages(r.mode || mode()); buildFrames(0); go(6); poll();
 }
 async function clearJobs() {
-  if (!confirm(t('store_confirm'))) return;
+  if (!(await ask9(t('store_confirm'), pt('Удалить всё', 'Delete all'), 1))) return;
   const r = await pywebview.api.clear_jobs();
   toast(r.ok ? t('store_done').replace('{m}', r.freed_mb) : r.error);
   refreshStore(); refreshRecent();
@@ -4250,7 +4282,7 @@ function pasteDlg(n, readonlyText) {
     const text = $('pd_text').value;
     const chk = await pywebview.api.profile_paste(n, text, true);
     if (!chk.ok) { toast(esc(chk.error), 7000); return; }
-    if ((chk.problems || []).length && !confirm(pt(`Есть замечания: ${chk.problems.join('; ')}.\n\nВсё равно взять эти ${chk.count} промптов?`, `Remarks: ${chk.problems.join('; ')}.\n\nUse these ${chk.count} prompts anyway?`))) return;
+    if ((chk.problems || []).length && !(await ask9(pt(`Есть замечания: ${chk.problems.join('; ')}.\n\nВсё равно взять эти ${chk.count} промптов?`, `Remarks: ${chk.problems.join('; ')}.\n\nUse these ${chk.count} prompts anyway?`), pt('Всё равно взять', 'Use anyway')))) return;
     const r = await pywebview.api.profile_paste(n, text);
     if (!r.ok) { toast(esc(r.error), 7000); return; }
     $('paste_dlg').classList.remove('show'); delete partsCache[n];
@@ -4535,9 +4567,11 @@ async function checkRow(k, i, sid) {
   const v = Array.isArray(r[k]) ? (r[k][i] ?? r[k][0]) : r[k];
   put(v || '', String(v || '').startsWith('OK') ? 'ok' : 'err');
 }
-function newVideo() {  // «Новый ролик»: всегда начинаем с готовой озвучки и без промптов прошлого ролика
+async function newVideo() {  // «Новый ролик»: всегда начинаем с готовой озвучки и без промптов прошлого ролика
   if (draftLive()) {  // есть незаконченный ролик: звуки, вставки и моменты у него общие — без вопроса не стираем
-    if (confirm(pt(`Есть незаконченный ролик (${draftSrc()}). Продолжить его?\n\nОтмена — начать новый, черновик и его звуки/вставки будут сброшены.`, `You have an unfinished video (${draftSrc()}). Continue it?\n\nCancel starts a new one and discards the draft with its sounds/overlays.`))) { draftContinue(); return; }
+    const go9 = await ask9(pt(`Есть незаконченный ролик (${draftSrc()}). Продолжить его? Если начать новый, черновик и его звуки и вставки сбросятся.`, `You have an unfinished video (${draftSrc()}). Continue it? Starting a new one discards the draft with its sounds and overlays.`), pt('Продолжить черновик', 'Continue the draft'), 0, pt('Начать новый', 'Start a new one'));
+    if (go9 === null) return;  // закрыли крестиком: ничего не меняем
+    if (go9) { draftContinue(); return; }
     audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = ''; sideMax = 1; draftTick();
   }
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
@@ -4823,7 +4857,7 @@ async function srReplace(i) {
 }
 async function srReplaceAll() {
   const list = SR.items.filter(x => srBad(x) && !x.pending).map(x => x.i); if (!list.length) return;
-  if (!confirm(pt(`Найти другие клипы для ${list.length} кадров? Прежние сохранятся: каждый можно вернуть кнопкой «Оставить старый».`, `Find other clips for ${list.length} frames? Old ones are kept.`))) return;
+  if (!(await ask9(pt(`Найти другие клипы для ${list.length} кадров? Прежние сохранятся: каждый можно вернуть кнопкой «Оставить старый».`, `Find other clips for ${list.length} frames? Old ones are kept.`), pt('Найти', 'Find')))) return;
   SR.bulk = {i: 0, n: list.length}; srRender();
   let k = 0;
   const worker = async () => { while (k < list.length) { const i = list[k++]; await srReplace(i); SR.bulk.i++; srRender(); } };
@@ -4832,7 +4866,7 @@ async function srReplaceAll() {
   toast(pt('Замены готовы: сравните «было / стало» и нажмите «Взять новый» или «Оставить старый».', 'Done: compare and choose.'), 8000);
 }
 async function srToGen(i) {
-  if (!confirm(pt('Убрать сток с этой сцены? Картинка нарисуется по её промпту при пересборке ролика (это потратит кредиты).', 'Remove the stock from this scene? It will be drawn by its prompt on rebuild.'))) return;
+  if (!(await ask9(pt('Убрать сток с этой сцены? Картинка нарисуется по её промпту при пересборке ролика (это потратит кредиты).', 'Remove the stock from this scene? It will be drawn by its prompt on rebuild.'), pt('Убрать сток', 'Remove stock')))) return;
   let r; try { r = await pywebview.api.stock_review_to_gen(SR.job, i); } catch (e) { r = {ok: false, error: String(e)}; }
   if (!r || !r.ok) { toast(esc((r && r.error) || ''), 6000); return; }
   SR.view = null; delete SR.imgs[i]; delete SR.olds[i]; delete SR.big[i]; await srPull(false); srRender();
@@ -4965,7 +4999,7 @@ async function allSound() {
   const text = clScript();
   if (text.trim().split(/\s+/).length < 60) { toast(pt('Для подбора нужен сценарий хотя бы на несколько абзацев (или озвучка, которую программа распознает).', 'A script of a few paragraphs is needed.'), 6000); return; }
   const have = (SND.cues || []).length || ((SND.atm && SND.atm.segs) || []).length || (MXV.segs || []).length;
-  if (have && !confirm(pt('Звуки, фоны или музыка уже подобраны. Подобрать всё заново? Наборы могут измениться, а ваши правки в списках будут заменены.', 'Already chosen. Search again? Your edits will be replaced.'))) return;
+  if (have && !(await ask9(pt('Звуки, фоны или музыка уже подобраны. Подобрать всё заново? Наборы могут измениться, а ваши правки в списках будут заменены.', 'Already chosen. Search again? Your edits will be replaced.'), pt('Подобрать заново', 'Search again')))) return;
   AQ = {run: true, cancel: false, steps: [{t: pt('Звуки по сюжету', 'Sounds by story'), s: 'wait', m: ''}, {t: pt('Фоны (атмосфера)', 'Backgrounds'), s: 'wait', m: ''}, {t: pt('Музыка по настроению', 'Music by mood'), s: 'wait', m: ''}, {t: pt('Подготовка: звуки, фоны, музыка, «в сцене»', 'Preparing everything'), s: 'wait', m: ''}]};
   const st = (i, s, m) => { AQ.steps[i].s = s; AQ.steps[i].m = m || ''; aqPaint(); };
   document.body.classList.add('aqhide'); $('aq_dlg').classList.add('show'); aqPaint();
@@ -5019,7 +5053,7 @@ async function frAct(action) {
              stock_next: pt(`Взять другие кадры со стока для ${ns} стоковых сцен?`, 'Take other stock for selected?'),
              stock_gen: pt(`Убрать сток с ${ns} сцен? Они будут сгенерированы при пересборке.`, 'Generate instead of stock?'),
              to_stock: pt(`Найти стоковые кадры для ${n - ns} сгенерированных сцен? Подошёл — кадр заменится, не подошёл или не нашёлся — останется ваша генерация.`, 'Replace generated frames with stock where a good one is found?')}[action];
-  if (!confirm(q)) return;
+  if (!(await ask9(q, {redo: pt('Нарисовать заново', 'Draw again'), stock_next: pt('Взять другие', 'Take other'), stock_gen: pt('Убрать сток', 'Remove stock'), to_stock: pt('Найти стоки', 'Find stock')}[action]))) return;
   ['fr_ato', 'fr_aredo', 'fr_anext'].forEach(b => $(b).disabled = true);
   $('fr_scount').textContent = (action === 'stock_next' || action === 'to_stock') ? pt('ищу, скачиваю и проверяю кадры — это может занять несколько минут…', 'searching…') : pt('готовлю…', 'working…');
   const r = await pywebview.api.frames_action(FR.id, idxs, action);
@@ -5100,10 +5134,10 @@ async function fsAct(action) {
   const idxs = [...FSEL], n = idxs.length, ns = idxs.filter(i => { const d = $('fr' + i); return d && d.dataset.stock === '1'; }).length;
   if (!n) return;
   if (action === 'redo') {
-    if (!confirm(pt(`Сгенерировать заново ${n} кадр(ов) по их промптам? Это потратит кредиты.` + (ns ? ` Стоковые (${ns}) будут сгенерированы вместо стока, остальные перерисованы.` : ''), 'Generate selected frames again?'))) return;
+    if (!(await ask9(pt(`Сгенерировать заново ${n} кадр(ов) по их промптам? Это потратит кредиты.` + (ns ? ` Стоковые (${ns}) будут сгенерированы вместо стока, остальные перерисованы.` : ''), 'Generate selected frames again?'), pt('Нарисовать заново', 'Draw again')))) return;
     if (jobRunning) { for (const i of idxs) await redoScene(i); fsClear(); return; }  // во время работы — очередь на перерисовку
-  } else if (!confirm({to_stock: pt(`Найти стоковые кадры для ${n - ns} сцен? Подошёл — заменится, не подошёл — останется ваша генерация.`, 'Replace with stock?'),
-                       stock_next: pt(`Взять другие кадры со стока для ${ns} сцен?`, 'Take other stock?'), stock_gen: pt(`Убрать сток с ${ns} сцен? Они будут сгенерированы при пересборке.`, 'Generate instead?')}[action])) return;
+  } else if (!(await ask9({to_stock: pt(`Найти стоковые кадры для ${n - ns} сцен? Подошёл — заменится, не подошёл — останется ваша генерация.`, 'Replace with stock?'),
+                       stock_next: pt(`Взять другие кадры со стока для ${ns} сцен?`, 'Take other stock?'), stock_gen: pt(`Убрать сток с ${ns} сцен? Они будут сгенерированы при пересборке.`, 'Generate instead?')}[action], pt('Да, сделать', 'Yes')))) return;
   ['fs_redo', 'fs_to', 'fs_next'].forEach(b => $(b).disabled = true);
   $('fs_cnt').textContent = pt('работаю…', 'working…');
   const r = await pywebview.api.frames_action(null, idxs, action);
@@ -5308,7 +5342,7 @@ function lbRedoState(m) {  // круглая ↻ под стрелкой: пер
 }
 $('lb_redo').onclick = async () => {
   const m = LB.info, i = LB.i, seq = LB.seq; if (!m || !m.ok) return;
-  if (!m.live && !confirm(pt(`Удалить картинку кадра ${i + 1} и нарисовать заново? Старую вернуть нельзя.`, `Delete frame ${i + 1} and redraw it? The old image cannot be restored.`))) return;
+  if (!m.live && !(await ask9(pt(`Удалить картинку кадра ${i + 1} и нарисовать заново? Старую вернуть нельзя.`, `Delete frame ${i + 1} and redraw it? The old image cannot be restored.`), pt('Нарисовать заново', 'Redraw'), 1))) return;
   $('lb_redo').disabled = true; Object.values(LBTH).forEach(T => { delete T[i]; });
   let r; try { r = await pywebview.api.frame_edit(m.job, i, null); } catch (e) { r = {ok: false, error: String(e)}; }  // m.job: именно тот ролик, что на экране, даже если очередь уже ушла дальше
   if (!r.ok) { toast(r.late ? t('redo_late') : esc(r.error || ''), 7000); if (seq === LB.seq) lbRedoState(m); return; }
@@ -5330,10 +5364,10 @@ function lbStock(m, i) {  // стоковая сцена: откуда кадр,
   const busy = on => [$('lb_snext'), $('lb_sq'), $('lb_sgen')].forEach(b => b.disabled = on);
   $('lb_snext').onclick = async () => { busy(true); $('lb_sinfo').textContent = pt('ищу другой…', 'searching…'); const r = await pywebview.api.stock_replace(LB.job, i, null); busy(false);
     after(r, r.ok ? pt(`Сцена ${i + 1}: ${r.src}, ${r.kind === 'video' ? 'видео' : 'фото'}.`, `Scene ${i + 1} replaced.`) : ''); };
-  $('lb_sq').onclick = async () => { const q = prompt(pt('Запрос для стока (лучше по-английски, 2–5 слов):', 'Stock query (2–5 English words):'), k.q || ''); if (!q || !q.trim()) return;
+  $('lb_sq').onclick = async () => { const q = await askIn9(pt('Свой запрос для стока', 'Own stock query'), pt('Лучше по-английски, 2–5 слов', '2–5 English words'), k.q || '', 'old wooden gate', pt('Найти', 'Find')); if (!q || !q.trim()) return;
     busy(true); $('lb_sinfo').textContent = pt('ищу…', 'searching…'); const r = await pywebview.api.stock_replace(LB.job, i, q.trim()); busy(false);
     after(r, r.ok ? pt(`Сцена ${i + 1}: «${esc(r.q)}» — ${r.src}.`, 'Replaced.') : ''); };
-  $('lb_sgen').onclick = async () => { if (!confirm(pt(`Убрать сток со сцены ${i + 1}? Она будет сгенерирована при следующем запуске ролика.`, 'Remove stock from this scene?'))) return;
+  $('lb_sgen').onclick = async () => { if (!(await ask9(pt(`Убрать сток со сцены ${i + 1}? Она будет сгенерирована при следующем запуске ролика.`, 'Remove stock from this scene?'), pt('Убрать сток', 'Remove stock')))) return;
     const r = await pywebview.api.stock_to_generation(LB.job, i);
     after(r, pt(`Сцена ${i + 1} будет сгенерирована.`, 'Will be generated.')); };
 }
@@ -5690,16 +5724,16 @@ function clRenderBars() {
   if ($('cl_find')) $('cl_find').onclick = clFind;
   if ($('cl_add')) { const add = () => { const v = $('cl_new').value.trim(); if (!v) return; CLW.bars.moments.push({text: v, on: true, pos: clPosOf(v), why: ''}); CLMSG = ''; clRenderBars(); }; $('cl_add').onclick = add; $('cl_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
 }
-function findFresh(has, what) {
+async function findFresh(has, what) {
   if (typeof AQ !== 'undefined' && AQ && AQ.run) return has ? true : false;
   if (jaOn() && !(JA.info && JA.info.text)) { toast(pt('У этого ролика не сохранился текст, искать по нему нельзя.', 'No text saved for this video.'), 6000); return null; }  // список уже есть: повторный поиск заменит его
   if (!has) return false;
-  return confirm(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`)) ? true : null;
+  return (await ask9(pt(`${what} уже подобраны. Подобрать заново? Набор может измениться, а ваши правки в списке будут заменены.`, `${what} are already chosen. Search again? The result may change and your edits to the list will be replaced.`), pt('Подобрать заново', 'Search again'))) ? true : null;
 }
 async function clFind() {
   const text = clScript();
   if (text.trim().split(/\s+/).length < 40) { CLMSG = pt('Нужен сценарий хотя бы в абзац. Если его нет — оставьте список пустым: места найдутся при запуске по озвучке.', 'A script is needed.'); clRenderBars(); return; }
-  const fr = findFresh((CLW.bars.moments || []).length, pt('Моменты', 'Moments')); if (fr === null) return;
+  const fr = await findFresh((CLW.bars.moments || []).length, pt('Моменты', 'Moments')); if (fr === null) return;
   CLFINDING = true; CLMSG = ''; clRenderBars();
   let r = null; try { r = await pywebview.api.color_find_moments(text, clDur(), fr); } catch (e) { r = {ok: false, error: String(e)}; }
   CLFINDING = false;
@@ -6207,14 +6241,14 @@ async function snFixNames() {
   if ($('sn_dlg').classList.contains('show')) snRenderAll();
 }
 function snDirty() { try { return !!SNW && $('sn_dlg').classList.contains('show') && JSON.stringify(SNW) !== SNBASE; } catch (e) { return false; } }
-function snCloseAsk() { if (snDirty() && !confirm(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'))) return; snClose(); }
+async function snCloseAsk() { if (snDirty() && !(await ask9(pt('В окне есть несохранённые звуки. Закрыть без сохранения?', 'Unsaved sounds in this window. Close without saving?'), pt('Закрыть без сохранения', 'Close without saving'), 1))) return; snClose(); }
 function snClose() { SNTGT = null; try { atdClose(); } catch (e) {} audStop(); try { if (SNAUD) SNAUD.pause(); } catch (e) {} SNPLAYING = ''; $('sn_make').classList.remove('show'); $('sn_lib').classList.remove('show'); $('sn_dlg').classList.remove('show'); }
 async function snSaveClick() {
   if (SNTGT) { const v = snNorm(SNW); v.on = true; const t = SNTGT; SNTGT = null; snClose(); t.onSave(v); toast(pt('Звуки ролика изменены: ', 'Changed: ') + esc(snSummary(v)), 3500); return; }
   SND = snNorm(SNW); SND.on = true; snClose(); await snSave(); toast(pt('Звуки сохранены: ', 'Saved: ') + esc(snSummary(SND)), 4000);
 }
 async function snFind() {
-  const text = clScript(); const fr = findFresh(SNW.cues.length, pt('Звуки', 'Sounds')); if (fr === null) return; snSnap(); SNFIND = true; SNMSG = ''; snRenderAll();
+  const text = clScript(); const fr = await findFresh(SNW.cues.length, pt('Звуки', 'Sounds')); if (fr === null) return; snSnap(); SNFIND = true; SNMSG = ''; snRenderAll();
   let r = null; try { r = await pywebview.api.sounds_find(text, clDur(), false, fr, SNW.density || 3, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
   SNFIND = false;
   if (r && r.ok) {
@@ -6447,7 +6481,7 @@ async function snAtmMakeMissing(kinds) {
   snAtmRender();
 }
 async function snAtmFind() {
-  const fr = findFresh(SNW.atm.segs.length, pt('Участки атмосферы', 'Ambience parts')); if (fr === null) return; snSnap();
+  const fr = await findFresh(SNW.atm.segs.length, pt('Участки фона', 'Ambience parts')); if (fr === null) return; snSnap();
   SNAFIND = true; SNAMSG = ''; snAtmRender();
   let r = null; try { r = await pywebview.api.atmos_find(clScript(), clDur(), fr, snVideo()); } catch (e) { r = {ok: false, error: String(e)}; }
   SNAFIND = false;
@@ -6652,7 +6686,7 @@ async function snMakeDone() {
     SNW.atm.vol = atDbToVol(AT_DEF); SNW.atm.duck = true; SNW.atm.duck_db = 4; SNW.atm.segs.forEach(s => { s.off = null; }); atDerive(SNW.atm);
     snRenderAll(); toast(pt('Уровни возвращены к рекомендуемым: фон «едва слышно» (в речи примерно на 32 дБ тише голоса, в паузах слышнее), звуки по типу, все поправки — авто. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); };
   $('sn_x').onclick = snCloseAsk; $('sn_save').onclick = snSaveClick;
-  $('sn_alloff').onclick = () => { if (!confirm(pt('Выключить в этом ролике все звуки: звуки по сюжету, фон и звуки графики?', 'Turn off all sounds in this video?'))) return; snSnap(); SNW.on = false; SNW.cues.forEach(c => c.on = false); SNW.gfx.on = false; SNW.atm.on = false; snRenderAll(); };
+  $('sn_alloff').onclick = async () => { if (!(await ask9(pt('Выключить в этом ролике все звуки: звуки по сюжету, фон и звуки графики?', 'Turn off all sounds in this video?'), pt('Выключить', 'Turn off')))) return; snSnap(); SNW.on = false; SNW.cues.forEach(c => c.on = false); SNW.gfx.on = false; SNW.atm.on = false; snRenderAll(); };
   $('sn_find').onclick = snFind; $('sn_playall').onclick = snPlayAll;
   $('sn_addbtn').onclick = () => { $('sn_addrow').style.display = $('sn_addrow').style.display === 'none' ? '' : 'none'; $('sn_new').focus(); };
   $('sn_add_ok').onclick = snAddCue; $('sn_new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); snAddCue(); } };
@@ -6781,7 +6815,7 @@ function mxRender() {
     a.style.display = MXKEY && (miss || MXBLKBUSY) ? '' : 'none'; a.style.opacity = MXBLKBUSY ? '.6' : '';
     a.textContent = MXBLKBUSY ? pt(`Делаю музыку ${MXBLKBUSY.i} из ${MXBLKBUSY.n}…`, `Making ${MXBLKBUSY.i}/${MXBLKBUSY.n}…`) : pt(`Сделать под все остальные, ${miss}`, `Make for all remaining, ${miss}`);
     a.title = pt('Кнопка «Подобрать» делает отдельные треки только для главных блоков (до 6). Эта ссылка делает их для всех остальных.', 'Makes own tracks for every remaining block');
-    a.onclick = () => { if (confirm(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4))} мин.`, `Make ${miss} tracks?`))) mxMakeBlocks(true); }; }
+    a.onclick = async () => { if ((await ask9(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4))} мин.`, `Make ${miss} tracks?`), pt('Сделать', 'Make')))) mxMakeBlocks(true); }; }
   { const nc = Object.keys(MXCONF).length, own = W.segs.filter(s => mxIsB(s.track)).length; $('mx_addseg').textContent = pt('Добавить блок', 'Add a block'); $('mx_bt').textContent = pt('Блоки', 'Blocks') + (W.segs.length ? ', ' + W.segs.length : ''); $('mx_bt').title = pt(`отдельный трек под блок: ${own}; нажатие на блок на дорожке выбирает его здесь`, `${own} own tracks`); $('mx_bn').textContent = nc ? pt(`проверить ${nc}`, `${nc} to check`) : ''; } mxMoodsRender();
   $('mx_rel').value = W.rel; $('mx_rel_v').textContent = mxRelText(W.rel); $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = (+W.duck_db).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
   $('mx_dkrow').style.display = W.duck ? '' : 'none';
@@ -6910,7 +6944,7 @@ function mxHero() {
 async function mxFind() {
   const text = clScript();
   if (text.trim().split(/\s+/).length < 60) { MXMSG = pt('Для подбора нужен сценарий хотя бы на несколько абзацев. Блоки можно добавить и вручную.', 'A script of a few paragraphs is needed.'); mxHero(); return; }
-  const fr = findFresh(MXW.segs.length, pt('Блоки музыки', 'Music blocks')); if (fr === null) return; mxSnap();
+  const fr = await findFresh(MXW.segs.length, pt('Блоки музыки', 'Music blocks')); if (fr === null) return; mxSnap();
   MXFINDING = true; MXMSG = ''; mxHero();
   let r = null; try { r = await pywebview.api.music_auto_find(text, clDur(), (MXMODE === 'voicer' && !MXKEY) ? 'mine' : MXMODE, fr, MXSCOPE); } catch (e) { r = {ok: false, error: String(e)}; }
   MXFINDING = false;
@@ -7026,7 +7060,7 @@ async function mxAddOk() {
 }
 async function mxRenameT(id, name) { const r = await pywebview.api.music_rename(id, name); if (Array.isArray(r)) { MXLIB = r; if (MXW) mxRender(); } }
 async function mxDelT(id) {
-  if (!confirm(pt('Удалить трек из библиотеки? Участки с этим треком останутся без музыки.', 'Delete the track from the library?'))) return;
+  if (!(await ask9(pt('Удалить трек из библиотеки? Участки с этим треком останутся без музыки.', 'Delete the track from the library?'), pt('Удалить', 'Delete'), 1))) return;
   const r = await pywebview.api.music_delete(id); if (Array.isArray(r)) { MXLIB = r; if (MXW) { MXW.segs = MXW.segs.filter(s => s.track !== id); mxRender(); } mxLibRender(); }
 }
 async function mxClip(id, btn) { if (btn && AUDBTN === btn) { audStop(); return; } audStop(); const r = await pywebview.api.music_clip(id); if (r && r.ok) { const a = $('mx_aud'); a.src = r.audio; a.volume = mxPlayVol(0); audPlay(a, btn); } else toast(esc((r && r.error) || ''), 5000); }
@@ -7229,7 +7263,7 @@ async function openProfiles() {
   $('pf_tabs').innerHTML = `<button type="button" data-pt="p">${pt('Промпты', 'Prompts')}</button><button type="button" data-pt="v">${pt('Ролик', 'Video')}</button>`; $('pf_tabs').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => pfTab(b.dataset.pt)); pfTab('p');
   $('pf_name').placeholder = pt('Название профиля (например: Доска, Батчи)', 'Profile name');
   $('pf_del').textContent = pt('Удалить профиль', 'Delete profile'); $('pf_cancel').textContent = pt('Закрыть', 'Close'); $('pf_save').textContent = pt('Сохранить', 'Save');
-  $('pf_cancel').onclick = () => { if (PF.dirty && !confirm(pt('Изменения не сохранены. Закрыть?', 'Discard changes?'))) return; $('pf_dlg').classList.remove('show'); };
+  $('pf_cancel').onclick = async () => { if (PF.dirty && !(await ask9(pt('Изменения не сохранены. Закрыть?', 'Discard changes?'), pt('Закрыть без сохранения', 'Close without saving'), 1))) return; $('pf_dlg').classList.remove('show'); };
   $('pf_save').onclick = pfSave; $('pf_del').onclick = pfDelete;
   PF.list = await pywebview.api.profiles_list();
   $('pf_dlg').classList.add('show');
@@ -7239,8 +7273,8 @@ function pfTab(t) { $('pf_dlg').classList.toggle('tv', t === 'v'); $('pf_tabs').
 function pfRenderList() {
   $('pf_list').innerHTML = PF.list.map(n => `<div class="it${n === PF.cur ? ' on' : ''}" data-n="${esc(n)}" title="${esc(n)}">${esc(n)}</div>`).join('')
     + `<div class="it new${PF.cur === null ? ' on' : ''}" data-new="1">+ ${pt('Новый профиль', 'New profile')}</div>`;
-  $('pf_list').querySelectorAll('.it').forEach(e => e.onclick = () => {
-    if (PF.dirty && !confirm(pt('Изменения не сохранены. Перейти без сохранения?', 'Discard changes?'))) return;
+  $('pf_list').querySelectorAll('.it').forEach(e => e.onclick = async () => {
+    if (PF.dirty && !(await ask9(pt('Изменения не сохранены. Перейти без сохранения?', 'Discard changes?'), pt('Перейти без сохранения', 'Leave without saving'), 1))) return;
     pfOpen(e.dataset.new ? null : e.dataset.n);
   });
 }
@@ -7369,7 +7403,7 @@ $('pf_master').addEventListener('input', () => { PF.dirty = true; clearTimeout(P
 $('pf_name').addEventListener('input', () => PF.dirty = true);
 async function pfSave() {
   const d = pfCollect();
-  if (PF.cur && d.name.trim() !== PF.cur && !confirm(pt(`Переименовать «${PF.cur}» в «${d.name.trim()}»? Начатые ролики этого профиля продолжатся только под старым именем.`, 'Rename profile?'))) return;
+  if (PF.cur && d.name.trim() !== PF.cur && !(await ask9(pt(`Переименовать «${PF.cur}» в «${d.name.trim()}»? Начатые ролики этого профиля продолжатся только под старым именем.`, 'Rename profile?'), pt('Переименовать', 'Rename')))) return;
   const r = await pywebview.api.profile_save(d);
   if (!r.ok) { toast(esc(r.error || ''), 7000); return; }
   PF.list = r.profiles; PROFILES = r.profiles;
@@ -7379,7 +7413,7 @@ async function pfSave() {
   await pfOpen(r.name);
 }
 async function pfDelete() {
-  if (!PF.cur || !confirm(pt(`Удалить профиль «${PF.cur}»? Папка уйдёт в profiles\\_удалённые — оттуда её можно вернуть.`, `Delete “${PF.cur}”?`))) return;
+  if (!PF.cur || !(await ask9(pt(`Удалить профиль «${PF.cur}»? Папка уйдёт в profiles\\_удалённые — оттуда её можно вернуть.`, `Delete “${PF.cur}”?`), pt('Удалить', 'Delete'), 1))) return;
   const r = await pywebview.api.profile_delete(PF.cur);
   if (!r.ok) { toast(esc(r.error || ''), 7000); return; }
   PF.list = r.profiles; PROFILES = r.profiles;
@@ -7420,7 +7454,7 @@ function lbEditLabels() {
 async function afterFrameChange(r, what) {
   if (r.running) { if (r.ok) toast(pt(`Кадр ${LB.i + 1} перерисуется до сборки этого ролика.`, 'The frame will be redrawn before assembly.'), 6000); else if (r.late) toast(t('redo_late'), 7000); return; }
   if (!r.ok) { if (!r.cancel) toast(esc(r.error || ''), 8000); return; }
-  if (confirm(pt(`${what}. Пересобрать ролик сейчас? (Нет — пересоберётся, когда нажмёте «Продолжить» у этого ролика.)`, `${what}. Rebuild the video now?`))) {
+  if (await ask9(pt(`${what}. Пересобрать ролик сейчас? Если позже, он пересоберётся, когда нажмёте «Продолжить» у этого ролика.`, `${what}. Rebuild the video now?`), pt('Пересобрать', 'Rebuild'), 0, pt('Позже', 'Later'))) {
     closeLB(); $('fr_dlg').classList.remove('show'); continueJob(r.job_id);
   } else { showLB(); refreshRecent(); }
 }
@@ -7565,7 +7599,9 @@ async function asmPoll() {
 }
 function c_or(r) { return r && r.current; }
 $('asm_stop').onclick = async () => {
-  if (!ASM.cur || !confirm(pt(`Остановить монтаж «${ASM.cur.title}»? Картинки и клипы останутся — смонтировать заново можно кнопкой «Продолжить».`, 'Stop the assembly?'))) return;
+  const a9 = ASM.cur && ASM.cur.title;
+  if (!ASM.cur || !(await ask9(pt(`Остановить монтаж «${ASM.cur.title}»? Картинки и клипы останутся — смонтировать заново можно кнопкой «Продолжить».`, 'Stop the assembly?'), pt('Остановить', 'Stop'), 1))) return;
+  if (!ASM.cur || ASM.cur.title !== a9) return;  // пока отвечали, этот монтаж уже закончился
   const r = await pywebview.api.assembly_cancel(); if (!r.ok) toast(esc(r.error || ''), 6000);
 };
 window.addEventListener('pywebviewready', () => setTimeout(() => { ASM.seen = Date.now() / 1000; asmPoll(); }, 1500));
@@ -7950,7 +7986,7 @@ function prepPaintDock(pn, w) {
   const st = PREPST, it = st.items, open = pn.dataset.open === '1';
   const grp = g => it.filter(x => x.g === g), cnt = g => { const a = grp(g); return [a.filter(x => x.st === 'ok' || x.st === 'bad' || x.st === 'skip').length, a.length]; };
   const gs = ['snd', 'atm', 'mus', 'pre'].filter(g => grp(g).length);
-  const eta = st.eta != null ? ' · ≈ ' + (st.eta >= 60 ? Math.round(st.eta / 60) + ' ' + pt('мин', 'min') : st.eta + ' ' + pt('с', 's')) : '';
+  const eta = st.eta != null ? pt(', около ', ', about ') + (st.eta >= 60 ? Math.round(st.eta / 60) + ' ' + pt('мин', 'min') : st.eta + ' ' + pt('с', 's')) : '';
   const ico = x => x.st === 'ok' ? '<i class="pi ok">✓</i>' : x.st === 'run' ? '<i class="pi run"></i>' : x.st === 'bad' ? '<i class="pi bad">!</i>' : x.st === 'skip' ? '<i class="pi skip">–</i>' : '<i class="pi pwt"></i>';
   const nbad = it.filter(x => x.st === 'bad').length;
   const head = st.run ? `<span class="pt"><i class="spin"></i>${pt('Готовлю звук и музыку', 'Preparing')}</span>` : `<span class="pt">${nbad ? '⚠ ' + pt('Готово, не всё вышло', 'Done with errors') : '✓ ' + pt('Всё подготовлено', 'All ready')}</span>`;
