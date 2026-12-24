@@ -1907,6 +1907,14 @@
   .k8 .prepdock .pbars { height:7px; } .k8 .prepdock .pn { font-size:14.5px; display:flex; gap:12px; color:var(--kn); } .k8 .prepdock .pn b { font-weight:600; } .prepdock .lk8 { border:0; background:none; padding:0; color:var(--acc2); font:inherit; font-size:14px; letter-spacing:0; text-transform:none; cursor:pointer; white-space:nowrap; } .prepdock .lk8:hover { text-decoration:underline; } .k8 .prepdock .b8 { height:34px; }
   .k8 .prepdock .pleg { font-size:14px; color:var(--kn); gap:6px 22px; } .prepdock .nb9 { font-style:normal; color:var(--warn); } .prepdock .pw9 { margin-left:auto; } .k8 .prepdock .pcols { grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); } .k8 .prepdock .pc { background:var(--bg); border:1px solid var(--cl); padding:12px 14px; } .k8 .prepdock .ph { font-size:14.5px; } .k8 .prepdock .ph b { font-weight:600; } .k8 .prepdock .pr { font-size:14px; padding:4px 6px; } .k8 .prepdock .pr em, .k8 .prepdock .pwhy { font-size:13.5px; } .prepdock .pi svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
   .g9i { width:1em; height:1em; flex:none; vertical-align:-.12em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } .g9i.st { fill:currentColor; stroke:none; font-size:1.15em; } #lb_sv .g9i { font-size:1.25em; vertical-align:-.22em; } #mx_bar .mb8 .g9i { margin:0 6px 0 7px; font-size:1.15em; } .kgpl .g9i { font-size:15px; } .qi .g9i, .swb .g9i { font-size:16px; vertical-align:-.2em; }
+  /* p232: мелкие правки вида */
+  #screen6 #result.show { display:flex; flex-direction:column; align-items:stretch; overflow:hidden; } #screen6 #result.show > * { flex:none; } #screen6 #result .path { flex:0 1 auto; min-height:44px; overflow-y:auto; } #result .rb9 { display:flex; gap:8px; } #screen6 #result .rb9 button { margin:0; } #screen6 #result.none9 { --cc:var(--warn); --ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0b35a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4L2.500 20h19zM12 10v4.500M12 17.300v.2'/%3E%3C/svg%3E"); }
+  #screen2 select, #screen3 select, #screen4 select { appearance:none !important; -webkit-appearance:none !important; padding-right:34px !important; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4bbc8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:16px !important; }
+  #screen2 #vc_row:not(.hidden) { gap:6px 14px; } #screen2 #vc_row .val { min-width:46px; text-align:right; } #screen2 #vc_row #vanchor { margin-left:auto; }
+  #screen3 .opt:not(.s3q) .t > .dsc, #screen3 .optx:not(.s3q) .t > .dsc { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.35; } #look_del .g9i { font-size:17px; vertical-align:-.2em; }
+  .swvars { grid-template-columns:repeat(auto-fill, minmax(212px, 1fr)); } .swvar .hd .ck, .swvar .hd .du { font-size:13px; font-weight:600; } .swrw .du { font-size:13px; width:auto; min-width:44px; } .swbadge { font-size:13px; } #snl_n, #snl_hint { font-size:13.5px; }
+  #sr_dlg .sr_big .pic .tag { font-size:13px; font-weight:600; } #sr_dlg .sr_big .side .sr_ph { font-size:13.5px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--kn); } #sr_dlg .sr_op b { font-size:13.5px; font-weight:600; } #sr_dlg .sr_row .sr_th .n, #sr_dlg .sr_row .sr_th .n em, #sr_dlg .sr_c .n, #sr_dlg .sr_c .n em { font-size:12.5px; }
+  .rxg2 label, #job_dlg .jdg { font-size:13.5px; } #job_dlg .jdg label, #lb_en { font-size:13.5px !important; } #jd_chip { font-size:13px !important; } .rkt { font-size:13.5px; } .clt { font-size:13px; } #color_dlg small { font-size:13px; }
 </style>
 </head>
 <body>
@@ -2265,7 +2273,7 @@
       <label class="opt" id="rw" data-tipkey="tip_rw"><input type="checkbox" id="use_rw"><svg viewBox="0 0 64 64"><path d="M12 52V12h26l10 10v30z"/><path d="M38 12v10h10M20 30h22M20 38h22M20 46h14"/><path d="M44 44l10-10 4 4-10 10h-4z"/></svg><span class="t" data-i18n="o_rw"></span><span class="dot"></span></label>
       <label class="opt" id="mk_tts" data-tipkey="tip_tts" style="display:none"><input type="checkbox" id="use_tts"><svg viewBox="0 0 64 64"><rect x="24" y="8" width="16" height="30" rx="8"/><path d="M14 30c0 10 8 18 18 18s18-8 18-18M32 48v10M22 58h20"/></svg><span class="t" data-i18n="o_tts"></span><span class="dot"></span></label>
       <div class="grp sec" id="g_look"></div>
-      <div class="lookbar" id="look_row"><span class="lbl" id="look_lbl"></span><select id="look_sel" onchange="lookPick(this.value)"></select><button type="button" class="ghost" id="look_save" onclick="lookSave()"></button><button type="button" class="ghost" id="look_del" onclick="lookDel()">×</button></div>
+      <div class="lookbar" id="look_row"><span class="lbl" id="look_lbl"></span><select id="look_sel" onchange="lookPick(this.value)"></select><button type="button" class="ghost" id="look_save" onclick="lookSave()"></button><button type="button" class="ghost" id="look_del" onclick="lookDel()"><svg class="g9i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <label class="opt sec" id="motion" data-tipkey="tip_motion"><input type="checkbox" id="use_motion"><svg viewBox="0 0 64 64"><path d="M8 40c8-20 16-20 24 0s16 20 24 0"/><path d="M8 24c8-12 16-12 24 0s16 12 24 0"/></svg><span class="t" data-i18n="o_motion"></span><button type="button" class="ghost subcfg" id="tr_cfg_btn"></button><span class="dot"></span></label>
       <label class="opt sec" id="subs" data-tipkey="tip_subs"><input type="checkbox" id="use_subs"><svg viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="40"/><path d="M14 38h14M32 38h18M14 46h30"/></svg><span class="t" data-i18n="o_subs"></span><button type="button" class="ghost subcfg" id="sub_cfg_btn"></button><span class="dot"></span></label>
       <div class="optx" id="cl_row"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22"/><path d="M32 10a22 22 0 0 1 0 44z"/></svg><span class="t"><span id="cl_lbl"></span><small class="dsc fxsum" id="cl_sum"></small></span><button type="button" class="ghost subcfg" id="cl_btn" onclick="openColor()"></button><span class="dot" id="cl_dot" onclick="clMaster(event)" role="switch"></span></div>
@@ -2332,7 +2340,7 @@
       </div>
       <div class="panel" id="parts_panel"><h3 id="parts_title"></h3><div class="phint" id="parts_hint"></div><div id="parts"></div></div>
       <div class="panel"><h3 id="g_title"></h3><div class="frames" id="frames"></div>
-        <div id="result" class="result"><b data-i18n="done"></b><div class="rinfo" id="r_info"></div><div class="path" id="r_path"></div><button class="primary" onclick="pywebview.api.open_result()" data-i18n="open"></button> <button class="ghost" onclick="pywebview.api.open_output()" data-i18n="folder"></button></div>
+        <div id="result" class="result"><b data-i18n="done"></b><div class="rinfo" id="r_info"></div><div class="path" id="r_path"></div><div class="rb9"><button class="primary" id="r_open" onclick="pywebview.api.open_result()" data-i18n="open"></button><button class="ghost" onclick="pywebview.api.open_output()" data-i18n="folder"></button></div></div>
         <div id="error" class="status err"></div>
       </div>
     </div>
@@ -3355,7 +3363,7 @@ function lookRender() {
   $('look_lbl').textContent = pt('Шаблон оформления', 'Look template');
   $('look_save').textContent = pt('Сохранить текущее…', 'Save current…');
   $('look_save').title = pt('Запомнить эффекты, вид субтитров, переходы и движение под названием', 'Save effects, subtitles, transitions and motion under a name');
-  $('look_del').title = pt('Удалить выбранный шаблон', 'Delete the selected template');
+  $('look_del').title = pt('Удалить выбранный шаблон', 'Delete the selected template'); $('look_del').setAttribute('aria-label', $('look_del').title);
   $('look_sel').innerHTML = `<option value="">${LOOKS.names.length ? pt('— выбрать шаблон —', '— pick —') : pt('шаблонов пока нет', 'no templates yet')}</option>`
     + LOOKS.names.map(n => `<option value="${esc(n)}"${n === LOOKS.current ? ' selected' : ''}>${esc(n)}</option>`).join('');
   $('look_del').style.display = LOOKS.current ? '' : 'none';
@@ -4055,7 +4063,11 @@ async function pollOnce(gen) {
     }, k * 90);
   });
   if (st.stage === 'images' && st.running) { let n = 0; document.querySelectorAll('.frame.pending').forEach(d => { d.classList.toggle('active', n < 6); n++; }); }
-  if (st.queue && !st.queue_active) { $('result').classList.add('show'); $('r_path').innerHTML = queueSummary(st); $('g_title').textContent = t('frames_done'); queueItems = st.queue_items || queueItems; }
+  const qi9 = st.queue_items || [], qd9 = qi9.filter(x => x.status === 'done').length, bad9 = !!(st.queue && !st.queue_active && !qd9 && qi9.length < 2 && (st.error || st.cancelled));  // один ролик и он не вышел: хватит сообщения об ошибке
+  const qe9 = !!(st.queue && !st.queue_active); $('result').querySelector('b').textContent = qe9 && qi9.length > 1 ? pt('Очередь закончена', 'The queue is finished') : t('done'); $('result').classList.toggle('none9', qe9 && !qd9);
+  $('r_open').style.display = st.result ? '' : 'none';  // открывать нечего, если последний ролик не вышел
+  if (bad9) { $('result').classList.remove('show'); queueItems = st.queue_items || queueItems; }
+  else if (qe9) { $('result').classList.add('show'); $('r_info').textContent = ''; $('r_path').innerHTML = queueSummary(st); $('g_title').textContent = t('frames_done'); queueItems = st.queue_items || queueItems; }
   else if (st.result && !st.queue_active) { $('result').classList.add('show'); resPath(st.result); $('g_title').textContent = t('frames_done'); resultInfo(st.result); }
   else $('result').classList.remove('show');
   if (st.error) { $('error').textContent = t('error') + st.error; errCard(st.error); $('btn_again').textContent = t('to_settings'); } else { $('p_err').textContent = ''; if (!(st.running || st.queue_active)) $('btn_again').textContent = t('again'); }
@@ -4820,7 +4832,7 @@ function srBigHtml() {
     + `${ix > 0 ? '<span class="nv l" onclick="srNav(-1)">&#8249;</span>' : ''}${ix < SR.items.length - 1 ? '<span class="nv r" onclick="srNav(1)">&#8250;</span>' : ''}</div>`
     + `<div class="side"><div><div class="sr_ph">${pt('Фраза сцены', 'Scene phrase')}</div><div class="sr_q">«${esc(it.text)}»</div>${it.ru ? `<div class="sr_qr">${esc(it.ru)}</div>` : ''}</div>`
     + (it.v && !it.why ? '' : it.v ? `<div class="sr_op v-${k}"><b>${pt('Мнение зрителя', 'Viewer says')}</b><span>${esc(it.why || '')}</span></div>` : `<div class="sr_op v-new" style="color:var(--ink2)"><b>${pt('Не проверен', 'Not checked')}</b><span>${pt('Нажмите «Проверить»', 'Press Check')}</span></div>`)
-    + `<div style="font-size:12px;color:var(--ink2);line-height:1.5">${pt('до: ', 'before: ')}${esc(it.prev)}<br>${pt('после: ', 'after: ')}${esc(it.next)}</div><span style="flex:1"></span><div class="sr_ac" style="flex-direction:column;align-items:stretch">${srActs(it)}</div></div></div>`;
+    + `<div style="font-size:13.5px;color:var(--kn, var(--ink2));line-height:1.5">${pt('до: ', 'before: ')}${esc(it.prev)}<br>${pt('после: ', 'after: ')}${esc(it.next)}</div><span style="flex:1"></span><div class="sr_ac" style="flex-direction:column;align-items:stretch">${srActs(it)}</div></div></div>`;
 }
 function srRender() {
   const box = $('sr_box'); if (!box) return;
@@ -6591,7 +6603,7 @@ function snMakeFill() {
   const cards = []; if (SNORIG) cards.push({id: SNORIG, name: pt('Сейчас', 'Current')}); vs.forEach((v, k) => { if (v.id !== SNORIG) cards.push({id: v.id, name: pt('Новый ', 'New ') + (k + 1), dur: v.dur, wave: v.wave}); });
   if (c.sound && !cards.some(x => x.id === c.sound)) cards.unshift({id: c.sound, name: pt('Выбран', 'Chosen')});
   $('snm_vars').innerHTML = cards.length ? cards.map(x => { const b = SLIB.builtin.find(z => z.id === x.id), u = SLIB.user.find(z => z.id === x.id); const d = x.dur || (b && b.dur) || (u && u.dur) || 0; const col = SW_COL.video;
-      return `<div class="swvar${c.sound === x.id ? ' sel' : ''}" data-snvc="${esc(x.id)}"><div class="hd"><button type="button" class="pl8b" style="--c:#e0a050" data-snvp="${esc(x.id)}" aria-label="${pt('Прослушать', 'Play')}">${PL8}</button><b>${esc(x.name)}</b><span style="flex:1"></span>${c.sound === x.id ? `<span class="ck">✓ ${pt('выбран', 'chosen')}</span>` : `<span class="du">${d ? swDur(d) : ''}</span>`}</div>${swBars(x.wave && x.wave.length ? x.wave : snWaveOf(x.id), 34, col)}</div>`; }).join('')
+      return `<div class="swvar${c.sound === x.id ? ' sel' : ''}" data-snvc="${esc(x.id)}"><div class="hd"><button type="button" class="pl8b" style="--c:#e0a050" data-snvp="${esc(x.id)}" aria-label="${pt('Прослушать', 'Play')}">${PL8}</button><b>${esc(x.name)}</b><span style="flex:1"></span>${c.sound === x.id ? `<span class="ck">${g9('ok')} ${pt('выбран', 'chosen')}</span>` : `<span class="du">${d ? swDur(d) : ''}</span>`}</div>${swBars(x.wave && x.wave.length ? x.wave : snWaveOf(x.id), 34, col)}</div>`; }).join('')
     : `<div class="swvar empty">${pt('Звука пока нет — «Сделать 3 варианта», перетащите файл или выберите из библиотеки', 'No sound yet')}</div>`;
   $('snm_vars').querySelectorAll('[data-snvp]').forEach(b => b.onclick = e => { e.stopPropagation();
     if (SNTR && SNTR.uri && SNTR.id === b.dataset.snvp) { if (SNSRC && SNSRC.btn === b) snSrcStop(); else snSrcPlay(SNTR.start, SNTR.end, b); return; }  // выбранный звук: на дорожке «Обрезка» бежит полоска
@@ -7050,7 +7062,7 @@ function mxLibRender() {
   $('mxl_t').textContent = MXPICK ? pt('Выберите трек', 'Choose a track') : pt('Библиотека треков', 'Track library');
   $('mxl_cur').innerHTML = MXPICK && MXPICKCUR ? `<div class="mxl cur"><div class="mxt"><b>${pt('Сейчас на блоке: ', 'On the block now: ')}${esc(mxName(MXPICKCUR))}</b><small>${pt('послушайте его и сравните с треками ниже; после выбора старый можно будет послушать и вернуть', 'listen and compare with the tracks below')}</small></div><button class="ghost" onclick="mxClipAny('${esc(MXPICKCUR)}', this)">${PL8}</button></div>` : '';
   $('mxl_n').textContent = pt('Добавьте трек и назовите его по смыслу, например «для драматических историй». Файл копируется в папку программы.', 'Add a track and give it a name.');
-  $('mxl_list').innerHTML = MXLIB.length ? MXLIB.map(t => `<div class="mxl${t.ok ? '' : ' bad'}"><div class="mxt"><input type="text" class="mxname" value="${esc(t.name)}" onchange="mxRenameT('${t.id}', this.value)"><small>${esc(t.orig)} · ${mxFmt(t.dur)}${t.ok ? '' : ' · ' + pt('файл не найден', 'file missing')}</small></div>`
+  $('mxl_list').innerHTML = MXLIB.length ? MXLIB.map(t => `<div class="mxl${t.ok ? '' : ' bad'}"><div class="mxt"><input type="text" class="mxname" value="${esc(t.name)}" onchange="mxRenameT('${t.id}', this.value)"><small>${t.orig ? esc(t.orig) + ', ' : ''}${mxFmt(t.dur)}${t.ok ? '' : ' · ' + pt('файл не найден', 'file missing')}</small></div>`
     + `<button class="ghost" onclick="mxClip('${t.id}', this)">${PL8}</button>${MXPICK && t.ok ? `<button class="primary" onclick="mxChoose('${t.id}')">${pt('Выбрать', 'Use')}</button>` : ''}<button class="ghost sq" title="${pt('Удалить из библиотеки', 'Delete')}" onclick="mxDelT('${t.id}')">×</button></div>`).join('')
     : `<div class="mxl empty">${pt('Библиотека пуста.', 'The library is empty.')}</div>`;
   $('mxl_add').innerHTML = MXADD ? `<input type="text" id="mxl_name" value="${esc(MXADD.name)}" spellcheck="false" placeholder="${esc(pt('название трека', 'track name'))}"><button class="primary" onclick="mxAddOk()">${pt('Добавить', 'Add')}</button><button class="ghost" onclick="MXADD = null; mxLibRender()">${pt('Отмена', 'Cancel')}</button>`
