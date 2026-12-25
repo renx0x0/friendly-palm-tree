@@ -2125,6 +2125,48 @@ def hero_cards(text):
     return res
 
 
+HERO_FIND_SYSTEM = """Ты художник по персонажам. Дан список слов-имён из промптов для картинок и примеры промптов с каждым. Выбери тех, кто является ПЕРСОНАЖЕМ (человек или животное-герой) и появляется в кадрах. Места, предметы, марки, технические слова и надписи пропусти.
+Для каждого персонажа составь карточку на английском по тому, что сказано в промптах; чего не хватает (возраст, рост, лицо, волосы, одежда) — придумай один раз правдоподобно для эпохи и места. У разных персонажей лица, волосы и одежда должны заметно отличаться.
+name — слово из списка точно так, как дано. desc — «NAME: 45-year-old …»: возраст, лицо, кожа, телосложение, волосы, глаза, постоянная одежда и приметы, одним предложением. portrait — запрос на портрет: «Waist-up portrait of NAME, …», спокойное лицо, ровный свет, светлый фон, та же одежда; стиль картинки такой же, как в промптах.
+Верни только JSON: {"heroes":[{"name":"","desc":"","portrait":""}]}."""
+
+
+def hero_candidates(prompts, min_frames=3, limit=24):
+    """Слова, похожие на имена героев: заглавными (ROSARIO, DON_EVARISTO); нет таких — имена с большой буквы не в начале фразы. → [(имя, [номера кадров])]."""
+    up = "A-ZÁÉÍÓÚÑÜÄÖŁŚŻŹĆŃĘĄ"
+    def scan(rx, group=0):
+        got = {}
+        for i, t in enumerate(prompts):
+            for m in {m.group(group) for m in re.finditer(rx, t or "")}:
+                got.setdefault(m, []).append(i)
+        return sorted(((n, ix) for n, ix in got.items() if len(ix) >= min_frames), key=lambda x: -len(x[1]))
+    res = scan(rf"(?<![A-Za-z0-9_])[{up}][{up}0-9]*(?:_[{up}0-9]+)*(?![A-Za-z0-9_])")
+    res = [(n, ix) for n, ix in res if len(n) >= 3]
+    if not res:
+        low = up.lower()
+        res = [(n, ix) for n, ix in scan(rf"(?<=[a-z,;] )([{up}][a-z{low}]{{2,}})(?![A-Za-z0-9_])", 1)]
+    return res[:limit]
+
+
+def heroes_from_prompts(llm, prompts):
+    """Герои по файлу готовых промптов: → [{"name", "desc", "portrait", "n"}], самые частые первыми."""
+    cand = hero_candidates(prompts)
+    if not cand:
+        return []
+    by = dict(cand)
+    lines = []
+    for n, ix in cand:
+        pick = ix if len(ix) <= 6 else [ix[int(k * (len(ix) - 1) / 5)] for k in range(6)]
+        lines.append(f"ИМЯ: {n} (кадров: {len(ix)})\n" + "\n".join("- " + " ".join(prompts[i].split())[:420] for i in pick))
+    r = llm.chat_json(HERO_FIND_SYSTEM, "\n\n".join(lines), max_tokens=6000)
+    out = []
+    for h in (r.get("heroes") if isinstance(r, dict) else r) or []:
+        n = str((h or {}).get("name") or "").strip()
+        if n in by and not any(o["name"] == n for o in out):
+            out.append({"name": n, "desc": " ".join(str(h.get("desc") or "").split())[:900], "portrait": " ".join(str(h.get("portrait") or "").split())[:1200], "n": len(by[n])})
+    return sorted(out, key=lambda o: -o["n"])
+
+
 def hero_name_re(name):
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])")
 

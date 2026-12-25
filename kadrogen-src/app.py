@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p238"
+VERSION = "1.7.1-p239"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -2699,6 +2699,42 @@ class Api:
             return {"ok": True, "total": len(prompts), "counts": counts}
         except Exception as e:
             return {"ok": False, "error": str(e)[:200]}
+
+    def heroes_find(self, prompts_file):
+        """«Найти в промптах»: программа сама находит героев в файле готовых промптов и заводит им карточки. Ваши карточки с теми же именами не меняются, только включаются."""
+        path = str(prompts_file or "").strip().strip('"')
+        if not path or not os.path.isfile(path):
+            return {"ok": False, "error": "Сначала выберите файл готовых промптов на шаге «Озвучка и файлы»."}
+        try:
+            prompts = [t for b in pipeline.read_prompts_file(path) for t in b["prompts"]]
+            key = _find_key("heroes1", "\n".join(prompts), 0)
+            hit = _find_get(key)
+            found = hit.get("h") if hit else None
+            if not found:
+                _clear_stale_stop()
+                found = pipeline.heroes_from_prompts(pipeline.make_llm(load_cfg()), prompts)
+                if found:
+                    _find_put(key, {"h": found})
+            if not found:
+                return {"ok": True, "found": [], "total": len(prompts), "heroes": self._heroes_view()}
+            with CFG_LOCK:
+                cfg = load_cfg()
+                cur = cfg.get("heroes") or []
+                by = {h.get("name"): h for h in cur}
+                new = []
+                for f in found:
+                    if f["name"] in by:
+                        by[f["name"]]["on"] = True
+                    else:
+                        new.append({"name": f["name"], "desc": f["desc"], "portrait": f["portrait"], "file": "", "on": True})
+                cfg["heroes"] = new + cur
+                save_cfg(cfg)
+            rx = [pipeline.hero_name_re(f["name"]) for f in found]
+            return {"ok": True, "found": [[f["name"], f["n"]] for f in found], "new": [h["name"] for h in new], "total": len(prompts), "with": sum(1 for t in prompts if any(r.search(t) for r in rx)), "heroes": self._heroes_view()}
+        except SystemExit as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": "Не получилось найти героев: " + str(e)[:220]}
 
     def job_summary(self):
         """Что делается на экране создания — по записи самого ролика (job.json), а не по текущим настройкам шагов."""
