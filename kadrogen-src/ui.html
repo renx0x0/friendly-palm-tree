@@ -1915,6 +1915,9 @@
   .swvars { grid-template-columns:repeat(auto-fill, minmax(212px, 1fr)); } .swvar .hd .ck, .swvar .hd .du { font-size:13px; font-weight:600; } .swrw .du { font-size:13px; width:auto; min-width:44px; } .swbadge { font-size:13px; } #snl_n, #snl_hint { font-size:13.5px; }
   #sr_dlg .sr_big .pic .tag { font-size:13px; font-weight:600; } #sr_dlg .sr_big .side .sr_ph { font-size:13.5px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--kn); } #sr_dlg .sr_op b { font-size:13.5px; font-weight:600; } #sr_dlg .sr_row .sr_th .n, #sr_dlg .sr_row .sr_th .n em, #sr_dlg .sr_c .n, #sr_dlg .sr_c .n em { font-size:12.5px; }
   .rxg2 label, #job_dlg .jdg { font-size:13.5px; } #job_dlg .jdg label, #lb_en { font-size:13.5px !important; } #jd_chip { font-size:13px !important; } .rkt { font-size:13.5px; } .clt { font-size:13px; } #color_dlg small { font-size:13px; }
+  /* p233: сценарий по голосам */
+  .scw { position:relative; flex:1; min-height:200px; display:flex; flex-direction:column; } .scv { display:none; position:absolute; inset:0; overflow-y:auto; background:var(--bg2); border-top:1px solid var(--line2); padding:12px 6px 12px 0; cursor:text; user-select:text; -webkit-user-select:text; box-sizing:border-box; font-size:14.5px; line-height:1.55; color:var(--ink); } .scw.on .scv { display:block; } .scw.on:focus-within .scv { display:none; }
+  .scl { display:grid; grid-template-columns:var(--sw, 60px) minmax(0, 1fr); gap:16px; padding:5px 0; content-visibility:auto; contain-intrinsic-size:auto 33px; } .scl b { font-weight:500; font-size:13.5px; line-height:calc(14.5px * 1.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .scl span { overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -2361,7 +2364,7 @@ const I18N = {
        stages:{rewrite:'Рерайт', tts:'Озвучка', transcribe:'Речь', prompts:'Сцены', refs:'Референсы', images:'Картинки', videos:'Оживление', render:'Сборка', subtitles:'Субтитры', done:'Готово'},
        fc_title:'Прогноз', fc_scenes:['сцена','сцены','сцен'], fc_credits:['кредит','кредита','кредитов'], fc_limit:'лимит {l} в час', fc_calc:'считаю…', fc_none:'выберите файл или вставьте сценарий — посчитаю время', h_:'ч', hours:['час','часа','часов'],
        fc_wait:'Из них около <b>{h}</b> — ожидание часового лимита fast-gen. Программа переждёт сама, но в режиме «скорость» всё заняло бы около <b>{m}</b>. <a onclick="fcSwitch()">Переключить</a>',
-       fc_alt_q:'В режиме «качество» (герои одинаковые во всех сценах) — около <b>{m}</b>. <a onclick="fcSwitch()">Переключить</a>', fc_alt_s:'В режиме «скорость» — около <b>{m}</b>. <a onclick="fcSwitch()">Переключить</a>',
+       fc_alt_q:'В режиме «качество» — около <b>{m}</b>. <a onclick="fcSwitch()">Переключить</a>', fc_alt_s:'В режиме «скорость» — около <b>{m}</b>. <a onclick="fcSwitch()">Переключить</a>',
        fc_wait2:'Из них около <b>{h}</b> — ожидание часового лимита fast-gen на оживление видео. Программа переждёт сама.', fc_video_off:'На вашем ключе fast-gen оживление видео выключено: клипы делать нечем. Выберите «Только картинки» или добавьте сервис с видео.',
        wait_fastgen:'Жду лимит fast-gen', wait_fastgen_sub:'Кредиты за этот час закончились. Продолжу автоматически, ничего делать не нужно.', wait_llm:'Жду лимит текстов', wait_llm_sub:'200 000 токенов в час у fast-gen исчерпаны. Продолжу автоматически.', wait_probe:'проверяю',
        report:'Отчёт', report_ok:'Отчёт скопирован — вставьте его в сообщение поддержке', report_file:'Отчёт сохранён в файл', report_open:'показать файл',
@@ -2373,7 +2376,7 @@ const I18N = {
        tip_royal:'Картинки Nano Banana по 2 цента, оживление Veo 3.1 по 2 цента за клип.<br><a data-url="https://t.me/royaltechno_ai_bot">@royaltechno_ai_bot (Telegram)</a>',
        tip_google:'Официальный Gemini API от Google, без посредников. Скорость — Imagen 4 Fast (около 2 центов), качество — Nano Banana 2 (4,5 цента) и Pro (13 центов), оживление — Veo 3.1 Fast (около $1 за клип 8 с). Ключ из Google AI Studio, нужен включённый биллинг.<br><a data-url="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a><a data-url="https://ai.google.dev/pricing">цены</a>',
        tip_slider:'Массовая генерация картинок: до 100 сцен одной задачей. Только картинки. Первые 100 картинок бесплатно, дальше подписка 1960 ₽ ($25) в месяц.<br><a data-url="https://secretslider.com">secretslider.com</a>',
-       tip_quality:'Скорость: Flower у fast-gen по 1 кредиту, у остальных лёгкие модели, без референсов. Качество: Nano Banana 2 / Pro / ChatGPT по 4 кредита, герои одинаковые во всех сценах — программа рисует портрет каждого и использует как референс. Если сервис трижды ошибся, сцену добирает любой другой сервис с ключом.',
+       tip_quality:'Скорость: модели полегче, у fast-gen это Flower по 1 кредиту. Качество: Nano Banana 2, Pro и ChatGPT, до 4 кредитов. Если выбрана своя модель картинок, она идёт первой в обоих режимах. Готовые промпты и профили: портреты из карточек героев прикладываются к кадрам с именем героя в любом режиме. Если промпты пишет сама программа, портреты героев она рисует и использует только в «Качестве». Если сервис трижды ошибся, сцену добирает любой другой сервис с ключом.',
        tip_rw:'Берёт сценарий с ролика YouTube (по ссылке) или ваш текст и переписывает его заново: убирает призывы к подписке, делает цепляющее вступление, задаёт объём в словах и язык. Переписывает ChatGPT, Claude, Gemini или fast-gen по вашему ключу. Новый сценарий сразу озвучивается.',
        tip_tts:'Озвучка из текста сценария. Бесплатно и без ключа — голоса Microsoft Edge (по-русски Дмитрий и Светлана, качество среднее). Дороже и живее — ElevenLabs v3 через VoiceGen, Voicer или Lumean, понадобится их ключ. Без этой галочки нужен готовый mp3.',
        tip_subs:'Текст озвучки накладывается на видео с точными таймингами: строки до 42 символов, без мигания на паузах. Файл .srt — в «файлах ролика» проекта («…» у ролика → «Сценарий и .srt»).',
@@ -2389,7 +2392,7 @@ const I18N = {
        stages:{rewrite:'Rewrite', tts:'Voice-over', transcribe:'Speech', prompts:'Scenes', refs:'References', images:'Images', videos:'Animating', render:'Assembly', subtitles:'Subtitles', done:'Done'},
        fc_title:'Forecast', fc_scenes:['scene','scenes','scenes'], fc_credits:['credit','credits','credits'], fc_limit:'limit {l} per hour', fc_calc:'calculating…', fc_none:'choose a file or paste a script — I will estimate the time', h_:'h', hours:['hour','hours','hours'],
        fc_wait:'About <b>{h}</b> of that is waiting for the fast-gen hourly limit. The app waits by itself, but in Speed mode it would take about <b>{m}</b>. <a onclick="fcSwitch()">Switch</a>',
-       fc_alt_q:'In Quality mode (consistent characters) — about <b>{m}</b>. <a onclick="fcSwitch()">Switch</a>', fc_alt_s:'In Speed mode — about <b>{m}</b>. <a onclick="fcSwitch()">Switch</a>',
+       fc_alt_q:'In Quality mode — about <b>{m}</b>. <a onclick="fcSwitch()">Switch</a>', fc_alt_s:'In Speed mode — about <b>{m}</b>. <a onclick="fcSwitch()">Switch</a>',
        fc_wait2:'About <b>{h}</b> of that is waiting for the fast-gen hourly video limit. The app waits by itself.', fc_video_off:'Video animation is disabled on your fast-gen key: nothing can make the clips. Choose “Images only” or add a service with video.',
        wait_fastgen:'Waiting for fast-gen limit', wait_fastgen_sub:'Credits for this hour are used up. It will continue automatically, nothing to do.', wait_llm:'Waiting for text limit', wait_llm_sub:'200,000 tokens per hour on fast-gen are used up. It will continue automatically.', wait_probe:'checking',
        report:'Report', report_ok:'Report copied — paste it into a message to support', report_file:'Report saved to file', report_open:'show file',
@@ -2401,7 +2404,7 @@ const I18N = {
        tip_royal:'Nano Banana images at 2¢, Veo 3.1 animation at 2¢ per clip.<br><a data-url="https://t.me/royaltechno_ai_bot">@royaltechno_ai_bot (Telegram)</a>',
        tip_google:'Official Google Gemini API, no middlemen. Speed — Imagen 4 Fast (about 2¢), quality — Nano Banana 2 (4.5¢) and Pro (13¢), animation — Veo 3.1 Fast (about $1 per 8-second clip). Key from Google AI Studio, billing must be enabled.<br><a data-url="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a><a data-url="https://ai.google.dev/pricing">pricing</a>',
        tip_slider:'Bulk image generation: up to 100 scenes per task. Images only. First 100 images free, then a $25/month subscription.<br><a data-url="https://secretslider.com">secretslider.com</a>',
-       tip_quality:'Speed: Flower on fast-gen at 1 credit, light models elsewhere, no references. Quality: Nano Banana 2 / Pro / ChatGPT at 4 credits, consistent characters — the app draws a portrait of each hero and uses it as a reference. If a service fails three times, any other service with a key picks up the scene.',
+       tip_quality:'Speed: lighter models, Flower on fast-gen at 1 credit. Quality: Nano Banana 2, Pro and ChatGPT, up to 4 credits. Your chosen image model goes first in both modes. With ready prompts and profiles, hero card portraits are attached in any mode. When the app writes the prompts itself, it uses hero portraits only in Quality. If a service fails three times, any other service with a key picks up the scene.',
        tip_rw:'Takes a script from a YouTube video (by link) or your text and rewrites it: removes subscribe calls, writes a hooking intro, targets a word count and language. Rewritten by ChatGPT, Claude, Gemini or fast-gen with your key. The new script is voiced right away.',
        tip_tts:'Voice the script text. Free and keyless — Microsoft Edge voices (average quality). Better and paid — ElevenLabs v3 via VoiceGen, Voicer or Lumean, their key is required. Without this option a ready mp3 is needed.',
        tip_subs:'Voice-over text is burned into the video with exact timing: lines up to 42 characters, no flicker on pauses. The .srt file is kept in the project files.',
@@ -3041,7 +3044,7 @@ function s3Look() {
     $('s2_sub').textContent = pt('Что рисуем, чем и по каким промптам', 'What we draw, with what, and from which prompts');
     const N = {svc: pt('Чем рисовать', 'Services'), ql: pt('Качество', 'Quality'), an: pt('Оживление', 'Animation'), st: pt('Стоки', 'Stock'), pr: pt('Промпты', 'Prompts')};
     L.querySelectorAll('.s2s').forEach(d => d.querySelector('.s2l b').textContent = N[d.dataset.s]);
-    document.querySelectorAll('[data-q]').forEach(e => e.textContent = e.dataset.q === 'speed' ? pt('обычные ролики', 'most videos') : pt('герои похожи на себя', 'consistent heroes'));
+    document.querySelectorAll('[data-q]').forEach(e => e.textContent = e.dataset.q === 'speed' ? pt('быстрее и дешевле', 'faster and cheaper') : pt('модели посильнее', 'stronger models'));
     L.querySelector('[data-s=an]').style.display = mode() === 'video' && $('vc_row').classList.contains('hidden') ? 'none' : '';
     $('use_stock').title = pt('Использовать стоки', 'Use stock footage'); $('use_stock').setAttribute('aria-label', $('use_stock').title);
     const sh = $('use_stock').checked ? Math.max(0, Math.min(100, +STK.share || 0)) : 0, N2 = 20; let acc = 0;
@@ -3049,10 +3052,11 @@ function s3Look() {
     try { s2Lim(); } catch (e) {}
     document.querySelectorAll('#modes .md').forEach(sp => sp.textContent = pt(...D[sp.dataset.m]));
     $('s2_st').textContent = pt('Что получится', 'What you get'); $('s2_ht').textContent = pt('Подсказка', 'Tip');
-    $('s2_tip').textContent = $('s2_hint').textContent = pt('Для роликов с героями берите «Качество» или карточки героев на шаге «Оформление»: в режиме «Скорость» внешность держится только по тексту промпта.', 'For stories with heroes use Quality or hero cards.');
+    const pv9 = [...document.querySelectorAll('input[name=prov]:checked')].map(x => x.value), fm9 = $('fgimg_sel'), own9 = pv9.length === 1 && pv9[0] === 'fastgen' && fm9.value ? (fm9.options[fm9.selectedIndex] || {text: ''}).text.split(' · ')[0] : '';
+    $('s2_tip').textContent = $('s2_hint').textContent = (own9 ? pt(`Рисует ${own9}. «Скорость» и «Качество» решают только, чем дорисовать кадр, если ${own9} его не отдаст. `, `${own9} draws the frames; the mode only picks the fallback models. `) : '') + pt('Портреты героев из карточек прикладываются к кадрам в обоих режимах.', 'Hero portraits are attached in both modes.');
     const selTxt = id => { const e = $(id); return e && e.selectedIndex >= 0 ? (e.options[e.selectedIndex] || {}).text || '' : ''; };
     const m = mode(), rows = [[pt('Кадры', 'Frames'), m === 'images' ? (vf() ? pt(`картинки, первые ${vf()} — видео`, `images, first ${vf()} as video`) : pt('картинки с движением камеры', 'images with camera motion')) : m === 'mixed' ? pt('половина — видео, половина — картинки', 'half video, half images') : pt('все сцены — видео', 'all scenes as video')],
-      [pt('Качество', 'Quality'), fgq() === 'quality' ? pt('качество, одинаковые герои', 'quality, consistent heroes') : pt('скорость', 'speed')],
+      [pt('Качество', 'Quality'), fgq() === 'quality' ? pt('качество', 'quality') : pt('скорость', 'speed')],
       [pt('Модель', 'Model'), selTxt('fgimg_sel') || pt('авто', 'auto')],
       [pt('Промпты', 'Prompts'), (typeof promptsFile !== 'undefined' && promptsFile) ? pt('готовые из файла', 'ready, from a file') : profileName ? pt('профиль «', 'profile «') + profileName + '»' : pt('стиль: ', 'style: ') + selTxt('style_sel')],
       [pt('Стоки', 'Stock'), ($('use_stock') && $('use_stock').checked) ? (($('stock_sum') && $('stock_sum').textContent) || pt('включены', 'on')) : pt('выключены', 'off')]];
@@ -3076,7 +3080,36 @@ async function voiceWave() {
 }
 const barsHtml = w => w.map(h => `<i style="height:${h}%"></i>`).join('');
 function vwPaint() { const e = $('vw'); if (!e) return; const w = voiceBars(150); e.innerHTML = w ? barsHtml(w) : ''; e.classList.toggle('wait', !w && VWC[audioPath] !== 'нет'); e.style.display = audioPath && VWC[audioPath] !== 'нет' ? '' : 'none'; }
-function s4Words() { const e = $('s4_wc'), x = $('script'); if (!e || !x) return; const n = x.value.trim().split(/\s+/).filter(Boolean).length; e.textContent = (n ? `${n.toLocaleString('ru-RU')} ${plurN(n, [pt('слово', 'word'), pt('слова', 'words'), pt('слов', 'words')])}, ` : '') + (source === 'script' ? pt('его программа и озвучит', 'the app voices it') : pt('необязательно', 'optional')); }
+// p233: реплики по голосам. Текст живёт в поле #script и не меняется; поверх него цветной просмотр, пока поле не в работе
+const SCTAG = /^[ \t]*(?:\[([^\]\n]{1,40})\][ \t]*[:：]?|(voice[ _]?id[ _]?\d+)[ \t]*[:：])[ \t]*/i, SCCOL = ['#6ea8ff', '#e8955a', '#4cc38a', '#b79bf5', '#f0b35a', '#5cc8d8', '#f08fb0', '#b8c46a'];
+function scPaint() {
+  const x = $('script'); if (!x) return; let w = x.parentElement;
+  if (!w.classList.contains('scw')) {
+    if (document.activeElement === x) return;
+    w = document.createElement('div'); w.className = 'scw'; x.replaceWith(w); const v = document.createElement('div'); v.className = 'scv'; v.id = 'script_v'; v.title = pt('Нажмите, чтобы править', 'Click to edit'); w.append(x, v);
+    v.onclick = scEdit; x.addEventListener('blur', () => { if (document.activeElement === x) return; const o = x.selectionStart, y = scY(x, o) - x.scrollTop; scPaint(); scShow(o, y); });
+  }
+  const v = w.querySelector('.scv'), L = x.value.split('\n'), names = new Map(); let o = 0, tags = 0; const H = [];
+  for (const l of L) {
+    const m = l.match(SCTAG), t = m ? l.slice(m[0].length) : l; let who = '';
+    if (m) { tags++; const nm = (m[1] || m[2]).trim(), id = nm.match(/^(?:voice|speaker|голос)[ _]?(?:id)?[ _]?(\d+)$/i), key = nm.toLowerCase(); if (!names.has(key)) names.set(key, SCCOL[(id ? Math.max(0, +id[1] - 1) : names.size) % SCCOL.length]); who = `<b style="color:${names.get(key)}" title="${esc(nm)}">${esc(id ? pt('Голос ', 'Voice ') + id[1] : nm)}</b>`; }
+    if (l.trim()) H.push(`<div class="scl" data-o="${o}" data-k="${m ? m[0].length : 0}">${who || '<b></b>'}<span>${esc(t.replace(/\r$/, ''))}</span></div>`);
+    o += l.length + 1;
+  }
+  const on = tags > 0; w.classList.toggle('on', on); v.innerHTML = on ? H.join('') : ''; if (on) v.style.setProperty('--sw', [...names.keys()].every(k => /\d$/.test(k) && k.length < 12) ? '60px' : '110px');
+}
+function scY(x, o) {  // на какой высоте в поле стоит знак №o: меряем копией с той же шириной и шрифтом
+  const c = getComputedStyle(x), d = document.createElement('div'); d.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:content-box;width:${x.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)}px;font:${c.font};letter-spacing:${c.letterSpacing};line-height:${c.lineHeight}`;
+  d.textContent = x.value.slice(0, o); const e = document.createElement('i'); e.textContent = '\u200b'; d.append(e); document.body.append(d); const y = e.offsetTop + parseFloat(c.paddingTop); d.remove(); return y;
+}
+function scShow(o, y) { const v = $('script_v'); if (!v || !v.children.length) return; let r = null; for (const e of v.children) { if (+e.dataset.o > o) break; r = e; } if (r) v.scrollTop = r.offsetTop - Math.max(0, y); }
+function scEdit(e) {  // правка с того места, куда нажали
+  const s = getSelection(); if (s && !s.isCollapsed && $('script_v').contains(s.anchorNode)) return;  // выделяют, чтобы скопировать
+  const x = $('script'), v = $('script_v'), r = e.target.closest('.scl'); let o = x.value.length;
+  if (r) { o = +r.dataset.o + +r.dataset.k; const c = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; if (c && c.startContainer.nodeType === 3 && r.querySelector('span').contains(c.startContainer)) o += c.startOffset; }
+  const y = r ? r.offsetTop - v.scrollTop : 0; x.focus({preventScroll: true}); x.setSelectionRange(o, o); if (r) x.scrollTop = Math.max(0, scY(x, o) - Math.max(0, Math.min(y, x.clientHeight - 30)));
+}
+function s4Words() { const e = $('s4_wc'), x = $('script'); if (!e || !x) return; if (document.activeElement !== x) scPaint(); const n = x.value.trim().split(/\s+/).filter(Boolean).length; e.textContent = (n ? `${n.toLocaleString('ru-RU')} ${plurN(n, [pt('слово', 'word'), pt('слова', 'words'), pt('слов', 'words')])}, ` : '') + (source === 'script' ? pt('его программа и озвучит', 'the app voices it') : pt('необязательно', 'optional')); }
 document.addEventListener('input', e => { if (e.target.id === 'script') s4Words(); if (e.target.id === 'tts_voice') setTimeout(() => { syncF(); if ($('vsum')) $('vsum').textContent = voiceSummary(); }, 0); });
 // ===== шаг 4: две колонки =====
 let s4Seq = 0, s4Timer = null;
@@ -4608,7 +4641,7 @@ function autoName(title) {  // название ролика из файла с�
   const e = $('video_name'), now = (e ? e.value : F.name || '').trim(); if (!title || (now && now !== F.nameAuto)) return;
   F.name = F.nameAuto = title; if (e) e.value = title;
 }
-window.setScript = function (text, title) { autoName(title); F.script = text; if (rwOn() && rwSrc === 'text') { F.rwText = text; const e = $('rw_text'); if (e) e.value = text; } else { const e = $('script'); if (e) e.value = text; } $('s_prep').textContent = ''; };
+window.setScript = function (text, title) { autoName(title); F.script = text; if (rwOn() && rwSrc === 'text') { F.rwText = text; const e = $('rw_text'); if (e) e.value = text; } else { const e = $('script'); if (e) { e.value = text; if (e.parentElement.classList.contains('scw')) scPaint(); s4Words(); } } $('s_prep').textContent = ''; };
 window.setAudio = function (p) { audioPath = p; const e = $('file_name'); if (e) e.value = p; $('s_prep').textContent = ''; if (cur === 4) renderAccess(); if (p) autoFindPrompts(p); };
 function applyLang() {
   if (typeof homeLabels === 'function') { homeLabels(); subBtnLabel(); trLabel(); pfLabel(); lbEditLabels(); vqLabels(); fxLabels(); try { ovLabels(); snLabels(); } catch (e) {} heroLabels(); sideRender(); lookRender(); styleHint(); stockLabels(); }
