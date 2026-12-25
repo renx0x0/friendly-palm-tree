@@ -3131,6 +3131,13 @@ document.addEventListener('input', e => { if (e.target.id === 'script') s4Words(
 // ===== шаг 4: две колонки =====
 let s4Seq = 0, s4Timer = null;
 function s4ForecastSoon() { clearTimeout(s4Timer); s4Timer = setTimeout(s4Forecast, 500); }
+// p238: чего ждём: лимит кредитов на картинки и лимит оживления — разные вещи
+function fcWaitText(e) {
+  const v = e.video_wait_hours || 0, im = Math.max(0, (e.wait_hours || 0) - v), out = [];
+  if (im) out.push(pt(`Нужно ≈${e.credits} кредитов, а fast-gen даёт ${e.limit} в час. Программа сама дождётся следующего часа и дорисует остаток, время уже учтено.`, `Needs ≈${e.credits} credits, the hourly limit is ${e.limit}. The app waits by itself.`));
+  if (v) out.push(t('fc_wait2').replace('{h}', plural(v, t('hours')))); return out.join('<br>');
+}
+const fcNoPrompts = e => source !== 'script' && !e.ready && !promptsFile && !profileName ? pt('Посчитано без файла промптов: кадр на каждые 5–6 секунд озвучки. Выберите «Готовые промпты», и кадры, время и кредиты пересчитаются.', 'Estimated without a prompts file.') : '';
 async function s4Forecast() {
   const box = $('s4_fcb'); if (!box || cur !== 4) return;
   const o = opts(); if ((o.source === 'script' && !(o.script || '').trim()) || (o.source !== 'script' && !o.audio)) return;
@@ -3142,7 +3149,7 @@ async function s4Forecast() {
   const dur = e.duration >= 3600 ? `${Math.floor(e.duration / 3600)} ${t('h_')} ${Math.round(e.duration % 3600 / 60)} ${t('m_')}` : `${Math.round(e.duration / 60)} ${t('m_')}`;
   if ($('s4_dur')) $('s4_dur').textContent = source !== 'script' && audioPath ? dur + '. ' : '';
   box.innerHTML = `<div class="s4t"><div><small>${pt('Займёт', 'Takes')}</small><b>≈ ${fmtMin(e.minutes)}</b></div><div><small>${pt('Кадров', 'Frames')}</small><b>${e.scenes}</b></div><div><small>${e.fastgen ? pt('Кредиты', 'Credits') : pt('Со стоков', 'From stock')}</small><b>${e.fastgen ? '≈ ' + e.credits : (sh ? pt('до ', 'up to ') + sh : '—')}</b></div></div>` + (source === 'script' ? `<div class="s4n">${pt('Озвучка: ', 'Voice-over: ')}${dur}</div>` : '')
-    + (e.fastgen && e.limit ? `<div class="s4n">${t('fc_limit').replace('{l}', e.limit)}</div>` : '') + (e.wait_hours > 0 ? `<div class="s4n warn">${t('fc_wait2').replace('{h}', plural(e.wait_hours, t('hours')))}</div>` : '');
+    + (e.fastgen && e.limit ? `<div class="s4n">${t('fc_limit').replace('{l}', e.limit)}</div>` : '') + (fcNoPrompts(e) ? `<div class="s4n warn">${fcNoPrompts(e)}</div>` : '') + (e.wait_hours > 0 ? `<div class="s4n${fcNoPrompts(e) ? '' : ' warn'}">${fcWaitText(e)}</div>` : '');
 }
 function accessCols() {
   const box = document.querySelector('#dropzone .alist-in'); if (!box || box.querySelector('.acols')) return;
@@ -3649,8 +3656,9 @@ async function refreshForecast() {
   box.classList.toggle('warn', e.wait_hours > 0);
   let alt = '';
   if (e.wait_hours > 0 && !e.own_model && e.quality === 'quality' && e.alt_minutes < e.minutes) alt = t('fc_wait').replace('{h}', plural(e.wait_hours, t('hours'))).replace('{m}', fmtMin(e.alt_minutes));
-  else if (e.wait_hours > 0) alt = t('fc_wait2').replace('{h}', plural(e.wait_hours, t('hours')));
+  else if (e.wait_hours > 0) alt = fcWaitText(e);
   else if (e.fastgen && !e.own_model && e.alt_minutes !== e.minutes) alt = (e.quality === 'quality' ? t('fc_alt_s') : t('fc_alt_q')).replace('{m}', fmtMin(e.alt_minutes));
+  if (fcNoPrompts(e)) alt = fcNoPrompts(e) + (alt ? '<br>' + alt : '');
   if (e.video_off) { alt += (alt ? '<br>' : '') + t('fc_video_off'); box.classList.add('warn'); }
   $('fc_alt').innerHTML = alt;
 }

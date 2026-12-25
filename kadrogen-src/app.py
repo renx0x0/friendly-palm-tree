@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p237"
+VERSION = "1.7.1-p238"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -344,12 +344,13 @@ def estimate_plan(opts):
             per_scene = price * 2 if hd and fgm in pipeline.HD_OPS else price
         credits = (int(math.ceil(scenes / len(providers))) * per_scene + (8 if q == "quality" and not pf else 0)) if fg else 0
         wait_h = max(0, int(math.ceil(credits / limit)) - 1) if limit and credits > limit else 0
-        minutes = int(round(1 + scenes * per_min + (wait_h + vwait) * 60))
+        work = scenes * per_min
+        minutes = int(round(1 + max(work, wait_h * 60 + work * 0.35) + vwait * 60))  # пока ждём лимит картинок, клипы из готовых уже собираются: час ожидания не прибавляется целиком
         return {"credits": credits, "wait_hours": wait_h + vwait, "minutes": minutes}
 
     cur, alt = plan(quality), plan("speed" if quality == "quality" else "quality")
     return {"ok": True, "duration": int(round(duration)), "scenes": scenes, "words": words, "quality": quality, "fastgen": fg,
-            "limit": limit, "threads": threads, "clips": clips, "vlimit": vlimit, "video_off": video_off, "video_wait_hours": vwait,
+            "limit": limit, "threads": threads, "clips": clips, "vlimit": vlimit, "video_off": video_off, "video_wait_hours": vwait, "ready": bool(pf and os.path.isfile(pf)),
             **cur, "alt_minutes": alt["minutes"], "alt_wait_hours": alt["wait_hours"], "own_model": bool(fgm)}
 
 
