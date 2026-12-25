@@ -6817,15 +6817,15 @@ async function snMakeDone() {
 })();
 
 // ===== фоновая музыка: библиотека треков, участки (дорожка + список), громкость, прослушивание =====
-let MXV = {on: false, segs: [], rel: -11, duck: true, duck_db: 5}, MXLIB = [], MXW = null, MXSEL = 0, MXTGT = null, MXTOT = null, MXPICK = null, MXADD = null;
+let MXV = {on: false, segs: [], rel: -13, duck: true, duck_db: 5}, MXLIB = [], MXW = null, MXSEL = 0, MXTGT = null, MXTOT = null, MXPICK = null, MXADD = null;
 const MX_COLORS = ['#2c5aa8', '#a8742c', '#2c8a5a', '#8a2c6e', '#2c8a8a', '#7a5a2c'];
-const mxNew = () => ({on: false, segs: [], rel: -11, duck: true, duck_db: 5, atm: 'soft'});
+const mxNew = () => ({on: false, segs: [], rel: -13, duck: true, duck_db: 5, atm: 'soft'});
 const mxAtm = w => (!w || !w.atm) ? 'soft' : (w.atm === 'off' && !w.atm_set) ? 'low' : w.atm;  // по умолчанию фон под музыкой чуть тише (−6 дБ)
 const mxCopy = v => JSON.parse(JSON.stringify(v));
 const MOOD = {calm: ['Спокойно', 'Calm', '#5b8def', '#16233a'], tense: ['Тревожно', 'Tense', '#e0a050', '#2e2314'], sad: ['Грустно', 'Sad', '#a08ae0', '#241f3a'], win: ['Торжественно', 'Triumphant', '#5fcf9a', '#14291f'], act: ['Действие', 'Action', '#e06a6a', '#2f1a1a']};
 let MXUNDO = [], MXBASE = '';
 function mxSnap() { try { MXUNDO.push(JSON.stringify(MXW)); if (MXUNDO.length > 20) MXUNDO.shift(); } catch (e) {} mxUndoBtn(); }
-function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -11; MXW.duck = true; MXW.duck_db = 5; MXW.atm = 'soft'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = mxMG(s.mood); s.lock = false; }); mxRender(); toast(pt('Музыка: тише голоса на 11 дБ, под речью прижимается на 5 — в речи выходит примерно на 27 дБ тише голоса: слышно тихо, как фон. Поправки блоков сброшены. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); }; } b.textContent = pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
+function mxUndoBtn() { const b = $('mx_undo'); if (!b) return; const rc = $('mx_rec'); if (rc) { rc.textContent = pt('Рекомендуемые уровни', 'Recommended levels'); rc.onclick = () => { mxSnap(); MXW.rel = -13; MXW.duck = true; MXW.duck_db = 5; MXW.atm = 'soft'; MXW.atm_set = false; MXW.segs.forEach(s => { s.gain = mxMG(s.mood); s.lock = false; }); mxRender(); toast(pt('Музыка: тише голоса на 13 дБ, под речью прижимается на 5 — в речи выходит примерно на 27 дБ тише голоса: слышно тихо, как фон. Поправки блоков сброшены. «Отменить» вернёт как было.', 'Recommended levels restored.'), 7000); }; } b.textContent = pt('Отменить', 'Undo'); b.disabled = !MXUNDO.length; $('mx_reset').textContent = pt('Вернуть как при открытии', 'Reset'); }
 function mxUndo() { if (!MXUNDO.length) return; MXW = JSON.parse(MXUNDO.pop()); mxRender(); mxUndoBtn(); toast(pt('Отменено.', 'Undone.'), 2000); }
 function mxResetAll() { if (!MXBASE || JSON.stringify(MXW) === MXBASE) { toast(pt('Всё и так как при открытии.', 'Nothing changed.'), 2500); return; } mxSnap(); MXW = JSON.parse(MXBASE); mxRender(); toast(pt('Возвращено как при открытии. Можно отменить.', 'Reset.'), 4000); }
 let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fit', MXMODE = 'voicer', MXFINDING = false, MXMSG = '', MXMOODS_OPEN = false;
