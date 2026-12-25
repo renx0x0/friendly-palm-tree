@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p233"
+VERSION = "1.7.1-p234"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -317,7 +317,14 @@ def estimate_plan(opts):
     if not duration:
         return {"ok": False}
     scenes = max(1, round(duration / 5.7))
+    pf = str(opts.get("prompts_file") or "").strip().strip('"')
+    if pf and os.path.isfile(pf):  # готовые промпты: кадров ровно столько, сколько промптов
+        try:
+            scenes = sum(len(b["prompts"]) for b in pipeline.read_prompts_file(pf)) or scenes
+        except Exception:
+            pass
     fg = "fastgen" in providers
+    fgm = str(opts.get("fg_image_model", cfg.get("fg_image_model")) or "").strip() if fg else ""
     limit, threads, vlimit = fg_limits(cfg.get("fastgen_api_key", "")) if fg and cfg.get("fastgen_api_key") else (0, 0, 0)
     vf = _vf(opts.get("video_first", cfg.get("video_first", 0)))
     clips = scenes if mode == "video" else len({i for i in range(scenes) if i < vf or (mode == "mixed" and i % 2 == 0)})
@@ -332,7 +339,10 @@ def estimate_plan(opts):
 
     def plan(q):
         per_scene = (8 if hd else 1) if q == "quality" else 1
-        credits = (int(math.ceil(scenes / len(providers))) * per_scene + (8 if q == "quality" else 0)) if fg else 0
+        if fgm:  # выбрана своя модель: рисует она, цена её
+            price = next((int(m.get("credits") or 0) for m in pipeline.fastgen_models().get("image", []) if m.get("op") == fgm), 0) or pipeline.IMAGE_CREDITS.get(fgm, 4)
+            per_scene = price * 2 if hd and fgm in pipeline.HD_OPS else price
+        credits = (int(math.ceil(scenes / len(providers))) * per_scene + (8 if q == "quality" and not pf else 0)) if fg else 0
         wait_h = max(0, int(math.ceil(credits / limit)) - 1) if limit and credits > limit else 0
         minutes = int(round(1 + scenes * per_min + (wait_h + vwait) * 60))
         return {"credits": credits, "wait_hours": wait_h + vwait, "minutes": minutes}
@@ -340,7 +350,7 @@ def estimate_plan(opts):
     cur, alt = plan(quality), plan("speed" if quality == "quality" else "quality")
     return {"ok": True, "duration": int(round(duration)), "scenes": scenes, "words": words, "quality": quality, "fastgen": fg,
             "limit": limit, "threads": threads, "clips": clips, "vlimit": vlimit, "video_off": video_off, "video_wait_hours": vwait,
-            **cur, "alt_minutes": alt["minutes"], "alt_wait_hours": alt["wait_hours"]}
+            **cur, "alt_minutes": alt["minutes"], "alt_wait_hours": alt["wait_hours"], "own_model": bool(fgm)}
 
 
 def key_error(e):
@@ -1883,9 +1893,12 @@ class Api:
             o = dict(x.get("opts") or {})
             o.update({"source": "script" if x.get("source") == "script" else "mp3", "script": x.get("script") or "",
                       "audio": x.get("voice_file") or o.get("voice_file") or x.get("audio") or ""})
+            if x.get("prompts_file"):
+                o["prompts_file"] = x["prompts_file"]
             o.setdefault("mode", cfg.get("mode", "images"))
             o.setdefault("providers", cfg.get("image_providers"))
-            key = (x.get("id"), o["mode"], str(o["providers"]), cfg.get("quality"), cfg.get("hd_images"), cfg.get("video_first"), o["audio"], len(o["script"]))
+            key = (x.get("id"), o["mode"], str(o["providers"]), cfg.get("quality"), cfg.get("hd_images"), cfg.get("video_first"), o["audio"], len(o["script"]),
+                   str(o.get("prompts_file") or ""), str(o.get("fg_image_model", cfg.get("fg_image_model")) or ""))
             if key not in self._qest:
                 try:
                     e = estimate_plan(o)
@@ -5133,7 +5146,9 @@ class Api:
             args["script"] = rec.get("script")
             if args.get("rewrite"):  # рерайт уже сделан — продолжаем по готовому тексту, заново не переписываем
                 args["rewrite"], args["script"] = None, args["script"] or self._job_script(d, base)
+            heroes = self._merge_heroes((rec.get("cfg") or {}).get("heroes"), cfg.get("heroes"))
             cfg.update({k: v for k, v in (rec.get("cfg") or {}).items() if v is not None})
+            cfg["heroes"] = heroes
         else:  # ролик из версии без job.json: настройки — текущие, профиль — из имени папки, сценарий — из script.txt
             args = dict(audio=None, provider=pipeline.normalize_providers(cfg.get("image_providers")), mode=cfg.get("mode", "images"),
                         style=style_key(cfg.get("style"), pipeline.DEFAULT_STYLE), use_refs=cfg.get("quality") == "quality",
@@ -5185,6 +5200,84 @@ class Api:
         return os.path.dirname(res) if res and os.path.isdir(os.path.dirname(res)) else ""
 
     # ---------- «Пересобрать только звук»: музыка, звуки и фон готового ролика меняются без генерации и без перекодирования картинки ----------
+    @staticmethod
+    def _merge_heroes(old, cur):
+        """Герои ролика при «Продолжить» и «Изменить». В окне те же герои — берём их как есть сейчас (портреты могли поправить, лишних убрать).
+        В окне совсем другие (уже делали следующий ролик) — возвращаем тех, с кем ролик запускали."""
+        old, cur = [h for h in (old or []) if isinstance(h, dict)], [h for h in (cur or []) if isinstance(h, dict)]
+        names = {h.get("name") for h in cur}
+        if not old or any(h.get("name") in names for h in old):
+            return cur  # те же герои: берём нынешний список со всеми правками
+        return old
+
+    def job_form(self, job_id=None):
+        """Остановленный или незаконченный ролик обратно в шаги: озвучка, сценарий, название, промпты, папка, музыка, звуки, вставки, герои."""
+        d = self._frame_dir(job_id)
+        if not d or not os.path.isdir(d):
+            return {"ok": False, "error": "Папка этого ролика не найдена."}
+        rec = pipeline.read_json(os.path.join(d, "job.json"), {}) or {}
+        args = rec.get("args")
+        if not isinstance(args, dict):
+            return {"ok": False, "error": "Этот ролик сделан старой версией: его настройки не сохранились."}
+        if args.get("remix_from"):
+            return {"ok": False, "error": "Это новая озвучка готового ролика: её настройки меняются в окне «Новая озвучка»."}
+        with LOCK:
+            busy = bool(STATE["running"] or STATE.get("queue_active")) and os.path.normcase(str(STATE.get("job_dir") or "")) == os.path.normcase(d)
+        if busy:
+            return {"ok": False, "error": "Ролик ещё делается: сначала остановите его."}
+        rc = rec.get("cfg") if isinstance(rec.get("cfg"), dict) else {}
+        script = str(rec.get("script") or "")
+        voiced = bool(script.strip()) and not args.get("voice_file")  # озвучку делала программа
+        audio = str(args.get("voice_file") or args.get("audio") or "")
+        with CFG_LOCK:
+            cfg = load_cfg()
+            merged = self._merge_heroes(rc.get("heroes"), cfg.get("heroes"))
+            if merged != cfg.get("heroes"):
+                cfg["heroes"] = merged
+                save_cfg(cfg)
+        pf = str(args.get("prompts_file") or "")
+        img = os.path.join(d, "images")
+        sounds = args.get("sounds") if isinstance(args.get("sounds"), dict) else rc.get("sounds")
+        overlays = args.get("overlays") if isinstance(args.get("overlays"), dict) else rc.get("overlays")
+        return {"ok": True, "id": os.path.basename(d), "title": rec.get("title") or "", "source": "script" if voiced else "mp3", "script": script,
+                "audio": "" if voiced else audio, "audio_lost": bool(audio and not voiced and not os.path.isfile(audio)), "name": args.get("out_name") or "", "tts": args.get("tts") or "", "voice": args.get("voice") or "",
+                "prompts": self.prompts_info(pf, audio) if pf else None, "prompts_file": pf, "profile": args.get("profile") or "", "out_dir": args.get("out_dir") or "", "out_sub": args.get("out_sub"),
+                "mode": args.get("mode") or "images", "video_first": args.get("video_first") or 0, "music": args.get("music") if isinstance(args.get("music"), dict) else None,
+                "sounds": sounds if isinstance(sounds, dict) else None, "overlays": overlays if isinstance(overlays, dict) else None, "heroes": self._heroes_view(),
+                "images": len([f for f in os.listdir(img) if re.fullmatch(r"\d{4}\.png", f)]) if os.path.isdir(img) else 0}
+
+    def hero_stale(self, job_id=None, opts=None):
+        """Готовые кадры, нарисованные до того, как герою сменили портрет: → сколько у каждого героя и номера кадров."""
+        try:
+            cfg = load_cfg()
+            if isinstance(opts, dict):
+                scr = opts.get("source") == "script"
+                rw = opts.get("rewrite") if isinstance(opts.get("rewrite"), dict) else None
+                d = pipeline.run_job_dir(cfg, None if scr else opts.get("audio"), opts.get("script") if scr or opts.get("voice_file") else None, opts.get("voice_file") or None, rw, None, opts.get("prompts_file") or None)
+            else:
+                d = self._frame_dir(job_id)
+            if not d or not os.path.isdir(d):
+                return {"ok": True, "idxs": []}
+            scenes = pipeline.read_json(os.path.join(d, "scenes.json"), []) or []
+            srec = pipeline.stock.record(d) or {}
+            act = [(h["name"], pipeline.hero_name_re(h["name"]), os.path.getmtime(f)) for h in (cfg.get("heroes") or []) for f in [pipeline.hero_file(h)] if h.get("on", True) and h.get("name") and f]
+            idxs, by = [], {}
+            for k, s in enumerate(scenes):
+                i = int(s.get("index", k))
+                p = os.path.join(d, "images", f"{i:04d}.png")
+                if not os.path.isfile(p) or (srec.get(str(i)) or {}).get("src"):
+                    continue
+                t, text = os.path.getmtime(p), s.get("raw_prompt") or s.get("prompt") or ""
+                hit = [n for n, rx, mt in act if mt > t + 1 and rx.search(text)]
+                if hit:
+                    idxs.append(i)
+                    for n in hit:
+                        by[n] = by.get(n, 0) + 1
+            return {"ok": True, "job": os.path.basename(d), "idxs": idxs, "names": sorted(by.items(), key=lambda x: -x[1])}
+        except Exception as e:
+            pipeline.log(f"проверка портретов: {str(e)[:160]}")
+            return {"ok": True, "idxs": []}
+
     def job_audio_settings(self, job_id):
         """Настройки музыки и звуков готового ролика (как при сборке) и озвучка: чтобы открыть окна «Музыка» и «Звуки» на этом ролике."""
         d = self._job_path(job_id)

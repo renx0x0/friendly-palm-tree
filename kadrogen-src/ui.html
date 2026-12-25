@@ -1913,6 +1913,7 @@
   :root { --z:1; --vh:1vh; --vw:1vw; } @media (min-width:1900px) { :root { --z:1.1; } } @media (min-width:2300px) { :root { --z:1.2; } } @media (min-width:2300px) and (min-height:1150px) { :root { --z:1.4; } } @media (min-width:3200px) { :root { --z:1.6; } } @media (min-width:3200px) and (min-height:1800px) { :root { --z:2.1; } }
   .wrap, #side, [id$=_dlg], #sn_lib, #sn_make, #lb, #hz9, #ask9, .toast, .runpill, #gtip, .kgdd { zoom:var(--z); --vh:calc(1vh / var(--z)); --vw:calc(1vw / var(--z)); }
   .bs8 button { text-overflow:ellipsis; }
+  #screen6 #p_err .ghost { background:var(--bg3); }
 </style>
 </head>
 <body>
@@ -1939,6 +1940,7 @@
     <div class="jdq" id="jd_q"></div>
     <div class="jdtile pri"><div class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 11v2"/></svg></div><div class="tx"><div><b id="jd_t_remix"></b><span class="chip" id="jd_chip"></span></div><div class="ds" id="jd_d_remix"></div></div><button class="primary" id="jd_remix"></button></div>
     <div class="jdtile"><div class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg></div><div class="tx"><div><b id="jd_t_restart"></b></div><div class="ds" id="jd_d_restart"></div></div><button class="ghost" id="jd_restart"></button></div>
+    <div class="jdtile" id="jd_editrow" style="display:none"><div class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></div><div class="tx"><div><b id="jd_t_edit"></b></div><div class="ds" id="jd_d_edit"></div></div><button class="ghost" id="jd_edit"></button></div>
     <div class="jdtile"><div class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="tx"><div><b id="jd_t_files"></b></div><div class="ds" id="jd_d_files"></div></div><button class="ghost" id="jd_files"></button></div>
     <div class="jdtile" id="jd_shortrow" style="display:none"><div class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><div class="tx"><div><b id="jd_t_short"></b></div><div class="ds" id="jd_d_short"></div></div><button class="ghost" id="jd_short"></button></div>
     <div class="jddanger"><div class="tx" id="jd_d_del"></div><button class="danger" id="jd_del"></button><button class="danger" id="jd_delv"></button></div>
@@ -2334,7 +2336,7 @@
         <div class="pstats" id="p_stats"></div>
         <div class="psum" id="p_sum"></div>
         <div class="wait" id="p_wait"><div class="wr"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2v4l5 6 5-6V2M7 22v-4l5-6 5 6v4"/></svg><span class="wt" id="w_title"></span><span class="cd" id="w_cd"></span></div><small id="w_sub"></small></div>
-        <div class="pbtns"><button id="btn_cancel" class="danger" onclick="cancelJob()" data-i18n="stop"></button><button id="btn_retry" class="ghost" onclick="retryJob()" style="display:none"></button><button id="btn_again" class="ghost" onclick="go(4)" disabled data-i18n="again"></button><button id="btn_report" class="ghost" onclick="sendReport()" data-i18n="report"></button></div>
+        <div class="pbtns"><button id="btn_cancel" class="danger" onclick="cancelJob()" data-i18n="stop"></button><button id="btn_retry" class="ghost" onclick="retryJob()" style="display:none"></button><button id="btn_again" class="ghost" onclick="this.textContent === t('to_settings') ? editJob() : go(4)" disabled data-i18n="again"></button><button id="btn_report" class="ghost" onclick="sendReport()" data-i18n="report"></button></div>
         <div class="plog"><div class="plh"><b data-i18n="log"></b><span style="flex:1"></span><span id="log_badge"></span><label class="jdc"><input type="checkbox" id="log_err" checked onchange="renderLog()"><span id="log_err_l"></span></label></div><pre id="log"></pre><span id="log_all" onclick="$('log_err').checked = !$('log_err').checked; renderLog()"></span></div>
       </div>
       <div class="panel" id="parts_panel"><h3 id="parts_title"></h3><div class="phint" id="parts_hint"></div><div id="parts"></div></div>
@@ -2738,7 +2740,7 @@ function draftRestore(d) {  // при запуске программы: вер�
 function draftContinue() { if (draftLive()) go(STEP_ORDER[sideMax - 1]); }
 async function draftReset() {
   if (!(await ask9(pt('Сбросить незаконченный ролик? Выбранная озвучка, сценарий, название и промпты очистятся (настройки оформления останутся).', 'Discard the unfinished video?'), pt('Сбросить', 'Discard'), 1))) return;
-  audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = '';
+  EDITJOB = null; audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = '';
   try { if (promptsFile) setPrompts(null); mxReset(); clNewVideo(); ovNewVideo(); snNewVideo(); } catch (e) {}
   draftDone(); draftTick(); try { if (cur === 4) renderAccess(); } catch (e) {} sideNav(); homeRender();
   toast(pt('Черновик сброшен.', 'Draft discarded.'), 2500);
@@ -3642,9 +3644,9 @@ async function refreshForecast() {
   try { rvWait(e); } catch (x) {}
   box.classList.toggle('warn', e.wait_hours > 0);
   let alt = '';
-  if (e.wait_hours > 0 && e.quality === 'quality' && e.alt_minutes < e.minutes) alt = t('fc_wait').replace('{h}', plural(e.wait_hours, t('hours'))).replace('{m}', fmtMin(e.alt_minutes));
+  if (e.wait_hours > 0 && !e.own_model && e.quality === 'quality' && e.alt_minutes < e.minutes) alt = t('fc_wait').replace('{h}', plural(e.wait_hours, t('hours'))).replace('{m}', fmtMin(e.alt_minutes));
   else if (e.wait_hours > 0) alt = t('fc_wait2').replace('{h}', plural(e.wait_hours, t('hours')));
-  else if (e.fastgen) alt = (e.quality === 'quality' ? t('fc_alt_s') : t('fc_alt_q')).replace('{m}', fmtMin(e.alt_minutes));
+  else if (e.fastgen && !e.own_model && e.alt_minutes !== e.minutes) alt = (e.quality === 'quality' ? t('fc_alt_s') : t('fc_alt_q')).replace('{m}', fmtMin(e.alt_minutes));
   if (e.video_off) { alt += (alt ? '<br>' : '') + t('fc_video_off'); box.classList.add('warn'); }
   $('fc_alt').innerHTML = alt;
 }
@@ -3727,7 +3729,37 @@ async function resultInfo(path) {
       r.credits ? pt(`≈ ${r.credits} кредитов fast-gen (без повторов)`, `≈ ${r.credits} fast-gen credits`) : '', r.other ? pt(`${plural(r.other, ['кадр', 'кадра', 'кадров'])} другими сервисами`, `${r.other} frames by other services`) : ''].filter(Boolean).join(' · ');
   } catch (e) {}
 }
-const ERRBTN = () => `<div><button class="primary" onclick="retryJob()">${pt('Повторить', 'Retry')}</button></div>`;
+const ERRBTN = () => `<div><button class="primary" onclick="retryJob()">${pt('Повторить', 'Retry')}</button><button class="ghost" onclick="editJob()">${pt('Изменить ролик', 'Edit the video')}</button></div>`;
+// p234: остановленный или незаконченный ролик обратно в шаги. Готовые кадры остаются в его папке, «Начать» продолжит с них
+let EDITJOB = null;
+async function editJob(id) {
+  let r = null; try { r = await pywebview.api.job_form(id || null); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (!r || !r.ok) { toast(esc((r && r.error) || ''), 8000); return; }
+  syncF(); const other = draftLive() && (audioPath || F.script.trim()) && (r.source === 'script' ? F.script.trim() !== r.script.trim() : audioPath !== r.audio);
+  if (other && !(await ask9(pt(`Есть незаконченный ролик (${draftSrc()}). Заменить его на «${r.title}»? Черновик, его звуки и вставки сбросятся.`, `Replace the draft (${draftSrc()})?`), pt('Заменить', 'Replace'), 1))) return;
+  try { if (JA.bak) jaLeave(); } catch (e) {}
+  ['job_dlg', 'fr_dlg', 'rec_dlg', 'qd_dlg'].forEach(k => $(k) && $(k).classList.remove('show')); queueMode = false; EDITJOB = {id: r.id};
+  source = r.source; $('use_tts').checked = source === 'script'; audioPath = r.audio_lost ? '' : r.audio || ''; Object.assign(F, {script: r.script || '', name: r.name || '', nameAuto: '', rwText: '', rwUrl: ''}); if (r.voice) F.voice = r.voice;
+  ['script', 'video_name', 'tts_voice', 'file_name'].forEach(k => { const e = $(k); if (e) e.value = {script: F.script, video_name: F.name, tts_voice: F.voice, file_name: audioPath}[k] || ''; });
+  setPrompts(r.prompts); if (r.out_dir) OUTDIR.dir = r.out_dir; if (typeof r.out_sub === 'boolean') OUTDIR.sub = r.out_sub;
+  { const m = document.querySelector(`input[name=mode][value=${r.mode}]`); if (m) m.checked = true; $('vf').value = r.video_first || 0; try { drawVf(); } catch (e) {} mark(); }
+  SNW = null; SNBASE = ''; MXW = null; MXBASE = ''; MXVS = null;
+  MXV = r.music ? mxCopy(r.music) : mxNew(); SND = snNorm(r.sounds || snClean(jaSnDefault())); OVL = ovNorm(r.overlays || {});
+  pywebview.api.save_config({sounds: snClean(SND), overlays: OVL.pack ? ovClean(OVL) : {}, mode: mode(), video_first: vf()});
+  if (r.heroes) { HEROES = r.heroes; try { heroLabels(); } catch (e) {} } LASTFC = null; try { mxLabels(); snLabels(); ovLabels(); } catch (e) {}
+  sideMax = 4; draftTick(); renderReview(null); go(5);
+  toast(pt(`Ролик снова можно править.${r.images ? ` Готовые кадры (${r.images}) сохранены.` : ''} Поменяйте что нужно на любом шаге и нажмите «Начать».`, 'You can edit the video again. Ready frames are kept.') + (r.audio_lost ? ' ' + pt('Файл озвучки не нашёлся: выберите его заново.', 'Pick the voice-over again.') : '') + (r.prompts_file && !(r.prompts && r.prompts.ok) ? ' ' + pt('Файл промптов не нашёлся: выберите его заново.', 'Pick the prompts again.') : ''), 9000);
+}
+// портрет героя сменили, а кадры с ним уже нарисованы. true — продолжаем, false — передумали
+async function heroStaleAsk(id, o) {
+  let r = null; try { r = await pywebview.api.hero_stale(id || null, o || null); } catch (e) {} if (!r || !r.idxs || !r.idxs.length) return true;
+  const n = r.idxs.length, who = r.names.map(x => x[0]).slice(0, 4).join(', ') + (r.names.length > 4 ? '…' : '');
+  const a = await ask9(pt(`Перерисовать готовые кадры с новым портретом (${n})? Портрет сменился: ${who}. Это потратит кредиты, остальные кадры останутся как есть.`, `Portraits changed: ${who}. Redraw ${n} ready frames?`), pt(`Перерисовать, ${n}`, `Redraw, ${n}`), 0, pt('Оставить как есть', 'Keep'));
+  if (a === null) return false;
+  if (a) { const q = await pywebview.api.frames_action(r.job, r.idxs, 'redo'); if (!q || !q.ok) { toast(esc((q && q.error) || ''), 7000); return false; } }
+  return true;
+}
+async function editDone() { const j = EDITJOB; EDITJOB = null; if (!j) return; const q = queueItems.find(x => x.job === j.id && (x.status === 'stopped' || x.status === 'error')); if (q) { try { queueItems = (await pywebview.api.queue_remove(q.id)) || queueItems; } catch (e) {} } }
 function errCard(msg) {
   const m = String(msg || ''), low = m.toLowerCase();
   const kinds = [[/кредит|credit|баланс|balance|insufficient/, pt('Закончились кредиты сервиса', 'Out of credits'), pt('Всё готовое сохранено. Пополните баланс и нажмите «Повторить» — программа продолжит с того же места.', 'Top up and press Retry.')],
@@ -3853,6 +3885,7 @@ function jobMenu(id) {
   $('jd_mode').innerHTML = [['', `${pt('как в прошлый раз', 'as last time')}${r.mode ? ' (' + modeName(r.mode) + ')' : ''}`], ['images', modeName('images')], ['mixed', modeName('mixed')], ['video', modeName('video')]]
     .map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
   const done = r.scenes && r.images >= r.scenes, hasVid = !!r.videos || (r.mode && r.mode !== 'images');
+  { const un = !r.has_video && !/^(running|assembling)$/.test(r.status || ''); $('jd_editrow').style.display = un ? '' : 'none'; $('jd_t_edit').textContent = pt('Изменить ролик', 'Edit the video'); $('jd_d_edit').textContent = pt('Вернуться к шагам: герои, озвучка, промпты, звук, оформление. Готовые кадры останутся.', 'Back to the steps. Ready frames are kept.'); $('jd_edit').textContent = pt('Изменить', 'Edit'); $('jd_edit').onclick = () => editJob(id); }
   $('jd_q').textContent = pt('Что сделать с этим роликом?', 'What to do with this video?'); $('jd_q2').textContent = pt('Что пересоздать', 'What to redo');
   $('jd_t_remix').textContent = pt('Новая озвучка', 'New voice-over'); $('jd_chip').textContent = pt('чаще всего', 'most common');
   $('jd_d_remix').textContent = pt('Тот же ролик с другим файлом озвучки. Картинки и клипы остаются, кредиты не тратятся.', 'Same video with another voice-over. Images and clips stay, no credits.');
@@ -3915,6 +3948,7 @@ function jobMenu(id) {
 }
 async function continueJob(id, o) {
   $('rec_dlg').classList.remove('show');
+  if (!(o && o.reset_images) && !(await heroStaleAsk(id))) return;
   let r = await pywebview.api.continue_job(id, null, o || null);
   if (r.need_audio) {
     toast(pt(`Выберите файл озвучки этого ролика (имя как у папки «${esc(r.expect)}»)`, `Pick this video's voice-over file (named like “${esc(r.expect)}”)`), 8000);
@@ -4017,9 +4051,10 @@ async function redoScene(i) {
 }
 function buildFrames(n) { total = n; known = new Set(); const f = $('frames'); f.innerHTML = ''; for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'frame pending'; d.id = 'fr' + i; d.dataset.n = String(i + 1).padStart(2, '0'); d.innerHTML = '<span class="ph"></span>'; f.appendChild(d); } try { runSum(); } catch (e) {} }
 async function start(o) {
+  if (!(await heroStaleAsk(null, o || opts()))) return;
   const r = await pywebview.api.start(o || opts());
   if (!r.ok) { $('s_prep2').textContent = r.error; return; }
-  draftDone();
+  draftDone(); editDone();
   if (r.queued) {
     queueItems = r.items || queueItems;
     toast(pt(`В очереди №${r.pos}: «${esc(r.title)}». Начнётся сам, когда закончится текущий ролик.`,
@@ -4115,7 +4150,7 @@ async function pollOnce(gen) {
   else if (st.result && !st.queue_active) { $('result').classList.add('show'); resPath(st.result); $('g_title').textContent = t('frames_done'); resultInfo(st.result); }
   else $('result').classList.remove('show');
   if (st.error) { $('error').textContent = t('error') + st.error; errCard(st.error); $('btn_again').textContent = t('to_settings'); } else { $('p_err').textContent = ''; if (!(st.running || st.queue_active)) $('btn_again').textContent = t('again'); }
-  if (st.cancelled) { $('error').textContent = t('stopped'); if (!st.error && !st.running) $('p_err').innerHTML = `<span class="eh">${pt('Ролик остановлен', 'The video is stopped')}</span><span class="ea">${pt('Всё готовое сохранено. «Повторить» продолжит с того же места.', 'Progress is kept. Retry continues from there.')}</span>` + ERRBTN(); }
+  if (st.cancelled) { $('error').textContent = t('stopped'); if (!st.error && !st.running) $('p_err').innerHTML = `<span class="eh">${pt('Ролик остановлен', 'The video is stopped')}</span><span class="ea">${pt('Всё готовое сохранено. «Повторить» продолжит с того же места, «Изменить ролик» вернёт к шагам: можно поменять героя, озвучку, звук или оформление.', 'Progress is kept. Retry continues; Edit returns to the steps.')}</span>` + ERRBTN(); }
   await updateParts();
   const queued = (st.queue_items || []).filter(q => q.status === 'queued').length;
   try { const act = {tts: pt('Озвучиваю сценарий', 'Voicing the script'), speech: pt('Слушаю озвучку', 'Listening to the voice-over'), scenes: pt('Делю на сцены', 'Splitting into scenes'), style: pt('Подбираю стиль', 'Choosing the style'), prompts: pt('Пишу промпты', 'Writing prompts'),
@@ -4232,6 +4267,7 @@ function frTabs() {
   frFilter();
 }
 async function retryJob() {
+  if (!(await heroStaleAsk())) return;
   const r = await pywebview.api.retry_last();
   if (!r.ok) { toast(esc(r.error), 7000); return; }
   $('result').classList.remove('show'); $('error').textContent = ''; $('p_err').textContent = ''; $('btn_cancel').disabled = false; $('btn_retry').style.display = 'none';
@@ -4559,9 +4595,10 @@ async function queueAdd() {
   if (MXV.on && MXV.segs.length) item.music = mxSpecOf(MXV);
   item.sounds = o.sounds; item.overlays = o.overlays;  // звуки, фон и вставки едут вместе с роликом: иначе он взял бы то, что выбрано в окнах к моменту запуска (у следующего ролика)
   item.profile = profileName; if (typeof promptsFile !== 'undefined' && promptsFile) item.prompts_file = promptsFile; if (OUTDIR.dir) item.out_dir = OUTDIR.dir; item.out_sub = !!OUTDIR.sub;
+  if (!(await heroStaleAsk(null, o))) return false;
   const r = await pywebview.api.queue_add(item);
   if (!r.ok) { $('s_prep').textContent = r.error; return false; }
-  queueItems = r.items; $('s_prep').textContent = ''; draftDone();
+  queueItems = r.items; $('s_prep').textContent = ''; draftDone(); await editDone();
   // форма освобождается под следующее задание
   if (rwOn()) { if (rwSrc === 'youtube') F.rwUrl = ''; else F.rwText = ''; } else if (source === 'script') F.script = ''; else { audioPath = ''; F.script = ''; }
   F.name = ''; if (promptsFile) setPrompts(null);  // у следующего ролика свои промпты
@@ -4637,7 +4674,7 @@ async function newVideo() {  // «Новый ролик»: всегда начи
     audioPath = ''; F.script = ''; F.name = ''; F.rwText = ''; F.rwUrl = ''; sideMax = 1; draftTick();
   }
   source = 'mp3'; $('use_tts').checked = false; try { mark(); } catch (e) {}
-  if (promptsFile) setPrompts(null);
+  EDITJOB = null; if (promptsFile) setPrompts(null);
   mxReset(); clNewVideo(); ovNewVideo(); snNewVideo();
   if (!draftLive()) sideMax = 1;  // новый ролик: шаги считаются заново (черновик не затираем — он ещё живой)
   go(1);
