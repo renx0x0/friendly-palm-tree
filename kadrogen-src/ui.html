@@ -1916,7 +1916,10 @@
   #screen6 #p_err .ghost { background:var(--bg3); }
   /* p236: музыка как в кино */
   .cn9 .cns { position:relative; flex:1 1 120px; min-width:90px; height:10px; border-radius:5px; background:var(--bg); overflow:hidden; } .cns i { position:absolute; top:0; bottom:0; background:var(--c); border-radius:5px; } .cns i.x { background:color-mix(in srgb, var(--c) 62%, #fff); } .cns u { position:absolute; left:0; top:0; bottom:0; background:rgba(15,18,24,.5); border-radius:5px 0 0 5px; }
-  .cnp { flex:1 1 100%; display:flex; align-items:center; gap:12px; } .cnp span { font-variant-numeric:tabular-nums; } #mx_bar .mb8 { position:absolute; isolation:isolate; } #mx_bar .mb8 .cg9 { position:absolute; z-index:-1; top:0; bottom:0; background:repeating-linear-gradient(135deg, rgba(15,18,24,.62) 0 4px, rgba(15,18,24,.42) 4px 8px); }
+  .cn9 .cns.go { cursor:pointer; } .cn9 .cns.go:hover { box-shadow:0 0 0 2px var(--line); }
+  .k8 .lvdock .lvbar.mus { height:28px; border-radius:7px; background:var(--bg); touch-action:none; } .lvdock .lvbar.mus i.f { display:none; } .lvdock .lvbar.mus i.h { top:-4px; bottom:-4px; width:2px; height:auto; margin-left:-1px; border-radius:2px; } .lvdock .lvbar.mus i.h::before { content:''; position:absolute; left:-5px; top:-5px; width:12px; height:12px; border-radius:50%; background:#fff; }
+  .lvbar b.g { position:absolute; top:5px; bottom:5px; border-radius:4px; pointer-events:none; } .lvbar b.o { position:absolute; top:5px; bottom:5px; background:rgba(15,18,24,.5); pointer-events:none; border-radius:4px 0 0 4px; } .lvbar.mus i { pointer-events:none; } .lvbar:focus-visible { outline:2px solid var(--acc2); outline-offset:3px; }
+  .lvgear { display:flex; flex-direction:column; gap:8px; padding:10px 14px; border-radius:11px; background:var(--bg); } .cg-r { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--kn); } .cg-r b { font-weight:600; color:var(--ink); white-space:nowrap; } .cg-r .wv { flex:1 1 60px; min-width:50px; max-width:420px; } .cg-r .pl8b { width:30px; height:30px; } .cg-r .src { white-space:nowrap; min-width:96px; } .cg-r .pl8b + b { flex:0 0 170px; overflow:hidden; text-overflow:ellipsis; } .lvgear .pl8b.playing { color:#0f1218; background:var(--c); box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); } #mx_bar .mb8 { position:absolute; isolation:isolate; } #mx_bar .mb8 .cg9 { position:absolute; z-index:-1; top:0; bottom:0; background:repeating-linear-gradient(135deg, rgba(15,18,24,.62) 0 4px, rgba(15,18,24,.42) 4px 8px); }
 </style>
 </head>
 <body>
@@ -2633,7 +2636,7 @@ function draftSrc() {
 }
 const HI = {folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', frames: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', warn: '<path d="M12 4L2.500 20h19z"/><path d="M12 10v4.500M12 17.300v.2"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>'};
-Object.assign(HI, {k_play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>', k_pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', k_star: '<path d="M12 4l2.400 5.200 5.600.700-4.150 3.900 1.100 5.600L12 16.600 7.050 19.400l1.100-5.600L4 9.900l5.600-.700z"/>', k_cut: '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.600 8L20 17.500M8.600 16L20 6.500"/>', k_note: '<path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/>', k_set: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', k_cmp: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', k_back: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>', k_re: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>', k_mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', k_home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', k_bolt: '<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>', k_fwd: '<path d="M9 5l7 7-7 7"/>', k_prev: '<path d="M15 5l-7 7 7 7"/>', k_ask: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.600v.1"/>', k_pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', k_exp: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', k_none: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
+Object.assign(HI, {k_play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>', k_pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', k_star: '<path d="M12 4l2.400 5.200 5.600.700-4.150 3.900 1.100 5.600L12 16.600 7.050 19.400l1.100-5.600L4 9.900l5.600-.700z"/>', k_cut: '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.600 8L20 17.500M8.600 16L20 6.500"/>', k_note: '<path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/>', k_gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 0 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 0 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.17 2.88H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>', k_set: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', k_cmp: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', k_back: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>', k_re: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>', k_mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', k_home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', k_bolt: '<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>', k_fwd: '<path d="M9 5l7 7-7 7"/>', k_prev: '<path d="M15 5l-7 7 7 7"/>', k_ask: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.600v.1"/>', k_pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', k_exp: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', k_none: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
   m_act: '<path d="M12 3c.6 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2 .9-3.400 2-4.500.2 1.500.8 2.300 1.700 2.700C9.800 9 10.300 5.500 12 3z"/>', m_tense: '<path d="M2.500 12h4.500l2.500-7 5 14 2.500-7h4.500"/>', m_sad: '<path d="M7 15a4 4 0 1 1 .6-7.950A5.500 5.500 0 0 1 18 8.500 3.300 3.300 0 0 1 17.500 15"/><path d="M9 18l-1 3M13 17l-1 3M17 18l-1 3"/>', m_calm: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>', m_win: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.500c0 3 1.500 4.500 3.700 4.700M16 6h3.500c0 3-1.500 4.500-3.700 4.700M12 13v4M8.500 20h7"/>'});
 const g9 = (k, c) => `<svg class="g9i${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${HI[k]}</svg>`;
 const hsvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HI[k]}</svg>`;
@@ -6868,7 +6871,7 @@ let MXBLK = 'main', MXBLKBUSY = null, MXHEARD = {}, MXKEY = false, MXSCOPE = 'fi
 const MGAIN = {calm: -2, sad: -2, tense: 0, win: 2, act: 2};  // «громкость по настроению»: тихие места тише, торжественные и действие громче
 let MXBYM = true;
 // p236: длинные блоки «как в кино»: музыка входит тихо, раскрывается, уходит в тишину и возвращается (s.cine — заходы в секундах от начала блока, s.alt — второй кусок)
-let MXCINE = true, MXK = null;
+let MXCINE = true;
 const mxAlt = s => s.alt && s.altOf === s.track ? s.alt : '';
 const mxSec = s => (s.b - s.a) * (clDur() || MXTOT || 0);
 const mxLong = s => mxSec(s) >= 90 && (mxIsB(s.track) || mxIsV(s.track) || (!s.track && s.mood && MXKEY));  // ваши треки из библиотеки не трогаем: у них своё развитие
@@ -6884,24 +6887,21 @@ async function mxCineOne(i) {  // кнопка на карточке: разло
   if (MXBLKBUSY) return; mxSnap(); MXBLKBUSY = {i: 1, n: 1}; mxRender(); const s = MXW.segs[i];
   try { if (await mxCineRun([i]) && mxNeedAlt(s) && MXKEY) { toast(pt('Voicer делает второй кусок теми же инструментами, около 25 секунд.', 'Making the second cue…'), 6000); await mxAltMake(i); } } finally { MXBLKBUSY = null; mxRender(); }
 }
-async function mxAltMake(i) { const s = MXW.segs[i], like = s.track; const r = await pywebview.api.music_block_make({mood: s.mood, from_text: s.from_text || '', like}, 'alt|' + like); if (r && r.ok) { s.alt = r.id; s.altOf = like; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; return true; } toast(esc((r && r.error) || pt('Voicer не сделал второй кусок: пока оба захода играют одним треком.', 'Failed')), 6000); return false; }
+async function mxAltMake(i, fresh) { const s = MXW.segs[i], like = s.track; const r = await pywebview.api.music_block_make({mood: s.mood, from_text: s.from_text || '', like}, 'alt|' + like + (fresh ? '|' + Date.now() : '')); if (r && r.ok) { s.alt = r.id; s.altDur = r.dur; s.altOf = like; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; return true; } toast(esc((r && r.error) || pt('Voicer не сделал второй кусок: пока оба захода играют одним треком.', 'Failed')), 6000); return false; }
 function mxCineOff(i) { mxSnap(); mxKStop(); delete MXW.segs[i].cine; mxRender(); }
-function mxKStop() { if (!MXK) return; clearInterval(MXK.t); MXK = null; audStop(); }
-async function mxBlockPlay(i) {  // блок целиком с голосом и фоном; можно перематывать
-  if (MXK && MXK.i === i) { mxKStop(); mxRender(); return; } mxKStop(); if (SCENEBUSY) return; SCENEBUSY = {key: 'k' + i, what: pt('Блок ', 'Block ') + (i + 1)}; mxRender(); MXHEARD[i] = 1;
-  let r = null; try { r = await pywebview.api.music_block_listen(snClean(SND), mxSpecOf(MXW), audioPath, i); } catch (e) { r = {ok: false, error: String(e)}; }
-  SCENEBUSY = null; if (!r || !r.ok) { mxRender(); toast(esc((r && r.error) || pt('Не получилось', 'Failed')), 6000); return; } if (!$('music_dlg').classList.contains('show')) { mxRender(); return; }
-  const au = new Audio(r.uri); au.volume = .9; SNAUD = au; audPlay(au, null); MXK = {i, el: au, dur: r.dur, st: r.start, t: setInterval(mxKTick, 250)}; mxRender();
+function mxKStop() { if (typeof LV !== 'undefined' && LV.dock && LV.o && LV.o.whole) lvClose(); }  // раскладка блоков меняется: старое прослушивание закрываем
+function mxWholeOpt(i) { const s = MXW.segs[i]; return {win: 'mx', type: 'mus', id: i, pos: s.a, phrase: '', before: 4, pt: 'whole', whole: true, title: pt('Блок ', 'Block ') + (i + 1) + (MOOD[s.mood] ? ' · ' + MOOD[s.mood][0].toLowerCase() : '')}; }
+async function mxBlockPlay(i, frac) {  // блок целиком в плеере «в сцене»; frac — с какого места блока (доля)
+  const s = MXW.segs[i]; if (!s || !s.track) return; if (!MXHEARD[i]) { MXHEARD[i] = 1; mxRender(); } const same = LV.dock && LV.meta && LV.o && LV.o.whole && LV.o.id === i; if (!same) await liveOpen(mxWholeOpt(i)); else if (frac == null) return liveOpen(mxWholeOpt(i));
+  if (frac != null && LV.dock && LV.meta && LV.o.whole && LV.o.id === i) lvPlay(LV.at + frac * mxSec(MXW.segs[i]));
 }
-function mxKTick() { if (!MXK) return; if (AUDEL !== MXK.el || !$('music_dlg').classList.contains('show')) { const on = $('music_dlg').classList.contains('show'); clearInterval(MXK.t); if (AUDEL === MXK.el) audStop(); MXK = null; if (on) mxRender(); return; } const e = $('mxk_r'); if (e && document.activeElement !== e) e.value = MXK.el.currentTime; if ($('mxk_t')) $('mxk_t').textContent = mxFmt(MXK.st + MXK.el.currentTime); if (e) rg8(e.parentElement); }
 function mxCineLine(s, i, dis) {
-  const stop = 'event.stopPropagation(); ', L = mxSec(s); if (!mxLong(s)) return ''; const play = MXK && MXK.i === i, busy = SCENEBUSY && SCENEBUSY.key === 'k' + i;
-  const lis = s.track && audioPath ? `<a class="lk" onclick="${stop}mxBlockPlay(${i})">${busy ? pt('готовлю…', 'preparing…') : play ? pt('остановить', 'stop') : pt('слушать целиком', 'play the whole block')}</a>` : '';
-  const bar = play ? `<div class="cnp" onclick="event.stopPropagation()"><span id="mxk_t">${mxFmt(MXK.st)}</span><input type="range" id="mxk_r" min="0" max="${MXK.dur}" step="0.5" value="${MXK.el.currentTime}" oninput="MXK && (MXK.el.currentTime = +this.value)" aria-label="${pt('Перемотка', 'Seek')}"><span>${mxFmt(MXK.st + MXK.dur)}</span></div>` : '';
-  if (!mxCn(s)) { const d = (MXLIB_BLK[s.track] || {}).dur || s.dur || 27; return `<div class="nl8 cn9"><span>${pt(`Длинный блок: ${Math.round(d)} с по кругу, раз ${Math.max(2, Math.round(L / d))}`, `Loops ${Math.round(L / d)} times`)}</span>${MXKEY || mxIsB(s.track) ? `<a class="lk" onclick="${stop}mxCineOne(${i})">${pt('сделать как в кино', 'make it cinematic')}</a>` : ''}${lis}${bar}</div>`; }
+  const stop = 'event.stopPropagation(); ', L = mxSec(s); if (!mxLong(s)) return '';
+  const can = s.track && audioPath, lis = can ? `<a class="lk" onclick="${stop}mxBlockPlay(${i})" title="${pt('Откроет плеер: видно, где музыка и где тишина, есть пауза и громкость', 'Opens the player')}">${pt('слушать целиком', 'play the whole block')}</a>` : '';
+  if (!mxCn(s)) { const d = (MXLIB_BLK[s.track] || {}).dur || s.dur || 27; return `<div class="nl8 cn9"><span>${pt(`Длинный блок: ${Math.round(d)} с по кругу, раз ${Math.max(2, Math.round(L / d))}`, `Loops ${Math.round(L / d)} times`)}</span>${MXKEY || mxIsB(s.track) ? `<a class="lk" onclick="${stop}mxCineOne(${i})">${pt('сделать как в кино', 'make it cinematic')}</a>` : ''}${lis}</div>`; }
   const B = s.cine[s.cine.length - 1].b || L, n = s.cine.length;
   const strip = s.cine.map(q => `<i class="${q.x ? 'x' : ''}" style="left:${q.a / B * 100}%;width:${(q.b - q.a) / B * 100}%">${q.open != null ? `<u style="width:${(q.open - q.a) / (q.b - q.a) * 100}%"></u>` : ''}</i>`).join('');
-  return `<div class="nl8 cn9"><span title="${pt('Музыка входит, раскрывается, уходит в тишину и возвращается. Бледное начало — приглушённое вступление, другой оттенок — второй кусок.', 'Enters, opens up, leaves and returns.')}">${pt(`Как в кино, ${plural(n, ['заход', 'захода', 'заходов'])}`, `Cinematic, ${n} cues`)}</span><div class="cns">${strip}</div>${mxNeedAlt(s) ? (MXKEY ? `<a class="lk" onclick="${stop}mxAltBtn(${i})">${pt('сделать второй кусок', 'make the second cue')}</a>` : '') : ''}${lis}<a class="lk" onclick="${stop}mxCineOff(${i})">${pt('ровно', 'even')}</a>${bar}</div>`;
+  return `<div class="nl8 cn9"><span title="${pt('Музыка входит, раскрывается, уходит в тишину и возвращается. Бледное начало — приглушённое вступление, другой оттенок — второй кусок.', 'Enters, opens up, leaves and returns.')}">${pt(`Как в кино, ${plural(n, ['заход', 'захода', 'заходов'])}`, `Cinematic, ${n} cues`)}</span><div class="cns${can ? ' go' : ''}"${can ? ` title="${pt('Нажмите: плеер откроется с этого места', 'Click to play from here')}" onclick="${stop}{ const b = this.getBoundingClientRect(); mxBlockPlay(${i}, (event.clientX - b.left) / b.width); }"` : ''}>${strip}</div>${mxNeedAlt(s) ? (MXKEY ? `<a class="lk" onclick="${stop}mxAltBtn(${i})">${pt('сделать второй кусок', 'make the second cue')}</a>` : '') : ''}${lis}<a class="lk" onclick="${stop}mxCineOff(${i})">${pt('ровно', 'even')}</a></div>`;
 }
 async function mxAltBtn(i) { if (MXBLKBUSY) return; MXBLKBUSY = {i: 1, n: 1}; mxRender(); try { await mxAltMake(i); } finally { MXBLKBUSY = null; mxRender(); } }
 const mxMG = mood => MXBYM ? (MGAIN[mood] || 0) : 0;
@@ -7925,15 +7925,15 @@ async function lvlAuto() {  // авто-поправка: замеры запи�
 (function () {
   ['snRenderAll', 'snRenderCues', 'snAtmRender'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { if (SNW) { try { atDerive(SNW.atm); snDerive(SNW); } catch (e) {} } const r = f.apply(this, arguments); lvlAutoSoon(); return r; }; });
 })();
-const LV = {o: null, ctx: null, bufs: null, meta: null, gains: {}, srcs: [], master: null, off: 0, t0: 0, playing: false, raf: 0, ref: {}, len: 0, start: 0, at: 0, dock: null, seq: 0};
+const LV = {gear: false, drag: null, o: null, ctx: null, bufs: null, meta: null, gains: {}, srcs: [], master: null, off: 0, t0: 0, playing: false, raf: 0, ref: {}, len: 0, start: 0, at: 0, dock: null, seq: 0};
 const lvWM = o => { let w = {}; try { w = prepWork(); } catch (e) {} return {W: o.win === 'sn' ? SNW : (w.W || SND), M: o.win === 'mx' ? MXW : (w.M || MXV)}; };  // из «Музыки» звуки берём с несохранёнными правками «Звуков», и наоборот
 function lvLanes() {
   const o = LV.o, {W, M} = lvWM(o), out = [], st = LV.meta.stems;
   const fx = (x, n) => (x || 0).toFixed(1).replace('.', ',');
-  st.filter(x => x.kind === 'mus').forEach(x => { const sg = M && M.segs[x.block]; if (!sg) return; out.push({key: 'mus:' + x.block, col: '#9b87f5', ico: hsvg('k_note'), label: pt('Музыка: блок ', 'Music: block ') + (x.block + 1), sub: pt('поправка, итого тише голоса на ', 'adjust, total below voice by ') + fx(-(M.rel + (sg.gain || 0))), min: -36, max: 12, get: () => sg.gain || 0, set: v => { sg.gain = v; }, text: () => mxGainText(sg.gain || 0), sel: o.type === 'mus' && o.id === x.block, grp: 'mus'}); });
+  st.filter(x => x.kind === 'mus').forEach(x => { const sg = M && M.segs[x.block]; if (!sg || (o.whole && x.block !== o.id)) return; out.push({key: 'mus:' + x.block, col: '#9b87f5', ico: hsvg('k_note'), label: pt('Музыка: блок ', 'Music: block ') + (x.block + 1), sub: pt('поправка, итого тише голоса на ', 'adjust, total below voice by ') + fx(-(M.rel + (sg.gain || 0))), min: -36, max: 12, get: () => sg.gain || 0, set: v => { sg.gain = v; }, text: () => mxGainText(sg.gain || 0), sel: o.type === 'mus' && o.id === x.block, grp: 'mus'}); });
   if (out.some(l => l.grp === 'mus')) out.push({key: 'mus:all', col: '#9b87f5', ico: hsvg('k_note'), label: pt('Вся музыка', 'All music'), sub: pt('тише голоса на', 'below voice by'), min: -30, max: -6, neg: true, get: () => M.rel, set: v => { M.rel = v; }, text: () => fx(-M.rel) + ' ' + pt('дБ', 'dB'), grp: 'mus'});
   st.filter(x => x.kind === 'atm').forEach(x => { const sg = W.atm.segs.find(y => y.id === x.seg); if (!sg) return; out.push({key: 'atm:' + x.seg, col: '#4fa3e0', ico: hsvg('k_home'), label: pt('Фон: ', 'Background: ') + (sg.ru || ''), sub: pt('поправка, итого тише голоса на ', 'adjust, total below voice by ') + fx(atBelowOf(W.atm, sg)), min: -10, max: 10, get: () => atEffOff(sg), set: v => { sg.off = v; atDerive(W.atm); }, text: () => offText(sg), sel: o.type === 'atm' && o.id === x.seg, grp: 'atm'});
-    out.push({key: 'atm:all', col: '#4fa3e0', ico: hsvg('k_home'), label: pt('Все участки фона', 'All background'), sub: pt('тише голоса на', 'below voice by'), min: -40, max: -12, neg: true, get: () => -atDb(W.atm.vol), set: v => { W.atm.vol = atDbToVol(-v); atDerive(W.atm); }, text: () => fx(atDb(W.atm.vol)) + ' ' + pt('дБ', 'dB'), grp: 'atm'}); });
+    if (!out.some(l => l.key === 'atm:all')) out.push({key: 'atm:all', col: '#4fa3e0', ico: hsvg('k_home'), label: pt('Все участки фона', 'All background'), sub: pt('тише голоса на', 'below voice by'), min: -40, max: -12, neg: true, get: () => -atDb(W.atm.vol), set: v => { W.atm.vol = atDbToVol(-v); atDerive(W.atm); }, text: () => fx(atDb(W.atm.vol)) + ' ' + pt('дБ', 'dB'), grp: 'atm'}); });
   st.filter(x => x.kind === 'snd').forEach(x => { const c = W.cues.find(y => y.id === x.cue); if (!c) return; out.push({key: 'snd:' + x.cue, col: '#e0a050', ico: hsvg('k_bolt'), label: pt('Звук: ', 'Sound: ') + (c.ru || ''), sub: pt('поправка, итого ', 'adjust, total ') + fmtDb(snTotDb(W, c)), min: -12, max: 12, get: () => snEffOff(c), set: v => { c.off = v; snDerive(W); }, text: () => offText(c), sel: o.type === 'snd' && o.id === x.cue, grp: 'snd'}); });
   if (out.some(l => l.grp === 'snd')) out.push({key: 'snd:all', col: '#e0a050', ico: hsvg('k_bolt'), label: pt('Все звуки', 'All sounds'), sub: pt('база для звуков', 'base for sounds'), min: -12, max: 12, get: () => +W.allofs || 0, set: v => { W.allofs = v; snDerive(W); }, text: () => mxGainText(+W.allofs || 0), grp: 'snd'});
   return out.sort((a, b) => (b.sel ? 1 : 0) - (a.sel ? 1 : 0));
@@ -7966,18 +7966,44 @@ function lvPlay(from) {
   if (!LV.ctx || !LV.bufs) return; lvStop(); try { audStop(); } catch (e) {}
   LV.off = Math.max(0, Math.min(LV.len - 0.05, from != null ? from : LV.off)); if (LV.off >= LV.len - 0.1) LV.off = 0;
   const when = LV.ctx.currentTime + 0.06;
-  const add = (buf, node) => { const src = LV.ctx.createBufferSource(); src.buffer = buf; src.connect(node); src.start(when, LV.off); LV.srcs.push(src); return src; };
+  const add = (buf, node, t0) => { const d = (t0 || 0) - LV.off; if (-d >= buf.duration) return null; const src = LV.ctx.createBufferSource(); src.buffer = buf; src.connect(node); if (d > 0) src.start(when + d, 0); else src.start(when, -d); LV.srcs.push(src); return src; };
   const vs = add(LV.bufs.voice, LV.master);
-  LV.meta.stems.forEach(x => { if (LV.bufs[x.id]) add(LV.bufs[x.id], LV.gains[x.id]); });
+  LV.meta.stems.forEach(x => { if (LV.bufs[x.id]) add(LV.bufs[x.id], LV.gains[x.id], x.t0); });
   vs.onended = () => { if (LV.playing && LV.ctx && LV.ctx.currentTime - LV.t0 + LV.off >= LV.len - 0.15) { LV.playing = false; LV.off = 0; lvPaintTime(); } };
   LV.t0 = when; LV.playing = true; if (LV.ctx.state === 'suspended') LV.ctx.resume();
   const tick = () => { lvPaintTime(); if (LV.playing) LV.raf = requestAnimationFrame(tick); }; tick();
 }
 function lvPause() { if (!LV.playing) return; LV.off = Math.min(LV.len, LV.off + (LV.ctx.currentTime - LV.t0)); LV.playing = false; lvStop(); lvPaintTime(); }
 function lvPaintTime() {
-  if (!LV.dock) return; const t = LV.playing ? Math.min(LV.len, LV.off + Math.max(0, LV.ctx.currentTime - LV.t0)) : LV.off;
+  if (!LV.dock || !LV.meta) return; const t = LV.drag != null ? LV.drag : LV.playing ? Math.min(LV.len, LV.off + Math.max(0, LV.ctx.currentTime - LV.t0)) : LV.off;
   const p = LV.dock.querySelector('.lvbar i.f'), h = LV.dock.querySelector('.lvbar i.h'), c = LV.dock.querySelector('.lvcur'), b = LV.dock.querySelector('.lvpp');
   if (p) p.style.width = (t / LV.len * 100) + '%'; if (h) h.style.left = (t / LV.len * 100) + '%'; if (c) c.textContent = lvFmt(t); if (b && b.dataset.p !== String(LV.playing)) { b.dataset.p = String(LV.playing); b.innerHTML = LV.playing ? PA8 : PL8; b.setAttribute('aria-label', LV.playing ? pt('Пауза', 'Pause') : pt('Играть', 'Play')); lvBtn(); }
+}
+function lvMusBar() {  // дорожка плеера: цвет — музыка играет, пусто — тишина; по тому же плану, по которому сведён звук
+  const bar = LV.dock && LV.dock.querySelector('.lvbar'), r = LV.meta, o = LV.o, {M} = lvWM(o); if (!bar || !r || !r.mus || !r.mus.length || !M) return; const D = LV.len, p = v => (Math.max(0, Math.min(D, v)) / D * 100).toFixed(3) + '%', w = (a, b) => (Math.max(0, Math.min(D, b) - Math.max(0, a)) / D * 100).toFixed(3) + '%';
+  bar.classList.add('mus'); bar.title = pt('Цвет: музыка играет. Пусто: тишина, только голос. Нажмите или потяните, чтобы перемотать; стрелки — на 5 секунд, пробел — пауза', 'Colour: music. Empty: silence.');
+  bar.insertAdjacentHTML('afterbegin', r.mus.map(([a, b, fi, fo, k]) => {
+    const s = M.segs[k]; if (!s) return ''; const col = (MOOD[s.mood] || [0, 0, '#9b87f5'])[2], b0 = s.a * r.total - r.start, B = mxCn(s) ? s.cine[s.cine.length - 1].b || 1 : 1, sc = mxCn(s) ? (s.b - s.a) * r.total / B : 1, q = mxCn(s) ? s.cine.find(q => Math.abs(b0 + q.b * sc - b) < 1.5 || Math.abs(b0 + q.a * sc - a) < 1.5) : null;
+    const c = q && q.x && mxAlt(s) ? `color-mix(in srgb, ${col} 62%, #fff)` : col, n = `color-mix(in srgb, ${col} 12%, transparent)`, W = Math.max(.1, b - a);
+    return `<b class="g" style="left:${p(a)};width:${w(a, b)};${o.type === 'mus' && k !== o.id ? 'opacity:.35;' : ''}background:linear-gradient(90deg, ${n}, ${c} ${(fi / W * 100).toFixed(1)}%, ${c} ${(100 - fo / W * 100).toFixed(1)}%, ${n})"></b>${q && q.open != null && b0 + q.open * sc > a ? `<b class="o" style="left:${p(a)};width:${w(a, b0 + q.open * sc)}"></b>` : ''}`; }).join(''));
+}
+function lvSeek(t) { t = Math.max(0, Math.min(LV.len, t)); if (LV.playing) lvPlay(t); else { LV.off = t; lvPaintTime(); } }
+function lvNow() { return LV.playing ? Math.min(LV.len, LV.off + Math.max(0, LV.ctx.currentTime - LV.t0)) : LV.off; }
+function lvReopen() { if (!LV.dock || !LV.o) return; const o = LV.o; lvClose(); return liveOpen(o); }
+function lvGearPaint() {  // шестерёнка: какие треки играют в блоке, каждый отдельно
+  const d = LV.dock, o = LV.o, box = d && d.querySelector('.lvgear'), b = d && d.querySelector('.lvgr'); if (!box) return; const s = o.type === 'mus' && MXW && o.win === 'mx' ? MXW.segs[o.id] : null; box.style.display = LV.gear && s ? '' : 'none'; if (b) b.setAttribute('aria-expanded', String(!!LV.gear)); if (!LV.gear || !s) { box.innerHTML = ''; return; }
+  const i = o.id, al = mxCn(s) ? mxAlt(s) : '', cn = mxCn(s) ? s.cine : [], n2 = cn.map((q, k) => q.x ? k + 1 : 0).filter(Boolean), n1 = cn.map((q, k) => !q.x || !al ? k + 1 : 0).filter(Boolean), col = (MOOD[s.mood] || [0, 0, '#9b87f5'])[2], says = n => !n.length ? '' : (n.length > 1 ? pt('заходы ', 'cues ') : pt('заход ', 'cue ')) + n.join(', '), secs = (id, x) => { const v = (MXLIB_BLK[id] || {}).dur || x; return v ? `, ${Math.round(v)} ${pt('с', 's')}` : ''; };
+  const row = (id, nm, where, acts, c, w) => `<div class="cg-r" style="--c:${c}"><button type="button" class="pl8b" data-gp="${w}" aria-label="${pt('Прослушать: ', 'Play: ') + nm}">${PL8}</button><b>${nm}</b><span class="wv">${swBars(MXLIB_BLK[id] && MXLIB_BLK[id].wave.length ? MXLIB_BLK[id].wave : mxWaveOf(id), 40, c)}</span><span class="src">${where}</span>${acts}</div>`;
+  const own = mxIsB(s.track) || mxIsV(s.track);
+  box.innerHTML = row(s.track, (own ? pt('Основной трек', 'Main track') : esc(mxName(s.track))) + secs(s.track, s.dur), says(n1), (MXKEY && s.mood && own ? ic8('k_re', pt('Другой основной трек (второй кусок тогда тоже сделается заново: он подбирается под основной)', 'Another main track'), 'data-gr="a"', MXBLKBUSY) : '') + ic8('k_cut', pt('Открыть трек и выбрать часть', 'Open the track'), 'data-gr="t"'), col, 'a')
+    + (n2.length ? al ? row(al, pt('Второй кусок', 'Second cue') + secs(al, s.altDur), says(n2), MXKEY ? ic8('k_re', pt('Другой второй кусок теми же инструментами', 'Another second cue'), 'data-gr="b"', MXBLKBUSY) : '', `color-mix(in srgb, ${col} 62%, #fff)`, 'b') : `<div class="cg-r"><span>${pt('Второго куска ещё нет: пока везде играет основной трек.', 'No second cue yet.')}</span>${MXKEY && mxIsB(s.track) ? `<button type="button" class="b8" data-gr="n"${MXBLKBUSY ? ' disabled' : ''}>${pt('Сделать', 'Make')}</button>` : ''}</div>` : '')
+    + (MXBLKBUSY ? `<div class="cg-r"><span>${pt('Voicer делает музыку, около 25 секунд…', 'Voicer is working…')}</span></div>` : '');
+  box.querySelectorAll('[data-gp]').forEach(e => e.onclick = () => { lvPause(); MXHEARD[i] = 1; mxClipAny(e.dataset.gp === 'a' ? s.track : al, e); });
+  box.querySelectorAll('[data-gr]').forEach(e => e.onclick = async () => {
+    const k = e.dataset.gr; if (k === 't') { lvPause(); mxOpenTrack(i); return; } if (MXBLKBUSY) return; lvPause(); audStop(); mxSnap(); const was = s.track, two = !!al;
+    MXBLKBUSY = {i: 1, n: 1}; MXMSG = ''; mxRender(); lvGearPaint(); let ok = false;
+    try { if (k === 'a') { ok = await mxMakeOne(s, true); if (!ok) toast(esc(MXMSG), 7000); else if (two && MXW.segs.indexOf(s) >= 0) await mxAltMake(MXW.segs.indexOf(s)); } else ok = await mxAltMake(i, k === 'b'); } finally { MXBLKBUSY = null; mxRender(); }
+    if (LV.dock && LV.o === o) { if (ok) lvReopen(); else lvGearPaint(); } });
 }
 function lvPoints(o) {  // другие места внутри этого блока/участка, где что-то звучит: начало, звуки по сюжету, начало блоков музыки
   try {
@@ -7985,7 +8011,7 @@ function lvPoints(o) {  // другие места внутри этого бл�
     if (o.type === 'mus') { const s = M && M.segs[o.id]; if (s) { a = s.a; b = s.b; } }
     else if (o.type === 'atm') { const segs = W.atm.segs.filter(x => x.pos != null).sort((p, q) => p.pos - q.pos), i = segs.findIndex(x => x.id === o.id); if (i >= 0) { a = segs[i].pos; b = i + 1 < segs.length ? segs[i + 1].pos : 1; } }
     if (a == null || b - a < 0.003) return [];
-    const tm = p => dur ? mxFmt(p * dur) : Math.round(p * 100) + '%', pts = [{key: 'start', pos: a + 0.002, phrase: '', before: o.type === 'mus' ? 3 : 2, label: pt('начало', 'start') + ' · ' + tm(a)}];
+    const tm = p => dur ? mxFmt(p * dur) : Math.round(p * 100) + '%', pts = [{key: 'start', pos: a + 0.002, phrase: '', before: o.type === 'mus' ? 3 : 2, label: pt('начало', 'start') + ' · ' + tm(a)}]; if (o.type === 'mus' && dur && (b - a) * dur >= 25) pts.unshift({key: 'whole', whole: true, pos: a, phrase: '', before: 4, label: pt('весь блок', 'whole block') + ' · ' + mxFmt((b - a) * dur)});
     (W.on !== false ? W.cues : []).filter(c => c.on && c.sound && c.pos != null && c.pos >= a && c.pos < b).sort((p, q) => p.pos - q.pos).slice(0, 8).forEach(c => pts.push({key: 'c' + c.id, pos: c.pos, phrase: c.trigger || c.text, before: 6, label: tm(c.pos) + ' · ' + (c.ru || pt('звук', 'sound'))}));
     if (o.type === 'atm' && M && M.segs) M.segs.filter(s => s.on !== false && s.track && s.a >= a && s.a < b).slice(0, 4).forEach(s => pts.push({key: 'm' + s.a, pos: s.a + 0.002, phrase: '', before: 3, label: tm(s.a) + ' · ' + pt('музыка', 'music')}));
     if (o.type === 'mus') (W.atm.on ? W.atm.segs : []).filter(x => x.on && x.kind && x.pos != null && x.pos > a && x.pos < b).slice(0, 3).forEach(x => pts.push({key: 'a' + x.id, pos: x.pos, phrase: x.from_text, before: 2, label: tm(x.pos) + ' · ' + pt('смена фона', 'background change')}));
@@ -8021,7 +8047,7 @@ function lvBtn() {  // кнопка «В сцене» той карточки, �
   ['snRenderAll', 'snRenderCues', 'snAtmRender', 'mxRender'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const r = f.apply(this, arguments); try { lvMarkCard(false); } catch (e) {} return r; }; });
 })();
 function lvClose() {
-  LV.seq++; lvStop(); LV.playing = false; try { LV.ctx && LV.ctx.close(); } catch (e) {} LV.ctx = null; LV.bufs = null; LV.meta = null;
+  LV.seq++; LV.drag = null; lvStop(); LV.playing = false; try { LV.ctx && LV.ctx.close(); } catch (e) {} LV.ctx = null; LV.bufs = null; LV.meta = null;
   if (LV.dock) { LV.dock.remove(); LV.dock = null; } document.querySelectorAll('.lvon').forEach(b => b.classList.remove('lvon')); lvBtn();
 }
 async function liveOpen(o) {
@@ -8033,32 +8059,36 @@ async function liveOpen(o) {
   const dlg = $(o.win === 'mx' ? 'music_dlg' : 'sn_dlg'), box = dlg && dlg.querySelector('.box'), foot = box && box.querySelector('.mxfoot'); if (!box) return;
   LV.o = o; const seq = ++LV.seq;
   const d = document.createElement('div'); d.className = 'lvdock'; LV.dock = d;
-  d.innerHTML = `<div class="lvtop"><button type="button" class="lvpp" disabled>${PL8}</button><div class="lvt"><b>${pt('В сцене: ', 'In scene: ')}${esc(o.title || '')}</b><small>${pt('двигайте — слышно сразу и пишется в карточки', 'move — heard at once, saved to the cards')}</small></div><span class="lvcur">…</span><div class="lvbar"><i class="f"></i><i class="m"></i><i class="h"></i></div><span class="lvend"></span><button type="button" class="b8 lvre">${hsvg('k_re')}${pt('С начала', 'Restart')}</button><button type="button" class="jdx lvx" aria-label="${pt('Закрыть', 'Close')}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>${lvPtsHtml(o)}<div class="lvmsg">${pt('Готовлю дорожки этого места… (обычно 5–15 секунд)', 'Preparing the layers…')}</div><div class="lvlanes"></div>`;
+  d.innerHTML = `<div class="lvtop"><button type="button" class="lvpp" disabled>${PL8}</button><div class="lvt"><b>${pt('В сцене: ', 'In scene: ')}${esc(o.title || '')}</b><small>${pt('двигайте — слышно сразу и пишется в карточки', 'move — heard at once, saved to the cards')}</small></div><span class="lvcur">…</span><div class="lvbar"><i class="f"></i><i class="m"></i><i class="h"></i></div><span class="lvend"></span><button type="button" class="b8 lvre">${hsvg('k_re')}${pt('С начала', 'Restart')}</button>${o.type === 'mus' && o.win === 'mx' ? ic8('k_gear', pt('Треки блока: послушать каждый отдельно, сделать другой', 'Tracks of this block'), 'data-lvgr="1"').replace('class="', 'class="lvgr ') : ''}<button type="button" class="jdx lvx" aria-label="${pt('Закрыть', 'Close')}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div>${lvPtsHtml(o)}<div class="lvgear" style="display:none"></div><div class="lvmsg">${o.whole ? pt('Готовлю блок целиком… (обычно 10–40 секунд, потом открывается сразу)', 'Preparing the whole block…') : pt('Готовлю дорожки этого места… (обычно 5–15 секунд)', 'Preparing the layers…')}</div><div class="lvlanes"></div>`;
   box.insertBefore(d, foot || null);
-  d.querySelector('.lvx').onclick = lvClose;
-  d.querySelectorAll('[data-lvpt]').forEach(b => b.onclick = () => { const p = (o.pts || [])[+b.dataset.lvpt]; if (p) liveOpen({win: o.win, type: o.type, id: o.id, title: o.title, pos: p.pos, phrase: p.phrase, before: p.before, pt: p.key, pts: o.pts}); });
+  d.querySelector('.lvx').onclick = lvClose; { const g = d.querySelector('.lvgr'); if (g) g.onclick = () => { LV.gear = !LV.gear; lvGearPaint(); }; } lvGearPaint();
+  d.querySelectorAll('[data-lvpt]').forEach(b => b.onclick = () => { const p = (o.pts || [])[+b.dataset.lvpt]; if (p) liveOpen({win: o.win, type: o.type, id: o.id, title: o.title, pos: p.pos, phrase: p.phrase, before: p.before, pt: p.key, whole: !!p.whole, pts: o.pts}); });
   const {W, M} = lvWM(o);
   let r = null;
-  try { r = await pywebview.api.live_scene(snClean(W || SND), M && M.on && M.segs && M.segs.length ? mxSpecOf(M) : null, audioPath, o.pos != null ? o.pos : 0.5, o.phrase || '', o.before || 4, 18); } catch (e) { r = {ok: false, error: String(e)}; }
+  try { r = await pywebview.api.live_scene(snClean(W || SND), M && M.on && M.segs && M.segs.length ? mxSpecOf(M) : null, audioPath, o.pos != null ? o.pos : 0.5, o.phrase || '', o.before || 4, ...(o.whole && M ? [Math.min(900, (M.segs[o.id].b - M.segs[o.id].a) * (clDur() || MXTOT || 0) + 8), true] : [18])); } catch (e) { r = {ok: false, error: String(e)}; }
   if (seq !== LV.seq) return;
   if (!r || !r.ok) { d.querySelector('.lvmsg').textContent = (r && r.error) || pt('Не получилось подготовить', 'Failed'); return; }
   try {
-    const AC = window.AudioContext || window.webkitAudioContext; LV.ctx = new AC();
+    const AC = window.AudioContext || window.webkitAudioContext; LV.ctx = o.whole ? new AC({sampleRate: 24000}) : new AC();
     const dec = async u => LV.ctx.decodeAudioData(await (await fetch(u)).arrayBuffer());
     const bufs = {voice: await dec(r.voice)};
     for (const x of r.stems) { try { bufs[x.id] = await dec(x.uri); } catch (e) {} x.uri = ''; }
     if (seq !== LV.seq) return;
-    LV.bufs = bufs; LV.meta = r; LV.len = Math.min(...[bufs.voice.duration].concat(r.stems.filter(x => bufs[x.id]).map(x => bufs[x.id].duration))); LV.start = r.start; LV.at = r.at; LV.off = 0;
+    LV.bufs = bufs; LV.meta = r; LV.len = Math.min(...[bufs.voice.duration].concat(r.stems.filter(x => bufs[x.id] && x.t0 == null).map(x => bufs[x.id].duration))); LV.start = r.start; LV.at = r.at; LV.off = 0;
     const lim = LV.ctx.createDynamicsCompressor(); lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.1; lim.connect(LV.ctx.destination); LV.master = lim;
     LV.gains = {}; LV.ref = {};
     r.stems.forEach(x => { const g = LV.ctx.createGain(); g.connect(lim); LV.gains[x.id] = g; LV.ref[x.id] = lvStemDb(x); });
   } catch (e) { d.querySelector('.lvmsg').textContent = pt('Окно не смогло проиграть дорожки: ', 'Could not play: ') + String(e).slice(0, 120); return; }
-  d.querySelector('.lvmsg').textContent = r.exact ? '' : pt('Место примерное (по тексту).', 'Approximate place.');
+  d.querySelector('.lvmsg').textContent = o.whole ? pt('Цвет на дорожке: музыка играет. Пусто: тишина, только голос.', 'Colour: music. Empty: silence.') : r.exact ? '' : pt('Место примерное (по тексту).', 'Approximate place.');
   d.querySelector('.lvend').textContent = lvFmt(LV.len);
   const mk = d.querySelector('.lvbar i.m'); if (mk) mk.style.left = (LV.at / LV.len * 100) + '%';
   const pp = d.querySelector('.lvpp'); pp.disabled = false; pp.onclick = () => LV.playing ? lvPause() : lvPlay();
   d.querySelector('.lvre').onclick = () => lvPlay(0);
-  d.querySelector('.lvbar').onclick = e => { const b = e.currentTarget.getBoundingClientRect(); const t = (e.clientX - b.left) / b.width * LV.len; LV.playing ? lvPlay(t) : (LV.off = t, lvPaintTime()); };
+  { const bar = d.querySelector('.lvbar'), at = e => { const b = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * LV.len; };  // нажать или тянуть: место ровно под мышкой
+    bar.tabIndex = 0; bar.setAttribute('role', 'slider'); bar.setAttribute('aria-label', pt('Перемотка', 'Seek'));
+    bar.onpointerdown = e => { if (e.button || !LV.meta) return; e.preventDefault(); bar.focus({preventScroll: true}); LV.drag = at(e); lvPaintTime(); const mv = q => { LV.drag = at(q); lvPaintTime(); }, end = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); const t = LV.drag; LV.drag = null; if (LV.dock === d && LV.meta) lvSeek(t); }; addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end); };
+    bar.onkeydown = e => { const v = {ArrowLeft: -5, ArrowRight: 5}[e.key]; if (!v && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); if (v) lvSeek(lvNow() + v); else LV.playing ? lvPause() : lvPlay(); }; }
+  lvMusBar();
   lvPaintLanes();
   const lanesBox = d.querySelector('.lvlanes');
   lanesBox.addEventListener('pointerdown', e => { const r0 = e.target.closest && (e.target.closest('input[data-lv]') || e.target.closest('.pmb')); if (!r0) return; const {W, M} = lvWM(LV.o); if (W === SNW && SNW) snSnapOnce(); if (M === MXW && MXW) { const t = Date.now(); if (t - (LV.mxs || 0) > 1500) { mxSnap(); LV.mxs = t; } } }, true);

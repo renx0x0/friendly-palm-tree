@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p240"
+VERSION = "1.7.1-p241"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -3450,7 +3450,7 @@ class Api:
             return "data:audio/mp4;base64," + base64.b64encode(f.read()).decode()
 
     def music_clip(self, tid):
-        """Послушать трек из библиотеки: первые 12 секунд."""
+        """Послушать трек: из библиотеки — первые 12 секунд, сделанный под блок — целиком."""
         if str(tid or "").startswith("blk:"):
             bf = pipeline.music_block_file(tid)
             t = {"file": bf} if bf else None
@@ -3461,7 +3461,7 @@ class Api:
         out = os.path.join(data_dir(), "jobs", "_music_preview", "clip.m4a")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         try:
-            pipeline.run_ffmpeg(["-t", "12", "-i", t["file"], "-vn", "-c:a", "aac", "-b:a", "128k", out])
+            pipeline.run_ffmpeg(["-t", "60" if str(tid or "").startswith("blk:") else "12", "-i", t["file"], "-vn", "-c:a", "aac", "-b:a", "128k", out])
             return {"ok": True, "audio": self._audio_uri(out)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:200]}
@@ -4129,7 +4129,7 @@ class Api:
         os.makedirs(d, exist_ok=True)
         return d
 
-    def _live_key(self, st, m, audio, pos, phrase, before, length):
+    def _live_key(self, st, m, audio, pos, phrase, before, length, whole=False):
         """Ключ кэша: что звучит в этом месте (какие файлы и где), без громкостей — громкость плеер применяет на ходу."""
         import hashlib
         audio = str(audio or "").strip().strip('"')
@@ -4144,7 +4144,7 @@ class Api:
         mus = None
         if m:
             mus = (m.get("atm"), bool(m["duck"]), round(float(m["duck_db"]), 1), [(x["file"], round(x["a"], 4), round(x["b"], 4), bool(x["loop"])) for x in m["segs"]])
-        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v4"))
+        raw = repr((ka, round(float(pos if pos is not None else 0.5), 5), str(phrase or ""), float(before), float(length), bool(st["on"]), cues, atm, mus, "v4") + (("whole1",) if whole else ()))
         return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:20]
 
     def _live_prune(self, keep_mb=600):
@@ -4165,8 +4165,9 @@ class Api:
         except Exception:
             pass
 
-    def _live_build(self, snd, mus, audio, pos, phrase, before, length, work):
-        """Собирает дорожки места в папку work: голос и каждый слой отдельным файлом, с громкостью и прижатием как в ролике. → meta."""
+    def _live_build(self, snd, mus, audio, pos, phrase, before, length, work, whole=False):
+        """Собирает дорожки места в папку work: голос и каждый слой отдельным файлом, с громкостью и прижатием как в ролике. → meta.
+        whole — блок музыки целиком (минуты): все участки фона и звуки внутри, дорожки сжаты в m4a и обрезаны до своего места (t0)."""
         sf = self._sfx()
         cfg = load_cfg()
         user_lib = cfg.get("sound_lib") or []
@@ -4186,6 +4187,12 @@ class Api:
         if m:
             for x in pipeline.build_music_stems(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], os.path.join(work, "mus"), offset=ws, span=ln, voice_lufs=None):
                 stems.append({"id": f"mus:{x['block']}", "kind": "mus", "block": x["block"], "file": os.path.relpath(x["file"], work), "bake": round(float(x["gain"]) + float(x["rel"]), 2)})
+        def pack(fn, cut=None):  # длинный кусок: сжать и оставить только место, где слой звучит
+            src, o = os.path.join(work, fn), os.path.splitext(fn)[0] + ".m4a"
+            pipeline.run_ffmpeg((["-ss", f"{cut[0]:.3f}"] if cut else []) + ["-i", src] + (["-t", f"{cut[1] - cut[0]:.3f}"] if cut else [])
+                                + ["-ar", "24000", "-ac", "1" if ln > 420 or fn == "voice.wav" else "2", "-c:a", "aac", "-b:a", "96k", os.path.join(work, o)])
+            os.remove(src)
+            return o
         def layer(L, name):
             ms = int(round(L["t0"] * 1000))
             args = ["-i", voice] + (["-stream_loop", "-1", "-t", f"{ln + 0.5:.2f}"] if L["loop"] else []) + ["-i", L["file"]]
@@ -4205,7 +4212,7 @@ class Api:
                 if not c["on"] or not c["sound"] or c.get("pos") is None:
                     continue
                 est = float(c["pos"]) * total
-                if abs(est - t_c) > 90:
+                if (est < ws - 45 or est > ws + ln + 45) if whole else abs(est - t_c) > 90:
                     continue
                 real = self._locate_exact(audio, est, c.get("trigger") or c.get("text"), total)
                 t = real if real is not None else est
@@ -4216,6 +4223,10 @@ class Api:
                     continue
                 fn = layer({"file": got[0], "t0": max(0.0, t - ws - 0.05), "db": sf.vol_to_db(c["vol"]), "sc": got[1] == "loop", "duck": sf.cue_duck(c, got[2]), "loop": False}, "snd_" + re.sub(r"[^A-Za-z0-9_]", "_", c["id"]))
                 stems.append({"id": "snd:" + c["id"], "kind": "snd", "cue": c["id"], "at": round(t - ws, 2), "file": fn, "bake": c["vol"]})
+                if whole:
+                    c0 = max(0.0, t - ws - 0.05)
+                    c1 = max(c0 + 0.5, min(ln, c0 + pipeline.audio_duration(got[0]) + 0.3))
+                    stems[-1].update(cut=(c0, c1), t0=round(c0, 3))
             a = st["atm"]
             if a["on"]:
                 segs = sorted([x for x in a["segs"] if x.get("pos") is not None], key=lambda x: x["pos"])
@@ -4225,7 +4236,16 @@ class Api:
                         cur = x
                 if cur is None and segs and segs[0]["pos"] * total <= t_c + 6.0:
                     cur = segs[0]  # первое место ролика: фраза найдена чуть раньше оценки начала участка
-                if cur and cur["on"] and cur["kind"]:
+                spans = [(cur, None)] if cur else []
+                if whole:  # все участки фона внутри блока, каждый на своём месте
+                    spans = []
+                    for k, x in enumerate(segs):
+                        t0, t1 = max(0.0, x["pos"] * total - ws), min(ln, (segs[k + 1]["pos"] * total if k + 1 < len(segs) else total) - ws)
+                        if t1 - t0 > 1:
+                            spans.append((x, (t0, t1)))
+                for cur, cut in spans:
+                    if not (cur["on"] and cur["kind"]):
+                        continue
                     bed = sf.amb_any(cur["kind"])
                     if bed and cur.get("trim"):
                         bed = sf.amb_trim(bed, cur["trim"][0], cur["trim"][1])
@@ -4234,25 +4254,41 @@ class Api:
                         if m and m.get("atm", "low") != "keep":
                             vexpr = sf.atm_music_expr([(float(sg["a"]) * total - ws, float(sg["b"]) * total - ws) for sg in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "low"), 0.08))
                         vv = cur["vol"] if cur.get("vol") is not None else a["vol"]
-                        fn = layer({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(vv, cur["kind"]), "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True, "vexpr": vexpr}, "atm")
+                        fn = layer({"file": bed, "t0": 0.0, "db": sf.atm_gain_db(vv, cur["kind"]), "sc": bool(a["duck"]), "duck": a["duck_db"], "loop": True, "vexpr": vexpr}, "atm" + ("_" + re.sub(r"[^A-Za-z0-9_]", "_", str(cur["id"])) if cut else ""))
                         stems.append({"id": "atm:" + cur["id"], "kind": "atm", "seg": cur["id"], "file": fn, "bake": vv})
-        return {"voice": "voice.wav", "stems": stems, "start": round(ws, 2), "len": round(ln, 2), "at": round(at, 2), "exact": bool(exact if phrase else True)}
+                        if cut:
+                            stems[-1].update(cut=cut, t0=round(cut[0], 3))
+        if whole:  # сжимаем все дорожки сразу, параллельно
+            import concurrent.futures as cf
+            with cf.ThreadPoolExecutor(max_workers=4) as ex:
+                fv, fs = ex.submit(pack, "voice.wav"), [ex.submit(pack, x["file"], x.pop("cut", None)) for x in stems]
+                fv.result()
+                for x, fu in zip(stems, fs):
+                    x["file"] = fu.result()
+            md = os.path.join(work, "mus")
+            for n in (os.listdir(md) if os.path.isdir(md) else []):
+                if not n.endswith(".m4a"):
+                    try:
+                        os.remove(os.path.join(md, n))
+                    except OSError:
+                        pass
+        return {"voice": "voice.m4a" if whole else "voice.wav", "stems": stems, "start": round(ws, 2), "len": round(ln, 2), "at": round(at, 2), "exact": bool(exact if phrase else True)}
 
-    def _live_cached(self, snd, mus, audio, pos, phrase="", before=6.0, length=18.0):
+    def _live_cached(self, snd, mus, audio, pos, phrase="", before=6.0, length=18.0, whole=False):
         """Дорожки места: из кэша на диске или собрать (и положить в кэш). → {ok, voice, stems(uri), bake, start, len, at, exact, cached}."""
         import base64
         sf = self._sfx()
         cfg = load_cfg()
         st = sf.settings(snd if isinstance(snd, dict) else {})
         m = pipeline.music_resolve(cfg, mus) if isinstance(mus, dict) and mus.get("on") else None
-        key = self._live_key(st, m, audio, pos, phrase, before, length)
+        key = self._live_key(st, m, audio, pos, phrase, before, length, whole)
         d = os.path.join(self._live_dir(), key)
         mp = os.path.join(d, "meta.json")
         cached = os.path.isfile(mp)
         if not cached:
             tmp = d + ".tmp"
             shutil.rmtree(tmp, ignore_errors=True)
-            meta = self._live_build(snd, mus, audio, pos, phrase, before, length, tmp)
+            meta = self._live_build(snd, mus, audio, pos, phrase, before, length, tmp, whole)
             if not meta["stems"]:
                 shutil.rmtree(tmp, ignore_errors=True)
                 return {"ok": False, "error": "Здесь нет других слоёв: включите звук, фон или музыку на этом месте."}
@@ -4267,18 +4303,32 @@ class Api:
             pass
         with open(mp, encoding="utf-8") as f:
             meta = json.load(f)
-        uri = lambda fn: "data:audio/wav;base64," + base64.b64encode(open(os.path.join(d, fn), "rb").read()).decode()
+        uri = lambda fn: ("data:audio/mp4;base64," if fn.endswith(".m4a") else "data:audio/wav;base64,") + base64.b64encode(open(os.path.join(d, fn), "rb").read()).decode()
         stems = [dict({k: v for k, v in x.items() if k != "file"}, uri=uri(x["file"])) for x in meta["stems"]]
-        return {"ok": True, "voice": uri(meta["voice"]), "stems": stems, "start": meta["start"], "len": meta["len"], "at": meta["at"], "exact": meta["exact"], "cached": cached}
+        return {"ok": True, "voice": uri(meta["voice"]), "stems": stems, "start": meta["start"], "len": meta["len"], "at": meta["at"], "exact": meta["exact"], "cached": cached, **self._live_map(m, audio, meta)}
 
-    def live_scene(self, snd, mus, audio, pos, phrase="", before=6.0, length=18.0):
+    def _live_map(self, m, audio, meta):
+        """Где в этом куске звучит музыка — по тому же плану, по которому она сведена: [[начало, конец, вход, уход, номер блока]], секунды от начала куска."""
+        if not m:
+            return {}
+        try:
+            total, ln = pipeline.audio_duration(str(audio).strip().strip('"')), float(meta["len"])
+            out = []
+            for (_f, st, en, _l, fi, fo, _g, ui) in pipeline.music_plan(m["segs"], total, float(meta["start"]), ln, with_idx=True):
+                a = max(0.0, st)
+                out.append([round(a, 2), round(min(ln, en), 2), round(min(fi, (en - a) / 2), 2), round(min(fo, (en - a) / 2), 2), ui])
+            return {"mus": out, "total": round(total, 3)}
+        except Exception:
+            return {}
+
+    def live_scene(self, snd, mus, audio, pos, phrase="", before=6.0, length=18.0, whole=False):
         """Плеер «в сцене» с ползунками: кусок озвучки и КАЖДЫЙ слой отдельной дорожкой (музыка по блокам, фон, звуки) — с той же громкостью
         и прижатием под голос, что в ролике. Готовые места берутся из кэша на диске («Подготовить всё» собирает их заранее)."""
         try:
             if not PREVIEW_LOCK.acquire(blocking=False):
                 return {"ok": False, "error": "Предыдущее прослушивание ещё готовится."}
             try:
-                return self._live_cached(snd, mus, audio, pos, phrase or "", float(before), float(length))
+                return self._live_cached(snd, mus, audio, pos, phrase or "", float(before), min(900.0, float(length)), bool(whole))
             finally:
                 PREVIEW_LOCK.release()
         except ValueError as e:
