@@ -6626,7 +6626,19 @@ MOOD_STYLES = {  # разные «голоса» одного настроени
 }
 
 
-def gen_music_block(cfg, mood, hint="", nonce=""):
+def _block_style(tid, mood, hint):
+    """Какими инструментами сделан трек блока: из записи рядом с файлом; у старых без записи — если номер варианта был «0»."""
+    f = music_block_file(tid)
+    m = read_json(f[:-4] + ".json", None) if f else None
+    if isinstance(m, dict) and m.get("mood") == mood and m.get("style"):
+        return m["style"]
+    if tid == "blk:" + hashlib.md5(f"{mood}|{hint}|0".encode("utf-8")).hexdigest()[:10]:
+        styles = MOOD_STYLES.get(mood) or [MOODS[mood][1]]
+        return styles[int(hashlib.md5(b"0").hexdigest(), 16) % len(styles)]
+    return ""
+
+
+def gen_music_block(cfg, mood, hint="", nonce="", like=""):
     """Отдельная музыка под один блок сценария (Voicer /v2/music): → (id, файл). id вида «blk:…» годится как track в настройках музыки."""
     sfx_setup()
     if mood not in MOODS:
@@ -6638,8 +6650,11 @@ def gen_music_block(cfg, mood, hint="", nonce=""):
         return "blk:" + bid, out
     styles = MOOD_STYLES.get(mood) or [MOODS[mood][1]]
     style = styles[int(hashlib.md5(str(nonce or "0").encode()).hexdigest(), 16) % len(styles)]
+    pair = _block_style(like, mood, hint) if like else ""  # второй кусок «как в кино»: теми же инструментами
+    style = pair or style
     prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][0] + " mood: " + style
               + (f". It scores this moment of the story: {hint}" if hint else "")
+              + (". A second cue of the same score: same instruments and slow tempo, a different, more open melody" if like else "")
               + ". No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
     raw = out + ".raw.wav"
     voicer_music_wav(cfg, prompt, raw)
@@ -6650,6 +6665,7 @@ def gen_music_block(cfg, mood, hint="", nonce=""):
             os.remove(raw)
         except OSError:
             pass
+    write_json(out[:-4] + ".json", {"mood": mood, "style": style, "like": str(like or "")})
     return "blk:" + bid, out
 
 
@@ -6658,6 +6674,205 @@ def music_block_file(tid):
     bid = re.sub(r"[^0-9a-f]", "", str(tid or "").split(":", 1)[-1])[:16]
     f = os.path.join(music_gen_dir(), f"blk_{bid}.wav")
     return f if bid and os.path.isfile(f) else ""
+
+
+# ===== музыка «как в кино»: в длинном блоке музыка входит тихо, раскрывается, уходит в тишину и возвращается, а не крутится по кругу =====
+CINE_MIN = 90.0  # короче — блок играет ровно, как раньше
+CINE_FI, CINE_FO = 3.5, 6.0  # вход и уход захода, секунды
+CINE_SYSTEM = """Ты композитор и музыкальный редактор кино. Даны куски озвучки, под которыми стоит музыка; предложения пронумерованы. Для каждого куска выбери:
+peak — номер предложения, где чувство сильнее всего (там музыка звучит в полную силу);
+hush — номер предложения, на котором музыке лучше замолчать: важные слова, тихое признание, пауза, сухие факты. hush не равен peak и не стоит рядом с ним.
+Верни только JSON: {"blocks":[{"n":1,"peak":5,"hush":9}]}. Язык текста любой."""
+
+
+def cine_moments(llm, texts):
+    """Самое сильное и самое тихое место в каждом куске: [(peak, hush)] в долях куска 0..1 или None."""
+    cuts, lines = [], []
+    for n, t in enumerate(texts):
+        t = " ".join(str(t or "").split())
+        sents, at = [], 0
+        for s in re.split(r"(?<=[.!?…])\s+", t):
+            if s.strip():
+                sents.append((at / max(1, len(t)), (at + len(s)) / max(1, len(t)), s))
+            at += len(s) + 1
+        cuts.append(sents)
+        lines.append(f"КУСОК {n + 1}\n" + "\n".join(f"{k + 1}. {s[2][:220]}" for k, s in enumerate(sents)))
+    res = [(None, None)] * len(texts)
+    r = llm.chat_json(CINE_SYSTEM, "\n\n".join(lines)[:60000], max_tokens=1500)
+    for it in (r.get("blocks") if isinstance(r, dict) else r) or []:
+        try:
+            n = int(it.get("n")) - 1
+            def mid(k):
+                k = int(it.get(k) or 0) - 1
+                return (cuts[n][k][0] + cuts[n][k][1]) / 2 if 0 <= k < len(cuts[n]) else None
+            if 0 <= n < len(res):
+                res[n] = (mid("peak"), mid("hush"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return res
+
+
+def cine_layout(sec, peak=None, hush=None, role=""):
+    """Заходы музыки в блоке длиной sec секунд: [{a, b (секунды от начала блока), open — секунда, где тихое вступление раскрывается (или None), pk — секунда пика (или None), x — второй трек}]."""
+    L = float(sec)
+    if L < CINE_MIN:
+        return []
+    n = 2 if L < 200 else 3 if L < 330 else max(4, min(8, int(round(L / 100.0))))
+    gap = max(12.0, min(45.0, L * (0.22 if n == 2 else 0.30 / (n - 1))))
+    ph = (L - gap * (n - 1)) / n
+    gaps = [[ph * (k + 1) + gap * k, ph * (k + 1) + gap * (k + 1)] for k in range(n - 1)]
+    lim = ph * 0.35
+    P, H = (float(peak) * L if peak is not None else None), (float(hush) * L if hush is not None else None)
+    if H is not None and (P is None or abs(H - P) > gap):  # тишина — на важных словах
+        k = min(range(len(gaps)), key=lambda q: abs(sum(gaps[q]) / 2 - H))
+        d = max(-lim, min(lim, H - sum(gaps[k]) / 2))
+        gaps[k] = [gaps[k][0] + d, gaps[k][1] + d]
+    if P is not None:  # пик не должен попасть в тишину: музыка успевает войти до него
+        for k, (g0, g1) in enumerate(gaps):
+            if g0 - 4 < P < g1 + 8:
+                lo = (gaps[k - 1][1] if k else 0.0) + 18.0  # короче 18 секунд заход не бывает
+                hi = (gaps[k + 1][0] if k + 1 < len(gaps) else L) - 18.0
+                w = g1 - g0
+                opts = [x for x in ((P - 12.0 - w, P - 12.0), (P + 8.0, P + 8.0 + w)) if x[0] >= lo and x[1] <= hi]
+                if opts:
+                    gaps[k] = list(min(opts, key=lambda x: abs(x[0] - g0)))
+                break
+    edges = [0.0] + [x for g in gaps for x in g] + [L]
+    out = []
+    for k in range(n):
+        a, b = edges[2 * k], edges[2 * k + 1]
+        out.append({"a": round(a, 2), "b": round(b, 2), "open": None, "pk": None, "x": bool(k % 2) and L >= 150})
+    for q in out:
+        if P is not None and q["a"] + 6 < P < q["b"] - 6:
+            q["pk"] = round(P, 2)
+    first = out[0]
+    if role != "intro" and first["b"] - first["a"] >= 25:  # начало ролика входит сразу в полную силу: это хук
+        d = first["b"] - first["a"]
+        first["open"] = round(first["a"] + max(10.0, min(d * 0.45, (first["pk"] - first["a"] - 8.0) if first["pk"] else d * 0.35)), 2)
+    if P is None:
+        last = out[-1]
+        last["pk"] = round(last["a"] + (last["b"] - last["a"]) * 0.45, 2)
+    return out
+
+
+def voice_pause_near(audio, t, reach=4.0):
+    """Ближайшая к секунде t пауза в озвучке (середина самой длинной паузы рядом). Нет паузы — t."""
+    import array
+    a = max(0.0, t - reach)
+    r = subprocess.run([ffmpeg_bin(), "-loglevel", "error", "-ss", f"{a:.2f}", "-t", f"{reach * 2:.2f}", "-i", audio, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                       capture_output=True, creationflags=NO_WINDOW)
+    s = array.array("h", r.stdout[:len(r.stdout) // 2 * 2])
+    w = 400  # 50 мс
+    lev = [math.sqrt(sum(x * x for x in s[i:i + w]) / w) for i in range(0, len(s) - w + 1, w)]
+    if len(lev) < 20:
+        return t
+    thr = max(40.0, sorted(lev)[int(len(lev) * 0.8)] * 0.12)
+    best, i = None, 0
+    while i < len(lev):
+        if lev[i] >= thr:
+            i += 1
+            continue
+        j = i
+        while j < len(lev) and lev[j] < thr:
+            j += 1
+        if j - i >= 4:  # от 0,2 с
+            mid = a + (i + j) / 2 * 0.05
+            score = min(1.5, (j - i) * 0.05) - abs(mid - t) * 0.12
+            if best is None or score > best[0]:
+                best = (score, mid)
+        i = j
+    return round(best[1], 2) if best else t
+
+
+def cine_snap(ph, start, audio):
+    """Вход и уход каждого захода — в паузах голоса. ph — из cine_layout, start — секунда начала блока в озвучке."""
+    for k, q in enumerate(ph):
+        if k > 0:
+            q["a"] = round(voice_pause_near(audio, start + q["a"]) - start, 2)
+        if k < len(ph) - 1:
+            q["b"] = round(voice_pause_near(audio, start + q["b"]) - start, 2)
+    return ph
+
+
+_CINE_SRC = {}  # собранный заход → исходный трек: по нему меряется общая громкость, чтобы тихое вступление её не сбивало
+
+
+def cine_dir():
+    d = os.path.join(music_gen_dir(), "cine")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def cine_render(src, length, op=None, pk=None):
+    """Заход как один файл: трек по кругу, вступление приглушено и раскрывается на секунде op, на pk чуть громче. Вход и уход добавляет микшер."""
+    st = os.stat(src)
+    ln = math.ceil(float(length)) + 12
+    key = hashlib.md5(f"3|{os.path.abspath(src)}|{st.st_size}|{int(st.st_mtime)}|{ln}|{op}|{pk}".encode("utf-8")).hexdigest()[:14]
+    out = os.path.join(cine_dir(), f"cine_{key}.flac")
+    if not (os.path.isfile(out) and os.path.getsize(out) > 5000):
+        norm = track_norm_db(src)
+        sw = f"(1+0.33*max(0,1-abs(t-{pk:.2f})/14))" if pk is not None else "1"  # до +2,5 дБ
+        if op is None:
+            fc = f"[0:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln},volume={norm:.2f}dB,volume='{sw}':eval=frame,alimiter=limit=0.95[o]"
+        else:
+            lp = os.path.join(cine_dir(), f"lp_{key}.wav")
+            run_ffmpeg(["-i", src, "-t", "90", "-af", "lowpass=f=900:p=2", "-ar", "44100", "-ac", "2", lp])
+            try:
+                lift = max(-2.0, min(8.0, _lufs(src, 90) - _lufs(lp) - 2.0))  # приглушённое на 2 дБ тише открытого, но слышно
+            finally:
+                try:
+                    os.remove(lp)
+                except OSError:
+                    pass
+            m = f"clip((t-{op:.2f})/7,0,1)"
+            fc = (f"[0:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:{ln},volume={norm:.2f}dB,asplit=2[x][y];"
+                  f"[x]lowpass=f=900:p=2,volume='{10 ** (lift / 20.0):.4f}*(1-{m})':eval=frame[q];[y]volume='{m}*{sw}':eval=frame[w];"
+                  f"[q][w]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[o]")
+        tmp = out + ".part.flac"
+        run_ffmpeg(["-stream_loop", "-1", "-i", src, "-filter_complex", fc, "-map", "[o]", "-t", str(ln), "-c:a", "flac", "-sample_fmt", "s16", tmp])
+        os.replace(tmp, out)
+        cine_prune()
+    else:
+        try:
+            os.utime(out)
+        except OSError:
+            pass
+    _CINE_SRC[out] = src
+    return out
+
+
+def cine_prune(limit=2_000_000_000):
+    """Собранные заходы не копим: больше 2 ГБ — удаляются самые давние, кроме тронутых за последние двое суток."""
+    try:
+        fs = sorted(((os.path.getmtime(f), os.path.getsize(f), f) for f in (os.path.join(cine_dir(), n) for n in os.listdir(cine_dir()))), reverse=True)
+        tot = 0
+        for mt, sz, f in fs:
+            tot += sz
+            if tot > limit and time.time() - mt > 172800:
+                os.remove(f)
+    except OSError:
+        pass
+
+
+def cine_expand(seg, phrases, total, alt=""):
+    """Блок → заходы: каждый — свой отрезок со своим файлом. Поправка громкости блока и номер блока сохраняются."""
+    ln = (seg["b"] - seg["a"]) * total
+    base = float(phrases[-1]["b"])
+    k = ln / base if base > 1 else 1.0  # блок подвинули или озвучка другой длины — заходы растягиваются вместе с ним
+    out = []
+    for i, q in enumerate(phrases):
+        a, b = float(q["a"]) * k, float(q["b"]) * k
+        if b - a < 8:
+            continue
+        rel = lambda v: round((float(v) * k) - a, 2) if v is not None else None
+        f = cine_render(alt if q.get("x") and alt else seg["file"], b - a, rel(q.get("open")), rel(q.get("pk")))
+        s = dict(seg, file=f, a=seg["a"] + a / total, b=seg["a"] + b / total, loop=False)
+        if i > 0:
+            s["fi"] = CINE_FI
+        if i < len(phrases) - 1:
+            s["fo"] = CINE_FO
+        out.append(s)
+    return out
 
 
 def music_resolve(cfg, ui):
@@ -6704,7 +6919,19 @@ def music_resolve(cfg, ui):
             gn = max(-36.0, min(12.0, float(s.get("gain") or 0.0)))  # поправка громкости этого блока, дБ
         except (TypeError, ValueError):
             gn = 0.0
-        segs.append({"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn, "ui": ui_i})
+        one = {"file": f, "a": a, "b": b, "loop": s.get("loop", True) is not False, "gain": gn, "ui": ui_i}
+        parts = None
+        if isinstance(s.get("cine"), list) and len(s["cine"]) > 1 and tid.startswith(("blk:", "voicer:")):
+            try:
+                tot = float(ui.get("dur") or 0)
+                if tot > 60:
+                    alt = music_block_file(s["alt"]) if str(s.get("alt") or "").startswith("blk:") else ""
+                    parts = cine_expand(one, s["cine"], tot, alt)
+            except Cancelled:
+                raise
+            except Exception as e:
+                log(f"музыка: блок {ui_i + 1} «как в кино» не вышел ({str(e)[:140]}) — играет ровно")
+        segs.extend(parts or [one])
     if not segs:
         return None
     try:
@@ -6738,12 +6965,12 @@ def music_plan(segs, total, offset=0.0, span=None, with_idx=False):
     n = len(segs)
     for i, s in enumerate(segs):
         s0, e0 = s["a"] * total - offset, s["b"] * total - offset
-        has_prev = i > 0 and abs(segs[i - 1]["b"] - s["a"]) < 0.02
-        has_next = i < n - 1 and abs(segs[i + 1]["a"] - s["b"]) < 0.02
+        has_prev = i > 0 and abs(segs[i - 1]["b"] - s["a"]) < 0.02 and s.get("fi") is None  # fi/fo — заход «как в кино»: вокруг него тишина
+        has_next = i < n - 1 and abs(segs[i + 1]["a"] - s["b"]) < 0.02 and s.get("fo") is None
         st = s0 - (MUSIC_XF / 2 if has_prev else 0)
         en = e0 + (MUSIC_XF / 2 if has_next else 0)
-        fi = MUSIC_XF if has_prev else MUSIC_FADE_IN
-        fo = MUSIC_XF if has_next else MUSIC_FADE_OUT
+        fi = s["fi"] if s.get("fi") is not None else MUSIC_XF if has_prev else MUSIC_FADE_IN
+        fo = s["fo"] if s.get("fo") is not None else MUSIC_XF if has_next else MUSIC_FADE_OUT
         if en <= 0 or st >= end_all:
             continue
         out.append((s["file"], st, en, s["loop"], fi, fo, float(s.get("gain") or 0.0)) + ((s.get("ui", i),) if with_idx else ()))
@@ -6755,6 +6982,8 @@ _TRK_LU = {}
 
 def track_norm_db(path, target=-20.0):
     """На сколько дБ поднять или опустить трек, чтобы все треки звучали одинаково громко (по первым 90 секундам); кэш на файл. Тихие и громкие треки выравниваются сами."""
+    if os.path.basename(path).startswith("cine_"):
+        return 0.0  # выровнен при сборке захода
     try:
         st = os.stat(path)
         key = (os.path.abspath(path), st.st_size, int(st.st_mtime))
@@ -6764,6 +6993,22 @@ def track_norm_db(path, target=-20.0):
         return _TRK_LU[key] or 0.0
     except Exception:
         return 0.0
+
+
+def _bed_lufs(plan, bed, work):
+    """Громкость музыки куска. Если есть заходы «как в кино», меряем те же места с исходными треками: тихое вступление не должно поднимать всю музыку."""
+    if not any(x[0] in _CINE_SRC for x in plan):
+        return _lufs(bed)
+    args, filt = [], []
+    for k, x in enumerate(plan):
+        f, st, en = _CINE_SRC.get(x[0], x[0]), x[1], x[2]
+        ss = max(0.0, st)
+        args += (["-stream_loop", "-1"] if (x[0] in _CINE_SRC or x[3]) else []) + ["-t", f"{en - ss:.2f}", "-i", f]
+        filt.append(f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,volume={track_norm_db(f):.1f}dB,adelay={int(ss * 1000)}|{int(ss * 1000)}[m{k}]")
+    filt.append("".join(f"[m{k}]" for k in range(len(plan))) + (f"amix=inputs={len(plan)}:duration=longest:dropout_transition=0:normalize=0[o]" if len(plan) > 1 else "anull[o]"))
+    flat = os.path.join(work, "bed_flat.flac")
+    run_ffmpeg([*args, "-filter_complex", ";".join(filt), "-map", "[o]", "-c:a", "flac", flat])
+    return _lufs(flat)
 
 
 def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=0.0, span=None, voice_lufs=None):
@@ -6801,7 +7046,7 @@ def build_music_mix(voice, segs, total, rel_db, duck, duck_db, out_path, offset=
         run_ffmpeg([*args, "-filter_complex", ";".join(filt), "-map", "[bed]", "-c:a", "flac", bed])
         # 2) громкость: голос и музыка в LUFS → добавка в дБ
         lv = voice_lufs if voice_lufs is not None else _lufs(voice)
-        lm = _lufs(bed)
+        lm = _bed_lufs(plan, bed, work)
         gain = max(-40.0, min(20.0, (lv + rel_db) - lm))
         log(f"музыка: голос {lv:.1f} LUFS, музыка {lm:.1f} LUFS → добавка {gain:+.1f} дБ (цель: на {abs(rel_db):.0f} дБ тише голоса)")
         # 3) смешивание; под речью музыка прижимается (sidechain по голосу)
@@ -6846,7 +7091,7 @@ def build_music_stems(voice, segs, total, rel_db, duck, duck_db, out_dir, offset
     bed = os.path.join(out_dir, "bed.flac")
     run_ffmpeg([*args, "-filter_complex", ";".join(filt), "-map", "[bed]", "-c:a", "flac", bed])
     lv = voice_lufs if voice_lufs is not None else _lufs(voice)
-    lm = _lufs(bed)
+    lm = _bed_lufs(plan, bed, out_dir)
     gain = max(-40.0, min(20.0, (lv + rel_db) - lm))
     ln_all = span or (total - offset)
     out = []
@@ -6861,6 +7106,12 @@ def build_music_stems(voice, segs, total, rel_db, duck, duck_db, out_dir, offset
             fl += ";[mu]anull[o]"
         o = os.path.join(out_dir, f"mus_{k}.wav")
         run_ffmpeg(["-i", voice, *a1, "-filter_complex", fl, "-map", "[o]", "-t", f"{ln_all:.3f}", "-ar", "24000", "-ac", "2", "-c:a", "pcm_s16le", o])
+        same = next((x for x in out if x["block"] == ui), None)
+        if same:  # два захода одного блока в куске — одна дорожка в плеере
+            j = os.path.join(out_dir, f"mus_{k}j.wav")
+            run_ffmpeg(["-i", same["file"], "-i", o, "-filter_complex", "[0:a][1:a]amix=inputs=2:normalize=0:duration=longest[o]", "-map", "[o]", "-ar", "24000", "-ac", "2", "-c:a", "pcm_s16le", j])
+            same["file"] = j
+            continue
         out.append({"file": o, "block": ui, "gain": gn, "rel": rel_db})
     return out
 

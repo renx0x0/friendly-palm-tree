@@ -44,7 +44,7 @@ from fastgen_api import FastGen, app_dir, data_dir
 import endpoints
 import pipeline
 
-VERSION = "1.7.1-p235"
+VERSION = "1.7.1-p236"
 # Публичная папка Google Диска с архивами VideoGen-x.y.z.zip. Программа при запуске смотрит список файлов
 # и предлагает скачать самую свежую версию. Пусто — проверка выключена.
 UPDATE_FOLDER_ID = ""  # своя сборка с профилями: автообновление от автора выключено, иначе оно затрёт правки
@@ -999,7 +999,7 @@ def music_opts(cfg):
     return {"mode": o.get("mode") if o.get("mode") in ("mine_voicer", "mine", "voicer") else "voicer",
             "blk": o.get("blk") if o.get("blk") in ("none", "main", "all") else "main",
             "scope": o.get("scope") if o.get("scope") in ("fit", "all") else "fit",
-            "bymood": o.get("bymood", True) is not False}
+            "bymood": o.get("bymood", True) is not False, "cine": o.get("cine", True) is not False}
 
 
 def _find_key(kind, text, seconds):
@@ -3200,10 +3200,109 @@ class Api:
             if not pipeline.voicer_key(cfg):
                 return {"ok": False, "error": "Нужен ключ Voicer (Настройки)."}
             _clear_stale_stop()
-            tid, f = pipeline.gen_music_block(cfg, mood, seg.get("from_text") or "", str(nonce or ""))
+            tid, f = pipeline.gen_music_block(cfg, mood, seg.get("from_text") or "", str(nonce or ""), like=str(seg.get("like") or ""))
             return {"ok": True, "id": tid, "dur": round(pipeline.audio_duration(f), 1), "wave": self._wave_of(f, 40)}
         except pipeline.VoicerError as e:
             return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def music_cine(self, segs, text, audio, seconds, idx=None):
+        """«Как в кино»: где в длинных блоках музыка входит, раскрывается, молчит и возвращается. → {i: заходы}. Самые сильные места выбирает нейросеть, без неё — по длине блока."""
+        try:
+            sec = float(seconds or 0)
+            segs = [s if isinstance(s, dict) else {} for s in segs or []]
+            text = str(text or "").strip()
+            audio = str(audio or "").strip().strip('"')
+            if audio and os.path.isfile(audio):
+                sec = pipeline.audio_duration(audio)
+            else:
+                audio = ""
+            todo = [i for i in (idx if isinstance(idx, list) else range(len(segs))) if 0 <= int(i) < len(segs) and (float(segs[i].get("b") or 0) - float(segs[i].get("a") or 0)) * sec >= pipeline.CINE_MIN]
+            if not todo:
+                return {"ok": True, "map": {}, "dur": sec}
+            cuts = [text[int(float(segs[i]["a"]) * len(text)):int(float(segs[i]["b"]) * len(text))] for i in todo]
+            marks, smart = [(None, None)] * len(todo), False
+            if len(text) > 400:
+                key = _find_key("cine1", "|".join(cuts), sec)
+                hit = _find_get(key)
+                try:
+                    if hit and len(hit.get("m") or []) == len(todo):
+                        marks = [tuple(x) for x in hit["m"]]
+                    else:
+                        _clear_stale_stop()
+                        marks = pipeline.cine_moments(pipeline.make_llm(load_cfg()), cuts)
+                        _find_put(key, {"m": [list(x) for x in marks]})
+                    smart = any(x[0] is not None for x in marks)
+                except (Exception, SystemExit) as e:
+                    pipeline.log(f"музыка «как в кино»: места выбраны по длине, нейросеть не ответила ({str(e)[:120]})")
+            out = {}
+            for i, (pk, hs) in zip(todo, marks):
+                a0 = float(segs[i]["a"]) * sec
+                ph = pipeline.cine_layout((float(segs[i]["b"]) - float(segs[i]["a"])) * sec, pk, hs, segs[i].get("role") or "")
+                if ph and audio:
+                    ph = pipeline.cine_snap(ph, a0, audio)
+                if ph:
+                    out[str(i)] = ph
+            return {"ok": True, "map": out, "dur": sec, "smart": smart}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def music_block_listen(self, snd, mus, audio, i):
+        """Послушать блок музыки целиком: ваша озвучка от начала до конца блока с музыкой и фоном, с теми же уровнями, что в ролике."""
+        try:
+            sf = self._sfx()
+            cfg = load_cfg()
+            audio = str(audio or "").strip().strip('"')
+            if not (audio and os.path.isfile(audio)):
+                return {"ok": False, "error": "Нужен файл озвучки (mp3)."}
+            total = pipeline.audio_duration(audio)
+            seg = mus["segs"][int(i)]
+            ws = max(0.0, float(seg["a"]) * total - 4.0)
+            ln = min(total - ws, (float(seg["b"]) - float(seg["a"])) * total + 8.0, 900.0)
+            work = os.path.join(data_dir(), "jobs", "_music_preview")
+            os.makedirs(work, exist_ok=True)
+            voice = os.path.join(work, "block_voice.wav")
+            pipeline.run_ffmpeg(["-ss", f"{ws:.2f}", "-t", f"{ln:.2f}", "-i", audio, "-vn", "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", voice])
+            m = pipeline.music_resolve(cfg, dict(mus, on=True))
+            if not m:
+                return {"ok": False, "error": "У блока ещё нет трека."}
+            mo = os.path.join(work, "block_music.m4a")
+            pipeline.build_music_mix(voice, m["segs"], total, m["rel"], m["duck"], m["duck_db"], mo, offset=ws, span=ln)
+            st = sf.settings(snd if isinstance(snd, dict) else {})
+            at = st["atm"]
+            layers = []
+            if st["on"] and at["on"]:
+                pl = sorted([x for x in at["segs"] if x.get("pos") is not None], key=lambda x: x["pos"])
+                vexpr = "" if m.get("atm", "low") == "keep" else sf.atm_music_expr([(float(s["a"]) * total - ws, float(s["b"]) * total - ws) for s in m["segs"]], sf.ATM_UNDER_MUSIC.get(m.get("atm", "low"), 0.08))
+                for k, x in enumerate(pl):
+                    t0, t1 = x["pos"] * total - ws, (pl[k + 1]["pos"] * total if k + 1 < len(pl) else total) - ws
+                    if not (x["on"] and x["kind"]) or t1 <= 1 or t0 >= ln - 1:
+                        continue
+                    bed = sf.amb_any(x["kind"])
+                    if bed and x.get("trim"):
+                        bed = sf.amb_trim(bed, x["trim"][0], x["trim"][1])
+                    if bed:
+                        layers.append((bed, max(0.0, t0), min(ln, t1), sf.atm_gain_db(x["vol"] if x.get("vol") is not None else at["vol"], x["kind"])))
+            out = mo
+            if layers:
+                vlu = self._voice_lufs(audio)
+                args, fl = ["-i", mo, "-i", voice], []
+                for k, (f, t0, t1, db) in enumerate(layers):
+                    args += ["-stream_loop", "-1", "-t", f"{t1 - t0:.2f}", "-i", f]
+                    fl.append(f"[{k + 2}:a]aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=1.5,afade=t=out:st={max(0.0, t1 - t0 - 1.5):.2f}:d=1.5,volume={db + sf.voice_corr_db(vlu):.1f}dB,adelay={int(t0 * 1000)}|{int(t0 * 1000)}[l{k}]")
+                fl.append("".join(f"[l{k}]" for k in range(len(layers))) + (f"amix=inputs={len(layers)}:normalize=0:duration=longest[a0]" if len(layers) > 1 else "anull[a0]"))
+                chain = "[a0]" + (f"volume='{vexpr}':eval=frame," if vexpr else "") + f"apad,atrim=0:{ln:.2f}[a1]"
+                fl.append(chain)
+                if at["duck"]:
+                    dk = max(3.0, min(10.5, float(at["duck_db"] or 6.0)))
+                    fl.append(f"[1:a]aresample=44100,aformat=channel_layouts=stereo[v];[a1][v]sidechaincompress=threshold={sf.sc_threshold(vlu):.4f}:ratio={1.0 / (1.0 - dk / 12.0):.2f}:attack=100:release=2000:makeup=1:detection=rms[a2]")
+                else:
+                    fl.append("[a1]anull[a2]")
+                fl.append("[0:a]aresample=44100,aformat=channel_layouts=stereo[b0];[b0][a2]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97[o]")
+                out = os.path.join(work, "block_all.m4a")
+                pipeline.run_ffmpeg([*args, "-filter_complex", ";".join(fl), "-map", "[o]", "-t", f"{ln:.2f}", "-c:a", "aac", "-b:a", "128k", out])
+            return {"ok": True, "uri": self._audio_uri(out), "dur": round(ln, 1), "start": round(ws, 1), "atm": len(layers)}
         except Exception as e:
             return {"ok": False, "error": str(e)[:300]}
 
@@ -4162,7 +4261,7 @@ class Api:
                 cfg = load_cfg()
                 if (req.get("cues") or req.get("mus_own") or req.get("atm") or req.get("moods")) and not pipeline.voicer_key(cfg):
                     return {"ok": False, "error": "Нужен ключ Voicer (Настройки): без него фоны, звуки и музыку не сделать."}
-                PREP.update({"id": PREP["id"] + 1, "run": True, "cancel": False, "items": [], "res": {"snd": {}, "mus": {}}, "t0": time.time(), "t1": 0})
+                PREP.update({"id": PREP["id"] + 1, "run": True, "cancel": False, "items": [], "res": {"snd": {}, "mus": {}, "alt": {}}, "t0": time.time(), "t1": 0})
                 threading.Thread(target=self._prep_run, args=(req, PREP["id"]), daemon=True).start()
             return {"ok": True, "id": PREP["id"]}
         except Exception as e:
@@ -4252,6 +4351,7 @@ class Api:
                 if slot and r is not None:
                     PREP["res"][slot[0]][slot[1]] = r
                     setst(it, "ok", "уже есть")
+            alts = [(add("mus", "musx:" + str(o.get("i")), "Блок " + str(int(o.get("i")) + 1) + " · второй кусок"), o) for o in req.get("mus_alt") or []]
             for sc in req.get("scenes") or []:
                 add("pre", "pre:" + str(sc.get("type")) + ":" + str(sc.get("id")), sc.get("label") or "Место")
             # 1) создание: по 3 запроса к Voicer сразу (больше он не держит: на 6 отдаёт ошибки)
@@ -4263,6 +4363,23 @@ class Api:
                     r = fu.result()
                     if slot and r is not None:
                         PREP["res"][slot[0]][slot[1]] = r
+            # вторые куски длинных блоков «как в кино»: после основных, теми же инструментами
+            def mk_alt(it, o):
+                i = str(o.get("i"))
+                like = str(o.get("like") or (PREP["res"]["mus"].get(i) or {}).get("id") or "")
+                if not like:
+                    setst(it, "skip", "нет основного трека")
+                    return
+                def run():
+                    r = self.music_block_make({"mood": o.get("mood"), "from_text": o.get("from_text") or "", "like": like}, "alt|" + like)
+                    if not r.get("ok"):
+                        raise RuntimeError(r.get("error") or "Voicer не сделал трек")
+                    return dict(r, a=o.get("a"), b=o.get("b"), i=o.get("i"), like=like)
+                r = guarded(it, run)
+                if r is not None:
+                    PREP["res"]["alt"][i] = r
+            with cf.ThreadPoolExecutor(max_workers=3) as ex:
+                list(ex.map(lambda p: mk_alt(*p), alts))
             # 2) подставляем сделанное и собираем «в сцене» заранее
             for cid, r in PREP["res"]["snd"].items():
                 if isinstance(r, dict) and r.get("ok") and r.get("best"):
@@ -4273,6 +4390,11 @@ class Api:
                 for i, r in PREP["res"]["mus"].items():
                     try:
                         mus["segs"][int(i)]["track"] = r["id"]
+                    except Exception:
+                        pass
+                for i, r in PREP["res"]["alt"].items():
+                    try:
+                        mus["segs"][int(i)]["alt"] = r["id"]
                     except Exception:
                         pass
             scene_items = [x for x in PREP["items"] if x["g"] == "pre"]
