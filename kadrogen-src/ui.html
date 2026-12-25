@@ -6527,9 +6527,9 @@ async function atMakeVar(i) {
   SNAMSG = (r && r.error) || pt('Не получилось сделать вариант', 'Failed'); snAtmRender(); return false;
 }
 async function atMakeAll() {
-  const idx = atNeedVar(SNW.atm.segs); if (!idx.length || ATBUSY) return; snSnap();
-  for (let n = 0; n < idx.length; n++) { SNAMSG = pt(`Делаю вариант ${n + 1} из ${idx.length}…`, `Making ${n + 1}/${idx.length}…`); snAtmRender(); const ok = await atMakeVar(idx[n]); if (!ok || !$('sn_dlg').classList.contains('show')) break; }
-  SNAMSG = ''; snAtmRender();
+  const idx = atNeedVar(SNW.atm.segs); let bad = 0, err = ''; if (!idx.length || ATBUSY) return; snSnap();
+  for (let n = 0; n < idx.length; n++) { SNAMSG = pt(`Делаю вариант ${n + 1} из ${idx.length}…`, `Making ${n + 1}/${idx.length}…`); snAtmRender(); const ok = await atMakeVar(idx[n]); if (!ok) { bad++; err = SNAMSG; if (vcFatal(err)) break; } if (!$('sn_dlg').classList.contains('show')) break; }
+  SNAMSG = bad ? pt(`Не вышло вариантов: ${bad}. ${err}`, `${bad} failed. ${err}`) : ''; snAtmRender();
 }
 function atRange(x, segs, tm) {  // «с ≈3:12 до ≈4:40»: фон звучит до начала следующего участка, у последнего — до конца ролика
   if (x.pos == null) return '—';
@@ -6992,7 +6992,7 @@ function mxRender() {
     a.style.display = MXKEY && (miss || MXBLKBUSY) ? '' : 'none'; a.style.opacity = MXBLKBUSY ? '.6' : '';
     a.textContent = MXBLKBUSY ? pt(`Делаю музыку ${MXBLKBUSY.i} из ${MXBLKBUSY.n}…`, `Making ${MXBLKBUSY.i}/${MXBLKBUSY.n}…`) : pt(`Сделать под все остальные, ${miss}`, `Make for all remaining, ${miss}`);
     a.title = pt('Кнопка «Подобрать» делает отдельные треки только для главных блоков (до 6). Эта ссылка делает их для всех остальных.', 'Makes own tracks for every remaining block');
-    a.onclick = async () => { if ((await ask9(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4))} мин.`, `Make ${miss} tracks?`), pt('Сделать', 'Make')))) mxMakeBlocks(true); }; }
+    a.onclick = async () => { if ((await ask9(pt(`Сделать отдельные треки для всех остальных блоков (${miss})? Это ${miss} запросов к Voicer, около ${Math.max(1, Math.round(miss * 0.4 / 3))} мин.`, `Make ${miss} tracks?`), pt('Сделать', 'Make')))) mxMakeBlocks(true); }; }
   { const nc = Object.keys(MXCONF).length, own = W.segs.filter(s => mxIsB(s.track)).length; $('mx_addseg').textContent = pt('Добавить блок', 'Add a block'); $('mx_bt').textContent = pt('Блоки', 'Blocks') + (W.segs.length ? ', ' + W.segs.length : ''); $('mx_bt').title = pt(`отдельный трек под блок: ${own}; нажатие на блок на дорожке выбирает его здесь`, `${own} own tracks`); $('mx_bn').textContent = nc ? pt(`проверить ${nc}`, `${nc} to check`) : ''; } mxMoodsRender();
   $('mx_rel').value = W.rel; $('mx_rel_v').textContent = mxRelText(W.rel); $('mx_duck').checked = !!W.duck; $('mx_dk').value = W.duck_db; $('mx_dk_v').textContent = (+W.duck_db).toFixed(1).replace('.', ',') + ' ' + pt('дБ', 'dB');
   $('mx_dkrow').style.display = W.duck ? '' : 'none';
@@ -7050,10 +7050,12 @@ function mxMainIdx() {  // «главные»: самые длинные бло�
   const keep = on.filter(o => o.e), rest = on.filter(o => !o.e).sort((a, b) => b.d - a.d);  // начало и финал — всегда, остальное самые длинные
   return keep.concat(rest).slice(0, 6).map(o => o.i);
 }
+const vcFatal = e => /\((401|402|429)\)|ключ/i.test(String(e || ''));  // ключ, подписка, «занят»: дальше пробовать нет смысла
+const noTag = t => String(t || '').replace(/\[[^\]\n]{1,30}\]\s*:?\s*/g, '');  // метки голосов [Voice_id_1]: из сценария
 async function mxMakeOne(i, fresh) {
-  const s = MXW.segs[i]; if (!s || !s.mood) return false;
-  const r = await pywebview.api.music_block_make({mood: s.mood, from_text: s.from_text || ''}, fresh ? String(Date.now()) : (s.nonce || '0'));
-  if (r && r.ok) { s.back = s.back || (mxIsB(s.track) ? s.back : s.track); if (s.track && s.track !== r.id && !mxIsV(s.track)) s.prev = s.track; s.trim = null; s.track = r.id; s.dur = r.dur; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; delete MXHEARD[i]; return true; }
+  const s = typeof i === 'object' ? i : MXW.segs[i]; if (!s || !s.mood) return false;
+  let r = null; try { r = await pywebview.api.music_block_make({mood: s.mood, from_text: s.from_text || ''}, fresh ? String(Date.now()) : (s.nonce || '0')); } catch (e) { r = {ok: false, error: String(e)}; }
+  if (r && r.ok) { s.back = s.back || (mxIsB(s.track) ? s.back : s.track); if (s.track && s.track !== r.id && !mxIsV(s.track)) s.prev = s.track; s.trim = null; s.track = r.id; s.dur = r.dur; MXLIB_BLK[r.id] = {wave: r.wave, dur: r.dur}; delete MXHEARD[MXW.segs.indexOf(s)]; return true; }
   MXMSG = (r && r.error) || pt('Voicer не сделал трек.', 'Voicer failed.'); return false;
 }
 async function mxMakeBlocks(all) {  // «Подобрать» с отдельными треками или «Сделать под все недостающие»
@@ -7061,9 +7063,18 @@ async function mxMakeBlocks(all) {  // «Подобрать» с отдельн�
   let idx = (MXBLK === 'all' || all) ? MXW.segs.map((s, i) => i).filter(i => MXW.segs[i].on !== false) : mxMainIdx();
   idx = idx.filter(i => MXW.segs[i].mood && (!MXW.segs[i].track || mxIsV(MXW.segs[i].track)));  // ваши треки из библиотеки не заменяем
   if (!idx.length) return;
-  MXBLKBUSY = {i: 0, n: idx.length}; MXMSG = '';
-  for (const i of idx) { MXBLKBUSY.i++; mxRender(); const ok = await mxMakeOne(i, false); if (!ok) break; if (!$('music_dlg').classList.contains('show')) break; }
-  MXBLKBUSY = null; mxRender();
+  const list = idx.map(i => MXW.segs[i]), shown = () => $('music_dlg').classList.contains('show'); let at = 0, done = 0, err = '', stop = false;
+  MXBLKBUSY = {i: 0, n: list.length}; MXMSG = ''; mxRender();
+  const work = async () => {  // по 3 блока сразу; не вышел один — делаем остальные
+    while (at < list.length && !stop) {
+      const s = list[at++]; MXBLKBUSY.i = done + 1;
+      if (await mxMakeOne(s, false)) done++; else { err = MXMSG; if (vcFatal(err)) stop = true; }
+      if (!shown()) stop = true; else { MXBLKBUSY.i = Math.min(list.length, done + 1); mxRender(); }
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  MXBLKBUSY = null; const left = list.length - done; MXMSG = left && err ? pt(`Сделано треков: ${done} из ${list.length}. ${stop ? 'Остановился' : 'Voicer не отдал ' + left + ', хотя пробовал по три раза'}: ${err}`, `Made ${done} of ${list.length}: ${err}`) : '';
+  if (shown()) mxRender(); if (MXMSG) toast(esc(MXMSG), 12000); else if (left) toast(pt(`Окно закрыто, поэтому сделано ${done} из ${list.length} треков. Они сохранены: откройте «Музыку» и нажмите «Сделать под все остальные».`, `Window closed: ${done} of ${list.length} made.`), 9000); else toast(pt(`Готово, треков: ${done}.`, `Done: ${done}.`), 4000);
 }
 const MXLIB_BLK = {};
 async function mxMakeSolo(i) { if (MXBLKBUSY) return; MXBLKBUSY = {i: 1, n: 1}; MXMSG = ''; mxRender(); await mxMakeOne(i, false); MXBLKBUSY = null; mxRender(); }
@@ -7088,7 +7099,7 @@ function mxCard(s, i, total) {
   return `<div class="mxcd c8${i === MXSEL ? ' sel cur' : ''}${s.on === false ? ' off' : ''}" style="--c:${col}" onclick="MXSEL=${i}; mxRender()"><div class="c8h"><span class="ti">${m ? hsvg('m_' + s.mood) : hsvg('k_note')}</span><div class="tx"><div class="l1"><span class="no8">${i + 1}.</span><select class="mood t8" aria-label="${pt('Настроение блока', 'Block mood')}" onclick="event.stopPropagation()" onchange="mxMood(${i}, this.value)"><option value=""${s.mood ? '' : ' selected'}>${pt('— без настроения —', '— none —')}</option>${opts}</select>`
     + `<span class="tm8"><input type="text" value="${esc(mxFmtAt(s.a, total))}" onclick="event.stopPropagation()" onchange="mxEdit(${i}, 'a', this.value)" aria-label="${pt('Начало', 'From')}">–<input type="text" value="${esc(mxFmtAt(s.b, total))}" onclick="event.stopPropagation()" onchange="mxEdit(${i}, 'b', this.value)" aria-label="${pt('Конец', 'To')}"></span>`
     + wr8(W) + (MXCONF[i] ? wr8([pt('поверх ', 'over ') + MXCONF[i].join(', ').replace(/^звук «/, '«')], pt('Поверх этой музыки идёт ', 'Over this music plays ') + MXCONF[i].join(', ') + pt('. Может навалиться на голос.', '. May overpower the voice.')) + `<a class="lk" onclick="${stop}mxDuck(${i}, -3)" title="${pt('Убавить музыку на 3 дБ тут', 'Lower music 3 dB here')}">${pt('−3 дБ тут', '−3 dB here')}</a>` : '')
-    + `</div>${s.from_text || s.role ? `<div class="q8">${s.from_text ? `«${esc(s.from_text)}»` : ''}${s.role === 'intro' ? (s.from_text ? ', ' : '') + pt('начало ролика', 'intro') : s.role === 'outro' ? (s.from_text ? ', ' : '') + pt('финал', 'outro') : ''}</div>` : ''}</div>`
+    + `</div>${s.from_text || s.role ? `<div class="q8">${s.from_text ? `«${esc(noTag(s.from_text))}»` : ''}${s.role === 'intro' ? (s.from_text ? ', ' : '') + pt('начало ролика', 'intro') : s.role === 'outro' ? (s.from_text ? ', ' : '') + pt('финал', 'outro') : ''}</div>` : ''}</div>`
     + `<button type="button" class="mxsw${s.on === false ? '' : ' on'}" style="margin:0" role="switch" aria-label="${pt('Музыка на этом блоке', 'Music on this block')}" onclick="${stop}MXW.segs[${i}].on = MXW.segs[${i}].on === false; mxRender()"><i></i></button>${ic8('x', pt('Убрать блок', 'Remove block'), `onclick="${stop}mxDel(${i})"`)}</div>`
     + (s.prev ? `<div class="nl8"><span>${pt('Трек заменён, был ', 'Replaced, was ')}<b>${esc(mxName(s.prev))}</b></span><a class="lk" onclick="${stop}mxClipAny('${esc(s.prev)}', this)">${pt('Послушать старый', 'Play old')}</a><a class="lk" onclick="${stop}mxSwapPrev(${i})">${pt('Вернуть старый', 'Restore old')}</a></div>` : '')
     + `<div class="pl8r">${s.track ? `<button type="button" class="pl8b" aria-label="${pt('Прослушать', 'Play')}" onclick="${stop}mxPlaySeg(${i}, this)">${PL8}</button>` : ''}<span class="nm8" title="${esc(mxName(s.track))}">${B ? g9('k_star', 'st') + ' ' : ''}${esc(B ? pt('Под этот блок', 'For this block') : V ? pt('Сделает Voicer', 'Voicer makes it') : mxName(s.track))}${B && s.dur ? `, ${Math.round(s.dur)} ${pt('с', 's')}` : t && t.dur ? ', ' + mxFmt(t.dur) : ''}</span><span class="wv">${s.track ? swBars(B && MXLIB_BLK[s.track] && MXLIB_BLK[s.track].wave.length ? MXLIB_BLK[s.track].wave : mxWaveOf(s.track), 22, 'var(--c)') : ''}</span><span class="src" title="${esc(srcTip)}">${src}</span></div>` + mxCineLine(s, i, dis)

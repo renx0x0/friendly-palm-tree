@@ -4297,6 +4297,24 @@ def voicer_music_wav(cfg, prompt, out_wav):
             pass
 
 
+def voicer_music_try(cfg, prompts, out_wav, pause=4.0):
+    """voicer_music_wav с повторами: сервер иногда отвечает ошибкой на нормальный запрос. prompts — запросы по порядку попыток.
+    Ключ, подписка, «занят» и обрыв связи не повторяем: там повтор не поможет или уже был."""
+    for n, pr in enumerate(prompts):
+        try:
+            return voicer_music_wav(cfg, pr, out_wav)
+        except VoicerError as e:
+            s = str(e)
+            if n == len(prompts) - 1 or any(x in s for x in ("(401)", "(402)", "(429)", "Нет ключа", "не ответил")):
+                raise
+            log(f"Voicer: музыка, попытка {n + 1} не вышла ({s[:120]}), повторяю")
+            time.sleep(pause)
+            check_cancel()
+
+
+VOICE_TAG = re.compile(r"\[[^\]\n]{1,30}\]\s*:?\s*")  # метки голосов из сценария: [Voice_id_1]:
+
+
 def _plain_music_prompt(prompt):
     """Описание звука для /v2/music как написал человек или нейросеть; добавляем только «без музыки и голосов», если этого там нет."""
     p = " ".join(str(prompt or "").split())
@@ -6643,7 +6661,7 @@ def gen_music_mood(cfg, mood, variant=0):
     prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][1]
               + "." + style + " No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
     raw = out + ".raw.wav"
-    voicer_music_wav(cfg, prompt, raw)
+    voicer_music_try(cfg, [prompt] * 3, raw)
     try:
         sfx.make_seamless(raw, out, xf=3.0)
     finally:
@@ -6694,12 +6712,14 @@ def gen_music_block(cfg, mood, hint="", nonce="", like=""):
     style = styles[int(hashlib.md5(str(nonce or "0").encode()).hexdigest(), 16) % len(styles)]
     pair = _block_style(like, mood, hint) if like else ""  # второй кусок «как в кино»: теми же инструментами
     style = pair or style
+    said = " ".join(VOICE_TAG.sub(" ", hint).split())
+    scene = f". It scores this moment of the story: {said}" if said else ""
     prompt = ("Instrumental background music for a documentary narration, must not distract from speech. " + MOODS[mood][0] + " mood: " + style
-              + (f". It scores this moment of the story: {hint}" if hint else "")
+              + scene
               + (". A second cue of the same score: same instruments and slow tempo, a different, more open melody" if like else "")
               + ". No vocals, no lyrics, no speech. Steady mood from start to end, no intro, no ending.")
     raw = out + ".raw.wav"
-    voicer_music_wav(cfg, prompt, raw)
+    voicer_music_try(cfg, [prompt, prompt, prompt.replace(scene, "") if scene else prompt], raw)  # последняя попытка — без текста истории: на нём сервер иногда спотыкается
     try:
         sfx.make_seamless(raw, out, xf=3.0)
     finally:
