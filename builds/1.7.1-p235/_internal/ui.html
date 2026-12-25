@@ -6189,7 +6189,7 @@ function snCardHtml(c, i) {
   const src = snSrc(c), need = src === 'need', et = snEt(c), T = ST_T[et] || ST_T.single, busy = !audioPath || SCENEBUSY, noVoice = audioPath ? '' : pt('нужна озвучка (mp3)', 'needs the voice-over');
   const from = src === 'lib' ? pt('библиотека', 'library') : (u => u && u.gen && (!u.video || u.video === (snVideo() || u.video)) ? pt('новый, под ролик', 'new for this video') : pt('мои звуки', 'mine'))((SLIB.user || []).find(u => u.id === c.sound));
   const kind = et === 'repeat' ? pt(`подряд ${c.count || 2}`, `×${c.count || 2}`) : et === 'loop' ? pt('протяжённый', 'long') + (c.dur ? ' ' + c.dur + pt(' с', ' s') : '') : pt('один звук', 'single');
-  return `<div class="atc c8${c.on ? '' : ' off'}${need ? ' need' : ''}${c.id === SNCUR ? ' cur' : ''}" style="--c:${T[2]}" data-snc="${esc(c.id)}"><div class="c8h"><span class="ti" title="${esc(pt(T[0], T[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${T[4]}</svg></span>`
+  return `<div class="atc c8${c.on ? '' : ' off'}${need ? ' need' : ''}${c.id === SNCUR ? ' cur' : ''}" style="--c:#e0a050" data-snc="${esc(c.id)}"><div class="c8h"><span class="ti" title="${esc(pt(T[0], T[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${T[4]}</svg></span>`
     + `<div class="tx"><div class="l1"><b title="${esc(c.ru || '')}">${esc(c.ru || pt('Звук', 'Sound'))}</b><small>${snTime(c)}, ${kind}</small></div><div class="q8">«${snQuote(c).replace(' class="sntrig"', '')}»</div></div>`
     + (need ? ic8('k_set', pt('Настроить звук', 'Edit the sound'), `data-snset="${i}"`) : '')
     + `<button type="button" class="mxsw${c.on ? ' on' : ''}" style="margin:0" role="switch" aria-label="${pt('Ставить этот звук', 'Use this sound')}" data-snon="${i}"><i></i></button></div>`
@@ -6218,7 +6218,7 @@ function snRenderCues() {
   const mk = $('sn_makemiss'); mk.style.display = miss && SLIB.voicer ? '' : 'none'; mk.disabled = !!SNMAKING;
   mk.textContent = SNMAKING ? pt(`Делаю ${SNMAKING.i} из ${SNMAKING.n}…`, `Making ${SNMAKING.i}/${SNMAKING.n}…`) : pt(`Сделать недостающие, ${miss}`, `Make missing, ${miss}`);
   $('sn_playall').textContent = pt('Прослушать всё подряд', 'Play all'); $('sn_playall').disabled = !ready;
-  { const T = clDur() || 0, dots = cues.filter(c => c.pos != null).map(c => `<i class="dt8${c.key === false ? ' x' : ''}${c.on && !c.sound ? ' need' : ''}${c.on ? '' : ' offd'}" style="left:${(c.pos * 100).toFixed(2)}%;background:${(ST_T[snEt(c)] || ST_T.single)[2]}" title="${esc((c.ru || '') + ', ' + snTime(c) + (c.sound ? '' : pt(', звука нет', ', no sound')))}" data-sndot="${esc(c.id)}"></i>`).join('');
+  { const T = clDur() || 0, dots = cues.filter(c => c.pos != null).map(c => `<i class="dt8${c.key === false ? ' x' : ''}${c.on && !c.sound ? ' need' : ''}${c.on ? '' : ' offd'}" style="left:${(c.pos * 100).toFixed(2)}%;background:#e0a050" title="${esc((c.ru || '') + ', ' + snTime(c) + (c.sound ? '' : pt(', звука нет', ', no sound')))}" data-sndot="${esc(c.id)}"></i>`).join('');
     const as = SNW.atm.on ? SNW.atm.segs.filter(x => x.pos != null).sort((p, q) => p.pos - q.pos) : [];
     const strip = as.map((x, k) => x.on && x.kind ? `<i style="left:${(x.pos * 100).toFixed(2)}%;width:${Math.max(.4, ((as[k + 1] ? as[k + 1].pos : 1) - x.pos) * 100 - .25).toFixed(2)}%;background:${AT_G[atGrp(x.kind)][2]}" title="${esc(x.ru || '')}"></i>` : '').join('');
     $('sn_dots').style.display = cues.length ? '' : 'none';
