@@ -3347,11 +3347,11 @@ class Api:
     def heroes_list(self):
         return self._heroes_view()
 
-    def hero_big(self, name):
+    def hero_big(self, name, size=900):
         """Портрет героя крупно — для панели героя."""
         h = next((x for x in (load_cfg().get("heroes") or []) if x.get("name") == name), None)
         f = pipeline.hero_file(h)
-        return {"ok": bool(f), "img": make_thumb(f, 900) if f else None}
+        return {"ok": bool(f), "img": make_thumb(f, max(200, min(2000, int(size or 900)))) if f else None}
 
     def heroes_add(self, text):
         """Вставили карточки из чата (HERO / DESCRIPTION / PORTRAIT): добавляем новых, у существующих обновляем описание."""
